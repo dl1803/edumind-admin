@@ -1,0 +1,342 @@
+"use client";
+
+import React, { useState } from "react";
+import { CheckSquare, Info, RadioButton } from "@phosphor-icons/react";
+import { Controller, DefaultValues, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { McqOptionsField } from "@/components/question/McqOptionsField";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { useLessonOptions } from "@/hooks/useLessonOptions";
+import { cn } from "@/lib/utils";
+import {
+  QUESTION_CONTENT_MAX,
+  QUESTION_EXPLANATION_MAX,
+  QuestionFormValues,
+  questionFormSchema,
+} from "@/lib/validations/question.schema";
+import {
+  DIFFICULTIES,
+  DIFFICULTY_LABELS,
+  OPTION_KEYS,
+  OptionKey,
+  QUESTION_TYPE_LABELS,
+  QuestionType,
+  createEmptyOptions,
+} from "@/types/question.types";
+
+const QUESTION_FORM_TYPES: readonly QuestionType[] = ["single_choice", "multiple_choice"];
+
+const DEFAULT_VALUES: DefaultValues<QuestionFormValues> = {
+  type: "single_choice",
+  content: "",
+  options: createEmptyOptions(),
+  correctKeys: [],
+  explanation: "",
+  difficulty: "medium",
+  lessonId: "",
+};
+
+interface QuestionFormProps {
+  formId?: string;
+  onSubmit: (values: QuestionFormValues) => void;
+}
+
+export function QuestionForm({ formId = "question-create-form", onSubmit }: QuestionFormProps) {
+  const [courseId, setCourseId] = useState("");
+  const [pendingType, setPendingType] = useState<QuestionType | null>(null);
+  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons } =
+    useLessonOptions(courseId);
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    setValue,
+    getValues,
+    clearErrors,
+    formState: { errors, isSubmitted },
+  } = useForm<QuestionFormValues>({
+    resolver: zodResolver(questionFormSchema),
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const type = watch("type");
+  const content = watch("content");
+  const explanation = watch("explanation");
+  const correctKeys = watch("correctKeys");
+
+  const hasAnswerData = () => {
+    const values = getValues();
+    return values.options.some((option) => option.content.trim() !== "") || values.correctKeys.length > 0;
+  };
+
+  const applyType = (next: QuestionType) => {
+    setValue("type", next, { shouldDirty: true });
+    setValue("options", createEmptyOptions());
+    setValue("correctKeys", []);
+    clearErrors(["options", "correctKeys"]);
+  };
+
+  const requestTypeChange = (next: QuestionType) => {
+    if (next === type) return;
+    if (hasAnswerData()) {
+      setPendingType(next);
+      return;
+    }
+    applyType(next);
+  };
+
+  const handleSelectCorrect = (key: OptionKey) => {
+    const current = getValues("correctKeys");
+    const next =
+      type === "multiple_choice"
+        ? OPTION_KEYS.filter((optionKey) =>
+            optionKey === key ? !current.includes(key) : current.includes(optionKey)
+          )
+        : [key];
+    setValue("correctKeys", next, { shouldDirty: true, shouldValidate: isSubmitted });
+  };
+
+  const optionMessages = OPTION_KEYS.map((_, index) => errors.options?.[index]?.content?.message);
+  const hasExplanation = (explanation ?? "").trim().length > 0;
+
+  return (
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate>
+      <div className="space-y-5 rounded-2xl border border-purple-100 bg-white p-7 shadow-xs">
+        <div className="space-y-1.5 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-neutral-800">
+              <span>Loại câu hỏi</span>
+              <span className="text-error-600">*</span>
+            </label>
+            <span className="text-[11px] text-neutral-400">
+              Chọn loại câu hỏi để hiển thị phần nhập nội dung tương ứng
+            </span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Loại câu hỏi"
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-neutral-200/80 bg-neutral-100/90 p-1"
+          >
+            {QUESTION_FORM_TYPES.map((value) => {
+              const isSelected = type === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => requestTypeChange(value)}
+                  className={cn(
+                    "flex cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs transition",
+                    isSelected
+                      ? "border border-purple-200 bg-white font-bold text-purple-700 shadow-xs"
+                      : "font-medium text-neutral-600 hover:bg-white/60 hover:text-purple-700"
+                  )}
+                >
+                  {value === "single_choice" ? (
+                    <RadioButton size={16} weight="bold" />
+                  ) : (
+                    <CheckSquare size={16} weight="bold" />
+                  )}
+                  <span>{QUESTION_TYPE_LABELS[value]}</span>
+                </button>
+              );
+            })}
+          </div>
+          {errors.type && (
+            <p role="alert" className="text-xs text-error-600">
+              {errors.type.message}
+            </p>
+          )}
+        </div>
+
+        <div className="border-b border-purple-100 pb-3 pt-1">
+          <h2 className="text-sm font-bold text-neutral-900">{QUESTION_TYPE_LABELS[type]}</h2>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="question-content" className="text-xs font-bold text-neutral-800">
+              Nội dung câu hỏi <span className="text-error-600">*</span>
+            </label>
+            <span className="font-mono text-[11px] tabular-nums text-neutral-400">
+              {(content ?? "").length}/{QUESTION_CONTENT_MAX} ký tự
+            </span>
+          </div>
+          <textarea
+            id="question-content"
+            rows={3}
+            aria-label="Nội dung câu hỏi"
+            aria-invalid={Boolean(errors.content)}
+            placeholder={
+              type === "single_choice"
+                ? "Nhập nội dung câu hỏi trắc nghiệm đơn lựa chọn tại đây..."
+                : "Nhập nội dung câu hỏi trắc nghiệm đa lựa chọn tại đây..."
+            }
+            className={cn(
+              "block w-full resize-none rounded-xl border bg-neutral-50 p-3.5 text-xs font-medium leading-relaxed text-neutral-900 placeholder:text-neutral-400 transition focus:bg-white focus:outline-none focus:ring-1",
+              errors.content
+                ? "border-error-600 focus:border-error-600 focus:ring-error-600"
+                : "border-neutral-200 focus:border-purple-500 focus:ring-purple-500"
+            )}
+            {...register("content")}
+          />
+          {errors.content && (
+            <p role="alert" className="text-xs text-error-600">
+              {errors.content.message}
+            </p>
+          )}
+        </div>
+
+        <McqOptionsField
+          mode={type === "multiple_choice" ? "multiple" : "single"}
+          register={register}
+          correctKeys={correctKeys}
+          onSelectCorrect={handleSelectCorrect}
+          optionMessages={optionMessages}
+          correctMessage={errors.correctKeys?.message}
+        />
+
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="question-explanation"
+              className="flex items-center gap-1.5 text-xs font-bold text-neutral-800"
+            >
+              <Info
+                size={15}
+                weight="fill"
+                className={hasExplanation ? "text-blue-600" : "text-neutral-500"}
+              />
+              <span>
+                {type === "multiple_choice"
+                  ? "Giải thích chi tiết cho các đáp án đúng"
+                  : "Giải thích chi tiết cho đáp án đúng"}
+              </span>
+            </label>
+            <span className="font-mono text-[11px] tabular-nums text-neutral-400">
+              {(explanation ?? "").length}/{QUESTION_EXPLANATION_MAX} ký tự
+            </span>
+          </div>
+          <div>
+            <textarea
+              id="question-explanation"
+              rows={3}
+              aria-label="Giải thích chi tiết"
+              aria-invalid={Boolean(errors.explanation)}
+              placeholder="Nhập giải thích kiến thức tại sao đáp án này chính xác (tùy chọn)..."
+              className={cn(
+                "block w-full resize-none rounded-xl border p-3.5 text-xs font-medium leading-relaxed placeholder:text-neutral-400 transition focus:bg-white focus:outline-none focus:ring-1",
+                errors.explanation
+                  ? "border-error-600 bg-neutral-50 text-neutral-900 focus:border-error-600 focus:ring-error-600"
+                  : hasExplanation
+                  ? "border-blue-200 bg-blue-50/50 text-blue-950 focus:border-blue-500 focus:ring-blue-500"
+                  : "border-neutral-200 bg-neutral-50 text-neutral-800 focus:border-purple-500 focus:ring-purple-500"
+              )}
+              {...register("explanation")}
+            />
+            <div className="mt-1 flex items-start justify-between gap-3">
+              <div>
+                {errors.explanation && (
+                  <p role="alert" className="text-xs text-error-600">
+                    {errors.explanation.message}
+                  </p>
+                )}
+              </div>
+              <p className="text-right text-[11px] font-medium text-neutral-400">
+                Hiển thị cho học viên sau khi hoàn thành bài tập
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 border-t border-purple-100 pt-3 md:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-neutral-800">
+              Độ khó câu hỏi <span className="text-error-600">*</span>
+            </label>
+            <Controller
+              name="difficulty"
+              control={control}
+              render={({ field }) => (
+                <SelectDropdown
+                  value={field.value}
+                  options={DIFFICULTIES.map((value) => ({
+                    label: DIFFICULTY_LABELS[value],
+                    value,
+                  }))}
+                  onChange={field.onChange}
+                  placeholder="Chọn độ khó"
+                  placement="top"
+                  fullWidth
+                  error={Boolean(errors.difficulty)}
+                />
+              )}
+            />
+            {errors.difficulty && (
+              <p role="alert" className="text-xs text-error-600">
+                {errors.difficulty.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-neutral-800">
+              Khóa học (tùy chọn)
+            </label>
+            <SelectDropdown
+              value={courseId}
+              options={[{ label: "Không gắn khóa học", value: "" }, ...courseOptions]}
+              onChange={(value) => {
+                setCourseId(value);
+                setValue("lessonId", "", { shouldDirty: true });
+              }}
+              placeholder="Chọn khóa học"
+              placement="top"
+              fullWidth
+              disabled={isLoadingCourses}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-neutral-800">
+              Bài giảng liên quan (tùy chọn)
+            </label>
+            <Controller
+              name="lessonId"
+              control={control}
+              render={({ field }) => (
+                <SelectDropdown
+                  value={field.value}
+                  options={[{ label: "Không gắn bài giảng", value: "" }, ...lessonOptions]}
+                  onChange={field.onChange}
+                  placeholder="Không gắn bài giảng"
+                  placement="top"
+                  fullWidth
+                  disabled={!courseId || isLoadingLessons}
+                />
+              )}
+            />
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={pendingType !== null}
+        title="Đổi loại câu hỏi"
+        description="Các phương án và đáp án đã nhập sẽ bị xóa khi đổi loại câu hỏi. Bạn có muốn tiếp tục?"
+        confirmLabel="Đổi loại"
+        destructive
+        onConfirm={() => {
+          if (pendingType) applyType(pendingType);
+          setPendingType(null);
+        }}
+        onClose={() => setPendingType(null)}
+      />
+    </form>
+  );
+}
