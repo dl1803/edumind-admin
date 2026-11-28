@@ -1,0 +1,29 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { parseQuestionApiError, questionService } from "@/services/question.service";
+import { QuestionListParams } from "@/types/question.types";
+import { toast } from "@/hooks/useToast";
+
+export function useQuestions(params: QuestionListParams) {
+  return useQuery({
+    queryKey: ["questions", params],
+    queryFn: () => questionService.getQuestions(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useDeleteQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => questionService.deleteQuestion(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["questions"] });
+      toast.success("Đã xóa câu hỏi thành công!");
+    },
+    onError: (error) => {
+      const info = parseQuestionApiError(error);
+      if (info.code === "QUESTION_IN_USE") return;
+      toast.error(info.message || "Không thể xóa câu hỏi. Vui lòng thử lại.");
+    },
+  });
+}
