@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { CheckCircle, CheckSquare, Info, PencilSimple, RadioButton } from "@phosphor-icons/react";
 import { Controller, DefaultValues, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -68,12 +68,21 @@ const DEFAULT_VALUES: DefaultValues<QuestionFormValues> = {
   gradingGuide: "",
 };
 
-interface QuestionFormProps {
-  formId?: string;
-  onSubmit: (values: QuestionFormValues) => void;
+export interface QuestionFormHandle {
+  getValues: () => QuestionFormValues;
 }
 
-export function QuestionForm({ formId = "question-create-form", onSubmit }: QuestionFormProps) {
+interface QuestionFormProps {
+  formId?: string;
+  initialValues?: QuestionFormValues;
+  onSubmit: (values: QuestionFormValues) => void;
+  onDirtyChange?: (isDirty: boolean) => void;
+}
+
+export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(function QuestionForm(
+  { formId = "question-create-form", initialValues, onSubmit, onDirtyChange },
+  ref
+) {
   const [pendingType, setPendingType] = useState<QuestionType | null>(null);
 
   const {
@@ -84,10 +93,11 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
     setValue,
     getValues,
     clearErrors,
-    formState: { errors, isSubmitted },
+    reset,
+    formState: { errors, isSubmitted, isDirty },
   } = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: initialValues ?? DEFAULT_VALUES,
   });
 
   const type = watch("type");
@@ -96,6 +106,18 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
   const correctKeys = watch("correctKeys");
   const gradingGuide = watch("gradingGuide");
   const courseId = watch("courseId");
+
+  useImperativeHandle(ref, () => ({ getValues }), [getValues]);
+
+  useEffect(() => {
+    if (initialValues && !isDirty) {
+      reset(initialValues);
+    }
+  }, [initialValues, isDirty, reset]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons } =
     useLessonOptions(courseId);
@@ -387,4 +409,4 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
       />
     </form>
   );
-}
+});
