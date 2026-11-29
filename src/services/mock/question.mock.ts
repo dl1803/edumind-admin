@@ -7,6 +7,7 @@ import {
   QUESTION_TYPES,
   QuestionListParams,
   QuestionOption,
+  QuestionPayload,
 } from "@/types/question.types";
 import { DEFAULT_SAMPLE_CHAPTERS } from "./course.mock";
 
@@ -72,6 +73,8 @@ function buildMockQuestion(index: number): MockQuestionRecord {
     difficulty,
     lessonId: lesson ? lesson.id : null,
     lessonTitle: lesson ? lesson.title : null,
+    courseId: lesson ? "crs-01" : null,
+    gradingGuide: type === "essay" ? `Barem mẫu cho câu hỏi số ${number}.` : null,
     createdAt: new Date(Date.UTC(2026, 9, 20 + index, 8, 0, 0)).toISOString(),
     usedInExercisesCount: index % 5 === 0 ? (index % 3) + 1 : 0,
   };
@@ -138,4 +141,49 @@ export async function mockDeleteQuestion(id: string): Promise<void> {
     );
   }
   mockQuestionsDb = mockQuestionsDb.filter((item) => item.id !== id);
+}
+
+function resolveLessonTitle(lessonId: string | null): string | null {
+  if (!lessonId) return null;
+  return MOCK_LESSONS.find((lesson) => lesson.id === lessonId)?.title ?? null;
+}
+
+function findMockQuestionIndex(id: string): number {
+  const index = mockQuestionsDb.findIndex((item) => item.id === id);
+  if (index === -1) {
+    throw createMockApiError(404, "NOT_FOUND", "Câu hỏi không tồn tại.");
+  }
+  return index;
+}
+
+export async function mockGetQuestionById(id: string): Promise<Question> {
+  await delay(400);
+  return toQuestion(mockQuestionsDb[findMockQuestionIndex(id)]);
+}
+
+export async function mockCreateQuestion(payload: QuestionPayload): Promise<Question> {
+  await delay(500);
+
+  const record: MockQuestionRecord = {
+    ...payload,
+    id: `qst-${Date.now()}`,
+    lessonTitle: resolveLessonTitle(payload.lessonId),
+    createdAt: new Date().toISOString(),
+    usedInExercisesCount: 0,
+  };
+  mockQuestionsDb = [record, ...mockQuestionsDb];
+  return toQuestion(record);
+}
+
+export async function mockUpdateQuestion(id: string, payload: QuestionPayload): Promise<Question> {
+  await delay(500);
+
+  const index = findMockQuestionIndex(id);
+  const updated: MockQuestionRecord = {
+    ...mockQuestionsDb[index],
+    ...payload,
+    lessonTitle: resolveLessonTitle(payload.lessonId),
+  };
+  mockQuestionsDb = mockQuestionsDb.map((item, position) => (position === index ? updated : item));
+  return toQuestion(updated);
 }

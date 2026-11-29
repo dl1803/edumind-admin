@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseQuestionApiError, questionService } from "@/services/question.service";
-import { QuestionListParams } from "@/types/question.types";
+import { QuestionListParams, QuestionPayload } from "@/types/question.types";
 import { toast } from "@/hooks/useToast";
 
 export function useQuestions(params: QuestionListParams) {
@@ -26,4 +26,37 @@ export function useDeleteQuestion() {
       toast.error(info.message || "Không thể xóa câu hỏi. Vui lòng thử lại.");
     },
   });
+}
+
+export function useQuestionDetail(id?: string) {
+  return useQuery({
+    queryKey: ["question", id],
+    queryFn: () => questionService.getQuestionById(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveQuestion(questionId?: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (payload: QuestionPayload) =>
+      questionId
+        ? questionService.updateQuestion(questionId, payload)
+        : questionService.createQuestion(payload),
+    onSuccess: (savedQuestion) => {
+      queryClient.invalidateQueries({ queryKey: ["questions"] });
+      if (questionId) {
+        queryClient.setQueryData(["question", questionId], savedQuestion);
+        queryClient.invalidateQueries({ queryKey: ["question", questionId] });
+      }
+      toast.success(questionId ? "Đã cập nhật câu hỏi thành công!" : "Đã tạo câu hỏi thành công!");
+    },
+    onError: (error) => {
+      const info = parseQuestionApiError(error);
+      toast.error(info.message || "Không thể lưu câu hỏi. Vui lòng thử lại.");
+    },
+  });
+
+  return { save: mutation.mutateAsync, isPending: mutation.isPending };
 }

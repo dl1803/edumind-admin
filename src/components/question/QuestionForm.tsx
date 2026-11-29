@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckSquare, Info, RadioButton } from "@phosphor-icons/react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { CheckCircle, CheckSquare, Info, PencilSimple, RadioButton } from "@phosphor-icons/react";
 import { Controller, DefaultValues, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { McqOptionsField } from "@/components/question/McqOptionsField";
+import { EssayGuideField } from "@/components/question/EssayGuideField";
+import { TrueFalseField } from "@/components/question/TrueFalseField";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { useLessonOptions } from "@/hooks/useLessonOptions";
@@ -21,11 +23,38 @@ import {
   OPTION_KEYS,
   OptionKey,
   QUESTION_TYPE_LABELS,
+  QUESTION_TYPES,
   QuestionType,
   createEmptyOptions,
 } from "@/types/question.types";
 
-const QUESTION_FORM_TYPES: readonly QuestionType[] = ["single_choice", "multiple_choice"];
+const TYPE_ICONS: Record<QuestionType, React.ReactNode> = {
+  single_choice: <RadioButton size={16} weight="bold" />,
+  multiple_choice: <CheckSquare size={16} weight="bold" />,
+  true_false: <CheckCircle size={16} weight="bold" />,
+  essay: <PencilSimple size={16} weight="bold" />,
+};
+
+const CONTENT_LABELS: Record<QuestionType, string> = {
+  single_choice: "Nội dung câu hỏi",
+  multiple_choice: "Nội dung câu hỏi",
+  true_false: "Mệnh đề khẳng định",
+  essay: "Nội dung câu hỏi lý thuyết",
+};
+
+const CONTENT_PLACEHOLDERS: Record<QuestionType, string> = {
+  single_choice: "Nhập nội dung câu hỏi trắc nghiệm đơn lựa chọn tại đây...",
+  multiple_choice: "Nhập nội dung câu hỏi trắc nghiệm đa lựa chọn tại đây...",
+  true_false: "Nhập mệnh đề khẳng định để học viên chọn Đúng hoặc Sai...",
+  essay: "Nhập nội dung câu hỏi tự luận tại đây...",
+};
+
+const EXPLANATION_LABELS: Record<QuestionType, string> = {
+  single_choice: "Giải thích chi tiết cho đáp án đúng",
+  multiple_choice: "Giải thích chi tiết cho các đáp án đúng",
+  true_false: "Giải thích chi tiết cho đáp án đúng",
+  essay: "Giải thích chi tiết & Gợi ý cho học viên",
+};
 
 const DEFAULT_VALUES: DefaultValues<QuestionFormValues> = {
   type: "single_choice",
@@ -35,18 +64,26 @@ const DEFAULT_VALUES: DefaultValues<QuestionFormValues> = {
   explanation: "",
   difficulty: "medium",
   lessonId: "",
+  courseId: "",
+  gradingGuide: "",
 };
+
+export interface QuestionFormHandle {
+  getValues: () => QuestionFormValues;
+}
 
 interface QuestionFormProps {
   formId?: string;
+  initialValues?: QuestionFormValues;
   onSubmit: (values: QuestionFormValues) => void;
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
-export function QuestionForm({ formId = "question-create-form", onSubmit }: QuestionFormProps) {
-  const [courseId, setCourseId] = useState("");
+export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(function QuestionForm(
+  { formId = "question-create-form", initialValues, onSubmit, onDirtyChange },
+  ref
+) {
   const [pendingType, setPendingType] = useState<QuestionType | null>(null);
-  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons } =
-    useLessonOptions(courseId);
 
   const {
     register,
@@ -56,27 +93,50 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
     setValue,
     getValues,
     clearErrors,
-    formState: { errors, isSubmitted },
+    reset,
+    formState: { errors, isSubmitted, isDirty },
   } = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: initialValues ?? DEFAULT_VALUES,
   });
 
   const type = watch("type");
   const content = watch("content");
   const explanation = watch("explanation");
   const correctKeys = watch("correctKeys");
+  const gradingGuide = watch("gradingGuide");
+  const courseId = watch("courseId");
+
+  useImperativeHandle(ref, () => ({ getValues }), [getValues]);
+
+  useEffect(() => {
+    if (initialValues && !isDirty) {
+      reset(initialValues);
+    }
+  }, [initialValues, isDirty, reset]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons } =
+    useLessonOptions(courseId);
 
   const hasAnswerData = () => {
     const values = getValues();
-    return values.options.some((option) => option.content.trim() !== "") || values.correctKeys.length > 0;
+    return (
+      values.options.some((option) => option.content.trim() !== "") ||
+      values.correctKeys.length > 0 ||
+      values.gradingGuide.trim() !== ""
+    );
   };
 
   const applyType = (next: QuestionType) => {
     setValue("type", next, { shouldDirty: true });
     setValue("options", createEmptyOptions());
     setValue("correctKeys", []);
-    clearErrors(["options", "correctKeys"]);
+    setValue("gradingGuide", "");
+    clearErrors(["options", "correctKeys", "gradingGuide"]);
   };
 
   const requestTypeChange = (next: QuestionType) => {
@@ -99,6 +159,10 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
     setValue("correctKeys", next, { shouldDirty: true, shouldValidate: isSubmitted });
   };
 
+  const handleSelectTrueFalse = (key: "TRUE" | "FALSE") => {
+    setValue("correctKeys", [key], { shouldDirty: true, shouldValidate: isSubmitted });
+  };
+
   const optionMessages = OPTION_KEYS.map((_, index) => errors.options?.[index]?.content?.message);
   const hasExplanation = (explanation ?? "").trim().length > 0;
 
@@ -119,9 +183,9 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
           <div
             role="radiogroup"
             aria-label="Loại câu hỏi"
-            className="grid grid-cols-2 gap-1.5 rounded-xl border border-neutral-200/80 bg-neutral-100/90 p-1"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl border border-neutral-200/80 bg-neutral-100/90 p-1"
           >
-            {QUESTION_FORM_TYPES.map((value) => {
+            {QUESTION_TYPES.map((value) => {
               const isSelected = type === value;
               return (
                 <button
@@ -137,11 +201,7 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
                       : "font-medium text-neutral-600 hover:bg-white/60 hover:text-purple-700"
                   )}
                 >
-                  {value === "single_choice" ? (
-                    <RadioButton size={16} weight="bold" />
-                  ) : (
-                    <CheckSquare size={16} weight="bold" />
-                  )}
+                  {TYPE_ICONS[value]}
                   <span>{QUESTION_TYPE_LABELS[value]}</span>
                 </button>
               );
@@ -161,7 +221,7 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="question-content" className="text-xs font-bold text-neutral-800">
-              Nội dung câu hỏi <span className="text-error-600">*</span>
+              {CONTENT_LABELS[type]} <span className="text-error-600">*</span>
             </label>
             <span className="font-mono text-[11px] tabular-nums text-neutral-400">
               {(content ?? "").length}/{QUESTION_CONTENT_MAX} ký tự
@@ -170,13 +230,9 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
           <textarea
             id="question-content"
             rows={3}
-            aria-label="Nội dung câu hỏi"
+            aria-label={CONTENT_LABELS[type]}
             aria-invalid={Boolean(errors.content)}
-            placeholder={
-              type === "single_choice"
-                ? "Nhập nội dung câu hỏi trắc nghiệm đơn lựa chọn tại đây..."
-                : "Nhập nội dung câu hỏi trắc nghiệm đa lựa chọn tại đây..."
-            }
+            placeholder={CONTENT_PLACEHOLDERS[type]}
             className={cn(
               "block w-full resize-none rounded-xl border bg-neutral-50 p-3.5 text-xs font-medium leading-relaxed text-neutral-900 placeholder:text-neutral-400 transition focus:bg-white focus:outline-none focus:ring-1",
               errors.content
@@ -192,14 +248,32 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
           )}
         </div>
 
-        <McqOptionsField
-          mode={type === "multiple_choice" ? "multiple" : "single"}
-          register={register}
-          correctKeys={correctKeys}
-          onSelectCorrect={handleSelectCorrect}
-          optionMessages={optionMessages}
-          correctMessage={errors.correctKeys?.message}
-        />
+        {(type === "single_choice" || type === "multiple_choice") && (
+          <McqOptionsField
+            mode={type === "multiple_choice" ? "multiple" : "single"}
+            register={register}
+            correctKeys={correctKeys}
+            onSelectCorrect={handleSelectCorrect}
+            optionMessages={optionMessages}
+            correctMessage={errors.correctKeys?.message}
+          />
+        )}
+
+        {type === "true_false" && (
+          <TrueFalseField
+            correctKeys={correctKeys}
+            onSelectCorrect={handleSelectTrueFalse}
+            correctMessage={errors.correctKeys?.message}
+          />
+        )}
+
+        {type === "essay" && (
+          <EssayGuideField
+            register={register}
+            length={(gradingGuide ?? "").length}
+            message={errors.gradingGuide?.message}
+          />
+        )}
 
         <div className="space-y-2 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -212,11 +286,7 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
                 weight="fill"
                 className={hasExplanation ? "text-blue-600" : "text-neutral-500"}
               />
-              <span>
-                {type === "multiple_choice"
-                  ? "Giải thích chi tiết cho các đáp án đúng"
-                  : "Giải thích chi tiết cho đáp án đúng"}
-              </span>
+              <span>{EXPLANATION_LABELS[type]}</span>
             </label>
             <span className="font-mono text-[11px] tabular-nums text-neutral-400">
               {(explanation ?? "").length}/{QUESTION_EXPLANATION_MAX} ký tự
@@ -292,7 +362,7 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
               value={courseId}
               options={[{ label: "Không gắn khóa học", value: "" }, ...courseOptions]}
               onChange={(value) => {
-                setCourseId(value);
+                setValue("courseId", value, { shouldDirty: true });
                 setValue("lessonId", "", { shouldDirty: true });
               }}
               placeholder="Chọn khóa học"
@@ -328,7 +398,7 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
       <ConfirmDialog
         open={pendingType !== null}
         title="Đổi loại câu hỏi"
-        description="Các phương án và đáp án đã nhập sẽ bị xóa khi đổi loại câu hỏi. Bạn có muốn tiếp tục?"
+        description="Các phương án, đáp án hoặc barem đã nhập sẽ bị xóa khi đổi loại câu hỏi. Bạn có muốn tiếp tục?"
         confirmLabel="Đổi loại"
         destructive
         onConfirm={() => {
@@ -339,4 +409,4 @@ export function QuestionForm({ formId = "question-create-form", onSubmit }: Ques
       />
     </form>
   );
-}
+});
