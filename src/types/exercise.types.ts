@@ -1,3 +1,5 @@
+import { Question, QUESTION_TYPES, QuestionType } from "@/types/question.types";
+
 export const EXAM_TYPES = ["in_video_quiz", "end_lesson_exam", "end_course_exam"] as const;
 export type ExamType = (typeof EXAM_TYPES)[number];
 
@@ -46,4 +48,31 @@ export function isExamType(value: string): value is ExamType {
 
 export function isExerciseStatus(value: string): value is ExerciseStatus {
   return (EXERCISE_STATUSES as readonly string[]).includes(value);
+}
+
+export const IN_VIDEO_QUIZ_QUESTION_TYPES: readonly QuestionType[] = ["single_choice", "true_false"];
+
+export type ExerciseQuestionSummary = Pick<
+  Question,
+  "id" | "type" | "content" | "difficulty" | "lessonTitle"
+>;
+
+export interface ExerciseDetail extends Exercise {
+  questions: ExerciseQuestionSummary[];
+}
+
+export interface ExercisePayload {
+  title: string;
+  examType: ExamType;
+  courseId: string | null;
+  lessonId: string | null;
+  triggerTimestamp: number | null;
+  durationMinutes: number;
+  passingScore: number;
+  maxAttempts: number;
+  questionIds: string[];
+}
+
+export function getAllowedQuestionTypes(examType: ExamType): readonly QuestionType[] {
+  return examType === "in_video_quiz" ? IN_VIDEO_QUIZ_QUESTION_TYPES : QUESTION_TYPES;
 }
