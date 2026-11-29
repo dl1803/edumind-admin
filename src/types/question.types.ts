@@ -35,8 +35,12 @@ export interface Question {
   difficulty: Difficulty;
   lessonId: string | null;
   lessonTitle: string | null;
+  courseId: string | null;
+  gradingGuide: string | null;
   createdAt: string | null;
 }
+
+export type QuestionPayload = Omit<Question, "id" | "lessonTitle" | "createdAt">;
 
 export interface QuestionListParams {
   page?: number;
