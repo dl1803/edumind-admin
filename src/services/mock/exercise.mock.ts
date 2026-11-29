@@ -15,6 +15,8 @@ const TITLE_PREFIXES: Record<ExamType, string> = {
 
 const DURATIONS = [0, 10, 15, 30];
 const PASSING_SCORES = [60, 70, 75, 80, 100];
+const TRIGGER_TIMESTAMPS = [135, 275, 420, 560];
+const MAX_ATTEMPTS = [0, 1, 3];
 
 function buildMockExercise(index: number): Exercise {
   const number = index + 1;
@@ -30,9 +32,12 @@ function buildMockExercise(index: number): Exercise {
     courseTitle: course.title,
     lessonId: lesson ? lesson.id : null,
     lessonTitle: lesson ? lesson.title : null,
+    triggerTimestamp:
+      examType === "in_video_quiz" ? TRIGGER_TIMESTAMPS[index % TRIGGER_TIMESTAMPS.length] : null,
     questionCount: examType === "in_video_quiz" ? 2 + (index % 3) : 5 + (index % 4) * 5,
     durationMinutes: DURATIONS[index % DURATIONS.length],
     passingScore: PASSING_SCORES[index % PASSING_SCORES.length],
+    maxAttempts: MAX_ATTEMPTS[index % MAX_ATTEMPTS.length],
     status: index % 6 === 5 ? "DRAFT" : "ACTIVE",
   };
 }

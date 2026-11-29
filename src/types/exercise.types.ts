@@ -23,9 +23,11 @@ export interface Exercise {
   courseTitle: string;
   lessonId: string | null;
   lessonTitle: string | null;
+  triggerTimestamp: number | null;
   questionCount: number;
   durationMinutes: number;
   passingScore: number;
+  maxAttempts: number;
   status: ExerciseStatus;
 }
 
