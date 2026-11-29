@@ -16,6 +16,11 @@ export const STATUS_MAP: Record<string, StatusConfig> = {
     tone: "success",
     icon: <CheckCircle size={14} weight="fill" className="text-emerald-700" />,
   },
+  ACTIVE: {
+    label: "Hoạt động",
+    tone: "success",
+    icon: <CheckCircle size={14} weight="fill" className="text-emerald-700" />,
+  },
   DRAFT: {
     label: "Bản nháp",
     tone: "warning",
