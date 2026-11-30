@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { DotsSixVertical, Plus, X } from "@phosphor-icons/react";
+import { DotsSixVertical, Plus, WarningCircle, X } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DIFFICULTY_TONES } from "@/lib/exercise";
@@ -74,8 +74,9 @@ function SortableQuestionRow({ question, index, isAllowed, onRemove }: SortableQ
           {question.lessonTitle ?? "Không gắn bài giảng"}
         </p>
         {!isAllowed && (
-          <p role="alert" className="mt-0.5 text-[11px] font-medium text-error-600">
-            Không dùng được cho quiz giữa video
+          <p role="alert" className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-error-600">
+            <WarningCircle size={13} weight="fill" className="shrink-0 text-error-600" />
+            <span>Không dùng được cho quiz giữa video</span>
           </p>
         )}
       </div>
@@ -215,8 +216,9 @@ export function SelectedQuestionList({
       )}
 
       {errorMessage && (
-        <p role="alert" className="text-xs text-error-600">
-          {errorMessage}
+        <p role="alert" className="flex items-center gap-1.5 text-xs text-error-600">
+          <WarningCircle size={14} weight="fill" className="shrink-0 text-error-600" />
+          <span>{errorMessage}</span>
         </p>
       )}
     </div>

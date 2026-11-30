@@ -65,7 +65,7 @@ export const exerciseFormSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["lessonId"],
-        message: "Vui lòng chọn bài giảng gắn bài tập",
+        message: "Vui lòng chọn bài giảng",
       });
     }
 

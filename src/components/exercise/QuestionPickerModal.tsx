@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowClockwise, MagnifyingGlass } from "@phosphor-icons/react";
+import { ArrowClockwise, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react";
 import { QuestionLessonFilter } from "@/components/question/QuestionLessonFilter";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -252,8 +252,9 @@ function QuestionPickerDialog({
                       <p className="mt-0.5 text-[11px] font-medium text-purple-700">Đã thêm vào bài tập</p>
                     )}
                     {!isAdded && !isAllowed && (
-                      <p className="mt-0.5 text-[11px] font-medium text-error-600">
-                        Không dùng được cho quiz giữa video
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-error-600">
+                        <WarningCircle size={13} weight="fill" className="shrink-0 text-error-600" />
+                        <span>Không dùng được cho quiz giữa video</span>
                       </p>
                     )}
                   </div>
