@@ -8,7 +8,9 @@ import {
   QuestionListParams,
   QuestionOption,
   QuestionPayload,
+  QuestionType,
 } from "@/types/question.types";
+import { ExerciseQuestionSummary } from "@/types/exercise.types";
 import { DEFAULT_SAMPLE_CHAPTERS } from "./course.mock";
 
 interface MockQuestionRecord extends Question {
@@ -186,4 +188,27 @@ export async function mockUpdateQuestion(id: string, payload: QuestionPayload): 
   };
   mockQuestionsDb = mockQuestionsDb.map((item, position) => (position === index ? updated : item));
   return toQuestion(updated);
+}
+
+export function listMockQuestionIds(allowedTypes: readonly QuestionType[] = QUESTION_TYPES): string[] {
+  return mockQuestionsDb
+    .filter((item) => allowedTypes.includes(item.type))
+    .map((item) => item.id)
+    .sort();
+}
+
+export function findMockQuestionSummaries(ids: string[]): ExerciseQuestionSummary[] {
+  return ids.flatMap((id) => {
+    const record = mockQuestionsDb.find((item) => item.id === id);
+    if (!record) return [];
+    return [
+      {
+        id: record.id,
+        type: record.type,
+        content: record.content,
+        difficulty: record.difficulty,
+        lessonTitle: record.lessonTitle,
+      },
+    ];
+  });
 }
