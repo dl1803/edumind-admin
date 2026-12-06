@@ -1,0 +1,71 @@
+import { apiClient } from "./api-client";
+import type { PaginatedResponse } from "@/types/api.types";
+import type {
+  BackendStudentItem,
+  BackendStudentListResponse,
+  Student,
+  StudentListParams,
+} from "@/types/student.types";
+
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+
+export function mapBackendStudent(raw: BackendStudentItem): Student {
+  return {
+    id: raw.id,
+    fullName: raw.full_name ?? "",
+    email: raw.email ?? "",
+    avatarUrl: raw.avatar_url ?? null,
+    role: raw.role === "admin" ? "admin" : "student",
+    status: raw.is_locked ? "LOCKED" : "ACTIVE",
+    enrolledCourses:
+      typeof raw.enrolled_courses_count === "number" ? raw.enrolled_courses_count : 0,
+    createdAt: raw.created_at ?? "",
+  };
+}
+
+export const studentService = {
+  async getStudents(params?: StudentListParams): Promise<PaginatedResponse<Student>> {
+    const page = params?.page ?? DEFAULT_PAGE;
+    const limit = params?.limit ?? DEFAULT_LIMIT;
+    const keyword = params?.keyword?.trim();
+
+    const response = await apiClient.get<BackendStudentListResponse>("/admin/users", {
+      params: {
+        page,
+        page_size: limit,
+        ...(keyword ? { search: keyword } : {}),
+        ...(params?.status ? { status: params.status } : {}),
+      },
+    });
+
+    const body = response.data;
+    if (!body || !Array.isArray(body.data)) {
+      throw new Error("Phản hồi danh sách học viên không đúng định dạng hợp đồng.");
+    }
+
+    const items = body.data.map(mapBackendStudent);
+    const total = typeof body.total === "number" ? body.total : items.length;
+    const pageSize =
+      typeof body.page_size === "number" && body.page_size > 0 ? body.page_size : limit;
+
+    return {
+      items,
+      total,
+      page: typeof body.page === "number" ? body.page : page,
+      pageSize,
+      totalPages:
+        typeof body.total_pages === "number"
+          ? body.total_pages
+          : Math.max(1, Math.ceil(total / pageSize)),
+    };
+  },
+
+  async lockStudent(id: string): Promise<void> {
+    await apiClient.put(`/admin/users/${encodeURIComponent(id)}/lock`);
+  },
+
+  async unlockStudent(id: string): Promise<void> {
+    await apiClient.put(`/admin/users/${encodeURIComponent(id)}/unlock`);
+  },
+};

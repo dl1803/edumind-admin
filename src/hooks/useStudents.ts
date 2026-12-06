@@ -1,0 +1,55 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import { studentService } from "@/services/student.service";
+import { toast } from "@/hooks/useToast";
+import type { StudentListParams } from "@/types/student.types";
+
+export function useStudents(params: StudentListParams) {
+  return useQuery({
+    queryKey: ["students", params],
+    queryFn: () => studentService.getStudents(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+function resolveLockErrorMessage(error: unknown, locked: boolean): string {
+  if (axios.isAxiosError(error)) {
+    const code = error.response?.data?.error?.code;
+    if (code === "CANNOT_LOCK_ADMIN_SELF") {
+      return "Không thể khóa tài khoản quản trị viên.";
+    }
+    if (error.response?.status === 403) {
+      return "Bạn không có quyền thực hiện thao tác này.";
+    }
+    if (error.response?.status === 404) {
+      return "Không tìm thấy tài khoản học viên.";
+    }
+    const message = error.response?.data?.error?.message;
+    if (typeof message === "string" && message) {
+      return message;
+    }
+  }
+  return locked
+    ? "Không thể khóa tài khoản. Vui lòng thử lại."
+    : "Không thể mở khóa tài khoản. Vui lòng thử lại.";
+}
+
+export function useUpdateStudentLock() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, locked }: { id: string; locked: boolean }) =>
+      locked ? studentService.lockStudent(id) : studentService.unlockStudent(id),
+    onSuccess: (_, variables) => {
+      toast.success(
+        variables.locked ? "Đã khóa tài khoản học viên." : "Đã mở khóa tài khoản học viên."
+      );
+    },
+    onError: (error, variables) => {
+      toast.error(resolveLockErrorMessage(error, variables.locked));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+    },
+  });
+}
