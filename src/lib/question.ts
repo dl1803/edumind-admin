@@ -19,7 +19,6 @@ export function questionToFormValues(question: Question): QuestionFormValues {
     difficulty: question.difficulty,
     lessonId: question.lessonId ?? "",
     courseId: question.courseId ?? "",
-    gradingGuide: question.gradingGuide ?? "",
   };
 }
 
@@ -35,18 +34,17 @@ export function formValuesToPayload(values: QuestionFormValues): QuestionPayload
   const choiceOptions = values.options.map(({ key, content }) => ({ key, content: content.trim() }));
 
   if (values.type === "single_choice") {
-    return { ...base, options: choiceOptions, correctAnswer: values.correctKeys[0], gradingGuide: null };
+    return { ...base, options: choiceOptions, correctAnswer: values.correctKeys[0] };
   }
   if (values.type === "multiple_choice") {
     return {
       ...base,
       options: choiceOptions,
       correctAnswer: OPTION_KEYS.filter((key) => values.correctKeys.includes(key)),
-      gradingGuide: null,
     };
   }
   if (values.type === "true_false") {
-    return { ...base, options: [], correctAnswer: values.correctKeys[0], gradingGuide: null };
+    return { ...base, options: [], correctAnswer: values.correctKeys[0] };
   }
-  return { ...base, options: [], correctAnswer: null, gradingGuide: values.gradingGuide };
+  return { ...base, options: [], correctAnswer: null };
 }

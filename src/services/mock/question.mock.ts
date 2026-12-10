@@ -76,7 +76,6 @@ function buildMockQuestion(index: number): MockQuestionRecord {
     lessonId: lesson ? lesson.id : null,
     lessonTitle: lesson ? lesson.title : null,
     courseId: lesson ? "crs-01" : null,
-    gradingGuide: type === "essay" ? `Barem mẫu cho câu hỏi số ${number}.` : null,
     createdAt: new Date(Date.UTC(2026, 9, 20 + index, 8, 0, 0)).toISOString(),
     usedInExercisesCount: index % 5 === 0 ? (index % 3) + 1 : 0,
   };

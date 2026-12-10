@@ -5,7 +5,6 @@ import { CheckCircle, CheckSquare, Info, PencilSimple, RadioButton } from "@phos
 import { Controller, DefaultValues, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { McqOptionsField } from "@/components/question/McqOptionsField";
-import { EssayGuideField } from "@/components/question/EssayGuideField";
 import { TrueFalseField } from "@/components/question/TrueFalseField";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
@@ -65,7 +64,6 @@ const DEFAULT_VALUES: DefaultValues<QuestionFormValues> = {
   difficulty: "medium",
   lessonId: "",
   courseId: "",
-  gradingGuide: "",
 };
 
 export interface QuestionFormHandle {
@@ -104,7 +102,6 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
   const content = watch("content");
   const explanation = watch("explanation");
   const correctKeys = watch("correctKeys");
-  const gradingGuide = watch("gradingGuide");
   const courseId = watch("courseId");
 
   useImperativeHandle(ref, () => ({ getValues }), [getValues]);
@@ -126,8 +123,7 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
     const values = getValues();
     return (
       values.options.some((option) => option.content.trim() !== "") ||
-      values.correctKeys.length > 0 ||
-      values.gradingGuide.trim() !== ""
+      values.correctKeys.length > 0
     );
   };
 
@@ -135,8 +131,7 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
     setValue("type", next, { shouldDirty: true });
     setValue("options", createEmptyOptions());
     setValue("correctKeys", []);
-    setValue("gradingGuide", "");
-    clearErrors(["options", "correctKeys", "gradingGuide"]);
+    clearErrors(["options", "correctKeys"]);
   };
 
   const requestTypeChange = (next: QuestionType) => {
@@ -267,14 +262,6 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
           />
         )}
 
-        {type === "essay" && (
-          <EssayGuideField
-            register={register}
-            length={(gradingGuide ?? "").length}
-            message={errors.gradingGuide?.message}
-          />
-        )}
-
         <div className="space-y-2 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
@@ -398,7 +385,7 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
       <ConfirmDialog
         open={pendingType !== null}
         title="Đổi loại câu hỏi"
-        description="Các phương án, đáp án hoặc barem đã nhập sẽ bị xóa khi đổi loại câu hỏi. Bạn có muốn tiếp tục?"
+        description="Các phương án hoặc đáp án đã nhập sẽ bị xóa khi đổi loại câu hỏi. Bạn có muốn tiếp tục?"
         confirmLabel="Đổi loại"
         destructive
         onConfirm={() => {

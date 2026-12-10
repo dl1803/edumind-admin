@@ -1,5 +1,17 @@
+import { APP_CONFIG } from "@/lib/constants";
 import { PaginatedResponse } from "@/types/api.types";
-import { Question, QuestionListParams, QuestionPayload } from "@/types/question.types";
+import {
+  BackendQuestionBody,
+  BackendQuestionItem,
+  BackendQuestionListResponse,
+  OPTION_KEYS,
+  OptionKey,
+  Question,
+  QuestionListParams,
+  QuestionOption,
+  QuestionPayload,
+} from "@/types/question.types";
+import { apiClient } from "./api-client";
 import {
   mockCreateQuestion,
   mockDeleteQuestion,
@@ -8,7 +20,13 @@ import {
   mockUpdateQuestion,
 } from "./mock/question.mock";
 
-const NOT_CONNECTED_MESSAGE = "Chưa nối API ngân hàng câu hỏi thật.";
+const LOOKUP_PAGE_SIZE = 100;
+const QUESTION_NOT_FOUND_MESSAGE = "Câu hỏi không tồn tại.";
+const INVALID_LIST_MESSAGE = "Phản hồi danh sách câu hỏi không đúng định dạng hợp đồng.";
+const TRUE_FALSE_OPTIONS: QuestionOption[] = [
+  { key: "A", content: "Đúng" },
+  { key: "B", content: "Sai" },
+];
 
 export interface QuestionApiError {
   status?: number;
@@ -42,29 +60,113 @@ export function parseQuestionApiError(error: unknown): QuestionApiError {
   };
 }
 
+function isOptionKey(value: string): value is OptionKey {
+  return (OPTION_KEYS as readonly string[]).includes(value);
+}
+
+export function mapBackendQuestion(raw: BackendQuestionItem): Question {
+  const isChoice = raw.type === "single_choice" || raw.type === "multiple_choice";
+  return {
+    id: raw.id,
+    type: raw.type,
+    content: raw.content,
+    options: isChoice
+      ? (raw.options ?? []).flatMap((option) =>
+          isOptionKey(option.key) ? [{ key: option.key, content: option.content }] : []
+        )
+      : [],
+    correctAnswer: raw.correct_answer ?? null,
+    explanation: raw.explanation ?? null,
+    difficulty: raw.difficulty,
+    lessonId: raw.lesson_id ?? null,
+    lessonTitle: null,
+    courseId: raw.course_id ?? null,
+    createdAt: raw.created_at,
+  };
+}
+
+export function mapQuestionToBackendBody(payload: QuestionPayload): BackendQuestionBody {
+  const base = {
+    type: payload.type,
+    content: payload.content,
+    explanation: payload.explanation,
+    difficulty: payload.difficulty,
+    lesson_id: payload.lessonId,
+  };
+  if (payload.type === "essay") {
+    return { ...base, correct_answer: null };
+  }
+  if (payload.type === "true_false") {
+    return { ...base, options: TRUE_FALSE_OPTIONS, correct_answer: payload.correctAnswer };
+  }
+  return { ...base, options: payload.options, correct_answer: payload.correctAnswer };
+}
+
+async function fetchQuestionPage(params: QuestionListParams): Promise<PaginatedResponse<Question>> {
+  const search = params.search?.trim();
+  const response = await apiClient.get<BackendQuestionListResponse>("/admin/questions", {
+    params: {
+      page: params.page ?? 1,
+      page_size: params.pageSize ?? APP_CONFIG.DEFAULT_PAGE_SIZE,
+      ...(params.type ? { type: params.type } : {}),
+      ...(params.difficulty ? { difficulty: params.difficulty } : {}),
+      ...(params.lessonId ? { lesson_id: params.lessonId } : {}),
+      ...(search ? { search } : {}),
+    },
+  });
+  const body = response.data;
+  if (!body || !Array.isArray(body.data)) {
+    throw new Error(INVALID_LIST_MESSAGE);
+  }
+  return {
+    items: body.data.map(mapBackendQuestion),
+    total: body.total,
+    page: body.page,
+    pageSize: body.page_size,
+    totalPages: body.total_pages,
+  };
+}
+
 export const questionService = {
-  getQuestions(params?: QuestionListParams): Promise<PaginatedResponse<Question>> {
+  async getQuestions(params?: QuestionListParams): Promise<PaginatedResponse<Question>> {
     if (isQuestionMockEnabled()) return mockGetQuestions(params);
-    return Promise.reject(new Error(NOT_CONNECTED_MESSAGE));
+    return fetchQuestionPage(params ?? {});
   },
 
-  getQuestionById(id: string): Promise<Question> {
+  async getQuestionById(id: string): Promise<Question> {
     if (isQuestionMockEnabled()) return mockGetQuestionById(id);
-    return Promise.reject(new Error(NOT_CONNECTED_MESSAGE));
+    let page = 1;
+    let totalPages = 1;
+    while (page <= totalPages) {
+      const result = await fetchQuestionPage({ page, pageSize: LOOKUP_PAGE_SIZE });
+      const found = result.items.find((item) => item.id === id);
+      if (found) return found;
+      totalPages = result.totalPages;
+      page += 1;
+    }
+    throw new Error(QUESTION_NOT_FOUND_MESSAGE);
   },
 
-  createQuestion(payload: QuestionPayload): Promise<Question> {
+  async createQuestion(payload: QuestionPayload): Promise<Question> {
     if (isQuestionMockEnabled()) return mockCreateQuestion(payload);
-    return Promise.reject(new Error(NOT_CONNECTED_MESSAGE));
+    const response = await apiClient.post<BackendQuestionItem>(
+      "/admin/questions",
+      mapQuestionToBackendBody(payload)
+    );
+    return mapBackendQuestion(response.data);
   },
 
-  updateQuestion(id: string, payload: QuestionPayload): Promise<Question> {
+  async updateQuestion(id: string, payload: QuestionPayload): Promise<Question> {
     if (isQuestionMockEnabled()) return mockUpdateQuestion(id, payload);
-    return Promise.reject(new Error(NOT_CONNECTED_MESSAGE));
+    const response = await apiClient.put<BackendQuestionItem>(
+      `/admin/questions/${encodeURIComponent(id)}`,
+      mapQuestionToBackendBody(payload)
+    );
+    return mapBackendQuestion(response.data);
   },
 
-  deleteQuestion(id: string): Promise<void> {
+  async deleteQuestion(id: string): Promise<void> {
     if (isQuestionMockEnabled()) return mockDeleteQuestion(id);
-    return Promise.reject(new Error(NOT_CONNECTED_MESSAGE));
+    await apiClient.delete(`/admin/questions/${encodeURIComponent(id)}`);
   },
 };
