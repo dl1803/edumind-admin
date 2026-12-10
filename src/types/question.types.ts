@@ -51,6 +51,42 @@ export interface QuestionListParams {
   search?: string;
 }
 
+export interface BackendQuestionOption {
+  key: string;
+  content: string;
+}
+
+export interface BackendQuestionItem {
+  id: string;
+  type: QuestionType;
+  content: string;
+  options?: BackendQuestionOption[];
+  correct_answer?: string | string[] | null;
+  explanation?: string | null;
+  difficulty: Difficulty;
+  lesson_id?: string | null;
+  course_id?: string | null;
+  created_at: string;
+}
+
+export interface BackendQuestionListResponse {
+  data: BackendQuestionItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface BackendQuestionBody {
+  type: QuestionType;
+  content: string;
+  options?: QuestionOption[];
+  correct_answer: string | string[] | null;
+  explanation: string | null;
+  difficulty: Difficulty;
+  lesson_id: string | null;
+}
+
 export function isQuestionType(value: string): value is QuestionType {
   return (QUESTION_TYPES as readonly string[]).includes(value);
 }
