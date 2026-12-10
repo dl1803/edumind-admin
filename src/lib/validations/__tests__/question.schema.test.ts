@@ -17,7 +17,6 @@ function buildQuestion(overrides: Partial<QuestionFormValues> = {}): QuestionFor
     difficulty: "easy",
     lessonId: "",
     courseId: "",
-    gradingGuide: "",
     ...overrides,
   };
 }
@@ -44,12 +43,11 @@ describe("questionFormSchema", () => {
       expect(questionFormSchema.safeParse(values).success).toBe(true);
     });
 
-    it("chấp nhận câu hỏi tự luận có đáp án mẫu & barem", () => {
+    it("chấp nhận câu hỏi tự luận", () => {
       const values = buildQuestion({
         type: "essay",
         options: [],
         correctKeys: [],
-        gradingGuide: "Nêu đủ 3 ý chính: bất biến, băm được, dùng làm khóa từ điển.",
       });
       expect(questionFormSchema.safeParse(values).success).toBe(true);
     });
@@ -197,33 +195,6 @@ describe("questionFormSchema", () => {
         const values = buildQuestion({ type: "true_false", options: [], correctKeys: [key] });
         expect(questionFormSchema.safeParse(values).success).toBe(true);
       });
-    });
-  });
-
-  describe("tự luận", () => {
-    const emptyGuideCases: Array<{ label: string; gradingGuide: string }> = [
-      { label: "để trống", gradingGuide: "" },
-      { label: "chỉ có khoảng trắng", gradingGuide: "   " },
-    ];
-    emptyGuideCases.forEach(({ label, gradingGuide }) => {
-      it(`từ chối đáp án mẫu & barem ${label}`, () => {
-        const values = buildQuestion({ type: "essay", options: [], correctKeys: [], gradingGuide });
-        expect(issueAt(values, "gradingGuide")?.message).toBe(
-          "Vui lòng nhập đáp án mẫu & barem chấm điểm"
-        );
-      });
-    });
-
-    it("từ chối đáp án mẫu & barem vượt giới hạn tối đa", () => {
-      const values = buildQuestion({
-        type: "essay",
-        options: [],
-        correctKeys: [],
-        gradingGuide: "a".repeat(2001),
-      });
-      expect(issueAt(values, "gradingGuide")?.message).toBe(
-        "Đáp án mẫu & barem không vượt quá 2000 ký tự"
-      );
     });
   });
 

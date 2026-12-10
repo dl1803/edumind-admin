@@ -81,7 +81,6 @@ export function mapBackendQuestion(raw: BackendQuestionItem): Question {
     lessonId: raw.lesson_id ?? null,
     lessonTitle: null,
     courseId: raw.course_id ?? null,
-    gradingGuide: null,
     createdAt: raw.created_at,
   };
 }

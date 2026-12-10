@@ -4,7 +4,6 @@ import { DIFFICULTIES, OPTION_KEYS, QUESTION_TYPES } from "@/types/question.type
 export const QUESTION_CONTENT_MIN = 10;
 export const QUESTION_CONTENT_MAX = 2000;
 export const QUESTION_EXPLANATION_MAX = 2000;
-export const QUESTION_GRADING_GUIDE_MAX = 2000;
 export const MULTIPLE_CHOICE_MIN_CORRECT = 2;
 
 export const questionFormSchema = z
@@ -33,13 +32,6 @@ export const questionFormSchema = z
     }),
     lessonId: z.string(),
     courseId: z.string(),
-    gradingGuide: z
-      .string()
-      .trim()
-      .max(
-        QUESTION_GRADING_GUIDE_MAX,
-        `Đáp án mẫu & barem không vượt quá ${QUESTION_GRADING_GUIDE_MAX} ký tự`
-      ),
   })
   .superRefine((values, ctx) => {
     if (values.type === "single_choice" || values.type === "multiple_choice") {
@@ -107,14 +99,6 @@ export const questionFormSchema = z
         code: z.ZodIssueCode.custom,
         path: ["correctKeys"],
         message: "Vui lòng chọn đáp án đúng",
-      });
-    }
-
-    if (values.type === "essay" && values.gradingGuide === "") {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["gradingGuide"],
-        message: "Vui lòng nhập đáp án mẫu & barem chấm điểm",
       });
     }
   });

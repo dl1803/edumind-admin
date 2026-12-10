@@ -36,7 +36,6 @@ export interface Question {
   lessonId: string | null;
   lessonTitle: string | null;
   courseId: string | null;
-  gradingGuide: string | null;
   createdAt: string | null;
 }
 
