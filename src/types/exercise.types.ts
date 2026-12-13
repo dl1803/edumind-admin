@@ -73,6 +73,18 @@ export interface ExercisePayload {
   questionIds: string[];
 }
 
+export interface BackendExamBody {
+  title: string;
+  exam_type: ExamType;
+  course_id: string | null;
+  lesson_id: string | null;
+  trigger_timestamp: number | null;
+  time_limit: number;
+  passing_score: number;
+  max_attempts: number;
+  question_ids: string[];
+}
+
 export function getAllowedQuestionTypes(examType: ExamType): readonly QuestionType[] {
   return examType === "in_video_quiz" ? IN_VIDEO_QUIZ_QUESTION_TYPES : QUESTION_TYPES;
 }

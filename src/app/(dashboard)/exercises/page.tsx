@@ -326,7 +326,7 @@ function ExercisesContent() {
         <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
           <div className="flex items-center gap-2">
             <WarningCircle size={18} weight="fill" className="text-red-600" />
-            <span>Không thể tải danh sách bài tập. Vui lòng thử lại.</span>
+            <span>Hiện chưa thể hiển thị danh sách bài tập. Vui lòng thử lại sau.</span>
           </div>
           <Button
             variant="outlined"
@@ -340,68 +340,70 @@ function ExercisesContent() {
         </div>
       )}
 
-      <DataTable<Exercise>
-        data={items}
-        columns={columns}
-        rowKey={(row) => row.id}
-        mode="server"
-        isLoading={isLoading}
-        searchable
-        searchPlaceholder="Tìm bài tập theo tên..."
-        searchQuery={searchInput}
-        onSearchChange={setSearchInput}
-        filters={[
-          { key: "courseId", label: "Tất cả khóa học", options: courseOptions },
-          {
-            key: "examType",
-            label: "Tất cả loại bài tập",
-            options: EXAM_TYPES.map((value) => ({ label: EXAM_TYPE_LABELS[value], value })),
-          },
-          {
-            key: "status",
-            label: "Tất cả trạng thái",
-            options: EXERCISE_STATUSES.map((value) => ({
-              label: EXERCISE_STATUS_LABELS[value],
-              value,
-            })),
-          },
-        ]}
-        filterValues={{
-          courseId: params.courseId,
-          examType: params.examType,
-          status: params.status,
-        }}
-        onFilterChange={handleFilterChange}
-        onResetFilters={handleResetFilters}
-        pageSizeOptions={PAGE_SIZE_OPTIONS}
-        entityName="bài tập"
-        page={params.page}
-        pageSize={params.pageSize}
-        total={data?.total ?? 0}
-        onPageChange={(page) => updateParams({ page })}
-        onPageSizeChange={(pageSize) => updateParams({ pageSize, page: 1 })}
-        emptyState={
-          isFiltered
-            ? {
-                title: "Không tìm thấy bài tập phù hợp",
-                description: "Không tìm thấy bài tập nào khớp với điều kiện tìm kiếm hoặc bộ lọc hiện tại.",
-              }
-            : {
-                title: "Chưa có bài tập nào được tạo",
-                description:
-                  "Thiết lập các bài tập trắc nghiệm củng cố sau mỗi bài học hoặc bài kiểm tra tổng hợp để kiểm tra kiến thức của học viên.",
-                action: (
-                  <Link
-                    href="/exercises/new"
-                    className="grad-nebula shadow-nebula inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white transition hover:opacity-95"
-                  >
-                    <Plus size={14} weight="bold" />
-                    <span>Tạo bài tập mới</span>
-                  </Link>
-                ),
-              }
-        }
-      />
+      {(!isError || items.length > 0) && (
+        <DataTable<Exercise>
+          data={items}
+          columns={columns}
+          rowKey={(row) => row.id}
+          mode="server"
+          isLoading={isLoading}
+          searchable
+          searchPlaceholder="Tìm bài tập theo tên..."
+          searchQuery={searchInput}
+          onSearchChange={setSearchInput}
+          filters={[
+            { key: "courseId", label: "Tất cả khóa học", options: courseOptions },
+            {
+              key: "examType",
+              label: "Tất cả loại bài tập",
+              options: EXAM_TYPES.map((value) => ({ label: EXAM_TYPE_LABELS[value], value })),
+            },
+            {
+              key: "status",
+              label: "Tất cả trạng thái",
+              options: EXERCISE_STATUSES.map((value) => ({
+                label: EXERCISE_STATUS_LABELS[value],
+                value,
+              })),
+            },
+          ]}
+          filterValues={{
+            courseId: params.courseId,
+            examType: params.examType,
+            status: params.status,
+          }}
+          onFilterChange={handleFilterChange}
+          onResetFilters={handleResetFilters}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          entityName="bài tập"
+          page={params.page}
+          pageSize={params.pageSize}
+          total={data?.total ?? 0}
+          onPageChange={(page) => updateParams({ page })}
+          onPageSizeChange={(pageSize) => updateParams({ pageSize, page: 1 })}
+          emptyState={
+            isFiltered
+              ? {
+                  title: "Không tìm thấy bài tập phù hợp",
+                  description: "Không tìm thấy bài tập nào khớp với điều kiện tìm kiếm hoặc bộ lọc hiện tại.",
+                }
+              : {
+                  title: "Chưa có bài tập nào được tạo",
+                  description:
+                    "Thiết lập các bài tập trắc nghiệm củng cố sau mỗi bài học hoặc bài kiểm tra tổng hợp để kiểm tra kiến thức của học viên.",
+                  action: (
+                    <Link
+                      href="/exercises/new"
+                      className="grad-nebula shadow-nebula inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white transition hover:opacity-95"
+                    >
+                      <Plus size={14} weight="bold" />
+                      <span>Tạo bài tập mới</span>
+                    </Link>
+                  ),
+                }
+          }
+        />
+      )}
     </div>
   );
 }
