@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TopBarContent } from "@/context/TopBarContext";
 import { useExerciseDetail } from "@/hooks/useExercises";
 import { exerciseToFormValues } from "@/lib/exercise";
+import { parseExerciseApiError } from "@/services/exercise.service";
 
 function EditBreadcrumb() {
   return (
@@ -25,7 +26,7 @@ function EditBreadcrumb() {
 export default function EditExercisePage() {
   const params = useParams();
   const exerciseId = params?.id as string;
-  const { data: exercise, isLoading, isError } = useExerciseDetail(exerciseId);
+  const { data: exercise, isLoading, isError, error } = useExerciseDetail(exerciseId);
   const initialValues = useMemo(
     () => (exercise ? exerciseToFormValues(exercise) : undefined),
     [exercise]
@@ -51,7 +52,9 @@ export default function EditExercisePage() {
               <WarningCircle size={32} />
             </div>
             <h2 className="text-base font-bold text-neutral-800">
-              Không tìm thấy bài tập yêu cầu hoặc bài tập đã bị xóa.
+              {parseExerciseApiError(error).status === 404
+                ? "Không tìm thấy bài tập này. Vui lòng kiểm tra lại đường dẫn."
+                : "Hiện chưa thể mở bài tập này để chỉnh sửa. Vui lòng thử lại sau."}
             </h2>
             <Link
               href="/exercises"
