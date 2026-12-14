@@ -1,15 +1,26 @@
 import { useMemo } from "react";
-import { useCourseDetail, useCourses } from "@/hooks/useCourses";
+import { useQuery } from "@tanstack/react-query";
+import { useCourseDetail } from "@/hooks/useCourses";
+import { courseService } from "@/services/course.service";
 import { SelectOption } from "@/components/ui/SelectDropdown";
 
 export function useLessonOptions(courseId: string) {
-  const coursesQuery = useCourses({ pageSize: 100 });
+  const coursesQuery = useQuery({
+    queryKey: ["courses", "lesson-options"],
+    queryFn: async () => {
+      const pageSize = 100;
+      const first = await courseService.getCourses({ page: 1, pageSize });
+      const remaining = await Promise.all(
+        Array.from({ length: first.totalPages - 1 }, (_, index) =>
+          courseService.getCourses({ page: index + 2, pageSize })
+        )
+      );
+      return [first, ...remaining].flatMap((page) =>
+        page.items.map((course) => ({ label: course.title, value: course.id }))
+      );
+    },
+  });
   const detailQuery = useCourseDetail(courseId || undefined);
-
-  const courseOptions = useMemo<SelectOption[]>(
-    () => (coursesQuery.data?.items ?? []).map((course) => ({ label: course.title, value: course.id })),
-    [coursesQuery.data]
-  );
 
   const lessonOptions = useMemo<SelectOption[]>(
     () =>
@@ -23,7 +34,7 @@ export function useLessonOptions(courseId: string) {
   );
 
   return {
-    courseOptions,
+    courseOptions: coursesQuery.data ?? [],
     lessonOptions,
     isLoadingCourses: coursesQuery.isLoading,
     isLoadingLessons: Boolean(courseId) && detailQuery.isLoading,
