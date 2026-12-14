@@ -12,6 +12,15 @@ export function useStudents(params: StudentListParams) {
   });
 }
 
+export function useStudent(id?: string) {
+  return useQuery({
+    queryKey: ["students", "detail", id],
+    queryFn: () => studentService.getStudentById(id as string),
+    enabled: Boolean(id),
+    retry: false,
+  });
+}
+
 function resolveLockErrorMessage(error: unknown, locked: boolean): string {
   if (axios.isAxiosError(error)) {
     const code = error.response?.data?.error?.code;

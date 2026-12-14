@@ -23,6 +23,11 @@ export interface BackendStudentListResponse {
   total_pages?: number;
 }
 
+export interface BackendStudentDetailResponse {
+  data: BackendStudentItem;
+  message?: string;
+}
+
 export interface Student {
   id: string;
   fullName: string;
