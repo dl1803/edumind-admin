@@ -13,13 +13,16 @@ const DEFAULT_LIMIT = 10;
 const INVALID_DETAIL_MESSAGE = "Phản hồi chi tiết học viên không đúng định dạng.";
 
 export function mapBackendStudent(raw: BackendStudentItem): Student {
+  const emailVerified = typeof raw.is_verified === "boolean" ? raw.is_verified : null;
+  const unlockedStatus = emailVerified ? "ACTIVE" : "UNLOCKED";
   return {
     id: raw.id,
     fullName: raw.full_name ?? "",
     email: raw.email ?? "",
+    emailVerified,
     avatarUrl: raw.avatar_url ?? null,
-    role: raw.role === "admin" ? "admin" : "student",
-    status: raw.is_locked ? "LOCKED" : "ACTIVE",
+    role: raw.role === "student" || raw.role === "admin" ? raw.role : null,
+    status: typeof raw.is_locked === "boolean" ? (raw.is_locked ? "LOCKED" : unlockedStatus) : null,
     enrolledCourses:
       typeof raw.enrolled_courses_count === "number" ? raw.enrolled_courses_count : 0,
     createdAt: raw.created_at ?? "",
