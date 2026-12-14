@@ -1,9 +1,9 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowClockwise, Eye, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, CaretRight, Eye, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
+import { AccountStatusBadge, EmailVerificationBadge } from "./StudentBadges";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataTable } from "@/components/data-table/DataTable";
 import type { DataTableColumn } from "@/components/data-table/types";
@@ -25,42 +25,20 @@ const DEFAULT_PAGE_SIZE = 10;
 const STATUS_OPTIONS = [
   { label: "Hoạt động", value: "active" },
   { label: "Bị khóa", value: "locked" },
-];
+  { label: "Email chưa xác thực", value: "unverified" },
+] satisfies { label: string; value: StudentStatusFilter }[];
 
 const ACTION_BUTTON_CLASS =
-  "p-1.5 rounded-lg text-neutral-400 hover:text-purple-700 hover:bg-purple-50 transition cursor-pointer";
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:text-primary-700 hover:bg-primary-50 transition cursor-pointer";
 
 function parseStatus(value: string | null): StudentStatusFilter | "" {
   const matched = STATUS_OPTIONS.find((option) => option.value === value);
-  return matched ? (matched.value as StudentStatusFilter) : "";
+  return matched?.value ?? "";
 }
 
 function parsePositiveInt(value: string | null, fallback: number): number {
   const parsed = Number.parseInt(value ?? "", 10);
   return Number.isNaN(parsed) || parsed < 1 ? fallback : parsed;
-}
-
-function StudentAvatar({ name, src }: { name: string; src: string | null }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const initial = (name.trim().charAt(0) || "?").toUpperCase();
-
-  return (
-    <span className="relative w-8 h-8 rounded-full overflow-hidden shrink-0 bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center">
-      {src && failedSrc !== src ? (
-        <Image
-          src={src}
-          alt=""
-          fill
-          sizes="32px"
-          className="object-cover"
-          unoptimized
-          onError={() => setFailedSrc(src)}
-        />
-      ) : (
-        initial
-      )}
-    </span>
-  );
 }
 
 function StudentsContent() {
@@ -126,13 +104,13 @@ function StudentsContent() {
   const { data, isLoading, isError, refetch } = useStudents(listParams);
   const lockMutation = useUpdateStudentLock();
 
-  const isLocking = studentToToggle?.status === "ACTIVE";
+  const isLocking = studentToToggle?.status !== "LOCKED";
   const isFilteredView = Boolean(searchInput.trim() || query.status);
 
   const handleConfirmToggle = () => {
-    if (!studentToToggle) return;
+    if (studentToToggle?.role !== "student" || !studentToToggle.status) return;
     lockMutation.mutate(
-      { id: studentToToggle.id, locked: studentToToggle.status === "ACTIVE" },
+      { id: studentToToggle.id, locked: isLocking },
       { onSettled: () => setStudentToToggle(null) }
     );
   };
@@ -141,55 +119,51 @@ function StudentsContent() {
     {
       key: "fullName",
       header: "HỌC VIÊN",
-      width: "22%",
-      align: "left",
+      width: "16%",
+      align: "center",
       headerAlign: "center",
       cell: (row) => (
-        <div className="flex items-center gap-3 min-w-0">
-          <StudentAvatar name={row.fullName} src={row.avatarUrl} />
-          <span className="font-bold text-neutral-900 truncate" title={row.fullName}>
-            {row.fullName || "—"}
-          </span>
-        </div>
+        <span className="block truncate" title={row.fullName}>
+          {row.fullName || "—"}
+        </span>
       ),
     },
     {
       key: "email",
       header: "EMAIL",
-      width: "22%",
-      align: "left",
+      width: "19%",
+      align: "center",
       headerAlign: "center",
       cell: (row) => (
-        <span className="text-neutral-800 truncate block" title={row.email}>
+        <span className="truncate block" title={row.email}>
           {row.email || "—"}
         </span>
       ),
     },
     {
+      key: "emailVerified",
+      header: "XÁC THỰC EMAIL",
+      width: "14%",
+      align: "center",
+      cell: (row) => <EmailVerificationBadge verified={row.emailVerified} />,
+    },
+    {
       key: "enrolledCourses",
       header: "KHÓA ĐÃ ĐĂNG KÝ",
-      width: "16%",
+      width: "15%",
       align: "center",
       headerAlign: "center",
       cell: (row) => (
-        <span className="font-mono tabular-nums text-neutral-700">{row.enrolledCourses}</span>
+        <span className="tabular-nums">{row.enrolledCourses}</span>
       ),
     },
     {
       key: "status",
       header: "TRẠNG THÁI",
-      width: "14%",
+      width: "12%",
       align: "center",
       headerAlign: "center",
-      cell: (row) => (
-        <span
-          className={`text-xs font-semibold whitespace-nowrap ${
-            row.status === "ACTIVE" ? "text-emerald-700" : "text-rose-700"
-          }`}
-        >
-          {row.status === "ACTIVE" ? "Hoạt động" : "Bị khóa"}
-        </span>
-      ),
+      cell: (row) => <AccountStatusBadge status={row.status} />,
     },
     {
       key: "createdAt",
@@ -198,18 +172,18 @@ function StudentsContent() {
       align: "center",
       headerAlign: "center",
       cell: (row) => (
-        <span className="font-mono text-neutral-500 tabular-nums">{formatDate(row.createdAt)}</span>
+        <span className="tabular-nums">{formatDate(row.createdAt)}</span>
       ),
     },
     {
       key: "actions",
       header: "THAO TÁC",
-      width: "12%",
+      width: "10%",
       align: "center",
       headerAlign: "center",
       cell: (row) => (
         <div
-          className="inline-flex items-center justify-center gap-1.5"
+          className="inline-flex items-center justify-center gap-2 align-middle"
           onClick={(event) => event.stopPropagation()}
         >
           <button
@@ -221,19 +195,19 @@ function StudentsContent() {
           >
             <Eye size={18} />
           </button>
-          {row.role === "student" && (
+          {row.role === "student" && row.status && (
             <button
               type="button"
               onClick={() => setStudentToToggle(row)}
               className={ACTION_BUTTON_CLASS}
-              title={row.status === "ACTIVE" ? "Khóa tài khoản" : "Mở khóa tài khoản"}
+              title={row.status === "LOCKED" ? "Mở khóa tài khoản" : "Khóa tài khoản"}
               aria-label={
-                row.status === "ACTIVE"
-                  ? `Khóa tài khoản ${row.fullName}`
-                  : `Mở khóa tài khoản ${row.fullName}`
+                row.status === "LOCKED"
+                  ? `Mở khóa tài khoản ${row.fullName}`
+                  : `Khóa tài khoản ${row.fullName}`
               }
             >
-              {row.status === "ACTIVE" ? <Lock size={18} /> : <LockOpen size={18} />}
+              {row.status === "LOCKED" ? <LockOpen size={18} /> : <Lock size={18} />}
             </button>
           )}
         </div>
@@ -242,29 +216,29 @@ function StudentsContent() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 [contain:inline-size]">
       <TopBarContent
         breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-xs leading-[18px]">
             <span className="text-neutral-500 font-medium">Học viên</span>
-            <span className="text-neutral-300">/</span>
-            <h1 className="text-sm font-bold text-neutral-900">Danh sách học viên</h1>
+            <CaretRight size={12} className="text-neutral-400" />
+            <h1 className="text-neutral-500">Danh sách học viên</h1>
           </div>
         }
       />
 
       {isError && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-xs text-red-800">
+        <div role="alert" className="p-4 bg-error-100 border border-red-200 rounded-xl flex items-center justify-between gap-4 text-sm leading-[22px] text-error-700">
           <div className="flex items-center gap-2">
-            <WarningCircle size={18} weight="fill" className="text-red-600" />
+            <WarningCircle size={20} className="text-error-600" />
             <span>Không thể tải danh sách học viên. Vui lòng thử lại.</span>
           </div>
           <button
             type="button"
             onClick={() => refetch()}
-            className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-100/70 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+            className="px-4 h-10 rounded-lg border border-red-300 text-error-700 hover:bg-white font-medium flex items-center gap-2 transition cursor-pointer shrink-0"
           >
-            <ArrowClockwise size={14} />
+            <ArrowClockwise size={20} />
             Thử lại
           </button>
         </div>
@@ -308,11 +282,12 @@ function StudentsContent() {
 
       <ConfirmDialog
         open={studentToToggle !== null}
+        cancelLabel="Hủy"
         title={isLocking ? "Khóa tài khoản?" : "Mở khóa tài khoản?"}
         description={
           isLocking
             ? "Học viên sẽ không đăng nhập được vào hệ thống."
-            : "Học viên sẽ đăng nhập lại được bình thường."
+            : "Sau khi mở khóa, học viên cần có email đã xác thực để đăng nhập."
         }
         confirmLabel={isLocking ? "Khóa tài khoản" : "Mở khóa"}
         destructive={isLocking}

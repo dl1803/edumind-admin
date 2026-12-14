@@ -1,6 +1,7 @@
 import { apiClient } from "./api-client";
 import type { PaginatedResponse } from "@/types/api.types";
 import type {
+  BackendStudentDetailResponse,
   BackendStudentItem,
   BackendStudentListResponse,
   Student,
@@ -9,15 +10,19 @@ import type {
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
+const INVALID_DETAIL_MESSAGE = "Phản hồi chi tiết học viên không đúng định dạng.";
 
 export function mapBackendStudent(raw: BackendStudentItem): Student {
+  const emailVerified = typeof raw.is_verified === "boolean" ? raw.is_verified : null;
+  const unlockedStatus = emailVerified ? "ACTIVE" : "UNLOCKED";
   return {
     id: raw.id,
     fullName: raw.full_name ?? "",
     email: raw.email ?? "",
+    emailVerified,
     avatarUrl: raw.avatar_url ?? null,
-    role: raw.role === "admin" ? "admin" : "student",
-    status: raw.is_locked ? "LOCKED" : "ACTIVE",
+    role: raw.role === "student" || raw.role === "admin" ? raw.role : null,
+    status: typeof raw.is_locked === "boolean" ? (raw.is_locked ? "LOCKED" : unlockedStatus) : null,
     enrolledCourses:
       typeof raw.enrolled_courses_count === "number" ? raw.enrolled_courses_count : 0,
     createdAt: raw.created_at ?? "",
@@ -59,6 +64,18 @@ export const studentService = {
           ? body.total_pages
           : Math.max(1, Math.ceil(total / pageSize)),
     };
+  },
+
+  async getStudentById(id: string): Promise<Student> {
+    const response = await apiClient.get<BackendStudentDetailResponse | BackendStudentItem>(
+      `/admin/users/${encodeURIComponent(id)}`
+    );
+    const body = response.data;
+    const raw = body && typeof body === "object" && "data" in body ? body.data : body;
+    if (!raw || typeof raw.id !== "string" || !raw.id) {
+      throw new Error(INVALID_DETAIL_MESSAGE);
+    }
+    return mapBackendStudent(raw);
   },
 
   async lockStudent(id: string): Promise<void> {

@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { useAdminTokens } from "@/context/AdminStyleContext";
+import { cn } from "@/lib/utils";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -28,6 +30,10 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
+  const standard = useAdminTokens();
+  const buttonClass = standard
+    ? "h-11 px-6 rounded-lg text-sm leading-[22px] whitespace-nowrap"
+    : "h-9 px-4 text-xs font-semibold whitespace-nowrap rounded-xl";
   const handleClose = () => {
     if (!loading) onClose();
   };
@@ -42,11 +48,11 @@ export function ConfirmDialog({
       footer={
         <>
           <Button
-            variant="outlined"
+            variant={standard ? "ghost" : "outlined"}
             size="sm"
             onClick={handleClose}
             disabled={loading}
-            className="h-9 px-4 text-xs font-semibold whitespace-nowrap rounded-xl"
+            className={cn(buttonClass, standard && "px-3 hover:text-primary-600")}
           >
             {cancelLabel}
           </Button>
@@ -55,14 +61,19 @@ export function ConfirmDialog({
             size="sm"
             onClick={onConfirm}
             loading={loading}
-            className="h-9 px-4 text-xs font-semibold whitespace-nowrap rounded-xl"
+            aria-label={standard ? confirmLabel : undefined}
+            className={cn(
+              buttonClass,
+              standard && !destructive && "grad-nebula grad-nebula-hover shadow-nebula hover:brightness-100 active:brightness-100",
+              standard && "active:scale-[0.98] disabled:opacity-100 [&>svg]:m-0 [&>svg]:size-5"
+            )}
           >
-            {confirmLabel}
+            {standard && loading ? null : confirmLabel}
           </Button>
         </>
       }
     >
-      <p className="text-sm leading-relaxed text-neutral-700">{description}</p>
+      <p className={cn("text-sm leading-relaxed text-neutral-700", standard && "leading-[22px]")}>{description}</p>
     </Modal>
   );
 }

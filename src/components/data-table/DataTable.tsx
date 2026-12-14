@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Pagination } from "@/components/ui/Pagination";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { cn } from "@/lib/utils";
+import { useAdminTokens } from "@/context/AdminStyleContext";
 
 export function DataTable<T>({
   data,
@@ -46,6 +47,7 @@ export function DataTable<T>({
   toolbar,
   className,
 }: DataTableProps<T>) {
+  const standard = useAdminTokens();
   const state = useDataTableState({
     data,
     columns,
@@ -89,25 +91,29 @@ export function DataTable<T>({
           <div className="flex flex-wrap items-center gap-3 flex-1">
             {searchable && (
               <div className="relative flex-1 min-w-[220px] max-w-xs">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs">
-                  <MagnifyingGlass size={14} />
+                <span className={cn("absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs", standard && "text-primary-600")}>
+                  <MagnifyingGlass size={standard ? 20 : 14} />
                 </span>
                 <input
                   type="text"
                   value={currentSearchQuery}
                   onChange={(e) => state.handleSearchChange(e.target.value)}
                   placeholder={searchPlaceholder}
+                  aria-label={standard ? searchPlaceholder : undefined}
                   disabled={isLoading}
-                  className="w-full pl-8 pr-7 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-purple-600 focus:bg-white transition-colors disabled:opacity-50"
+                  className={cn(
+                    "w-full pl-8 pr-7 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-purple-600 focus:bg-white transition-colors disabled:opacity-50",
+                    standard && "h-10 pl-11 pr-10 py-2 text-sm leading-[22px] bg-neutral-50/90 border-neutral-200/80 rounded-xl text-neutral-950 hover:bg-white hover:border-primary-300 focus:border-primary-500"
+                  )}
                 />
                 {Boolean(currentSearchQuery) && (
                   <button
                     type="button"
                     onClick={() => state.handleSearchChange("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-0.5"
+                    className={cn("absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-0.5", standard && "right-2 p-1")}
                     title="Xóa tìm kiếm"
                   >
-                    <X size={12} />
+                    <X size={standard ? 20 : 12} />
                   </button>
                 )}
               </div>
@@ -116,6 +122,7 @@ export function DataTable<T>({
             {filters.map((filter) => (
               <SelectDropdown
                 key={filter.key}
+                title={standard ? filter.label : undefined}
                 value={currentFilterValues[filter.key] || ""}
                 options={[
                   { label: filter.label, value: "" },
@@ -131,14 +138,17 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-purple-100/80 shadow-xs">
-        <div className="w-full overflow-x-auto custom-scrollbar rounded-t-xl">
+      <div className={cn("bg-white rounded-xl border border-purple-100/80 shadow-xs", standard && "rounded-2xl border-primary-100")}>
+        <div className={cn("w-full overflow-x-auto custom-scrollbar rounded-t-xl", standard && "rounded-2xl")}>
           <table
             className="w-full table-fixed text-left border-collapse min-w-[960px]"
             aria-busy={isLoading}
           >
             <thead>
-              <tr className="bg-purple-50/50 text-[11px] font-bold text-neutral-600 uppercase tracking-wider border-b border-purple-100 whitespace-nowrap">
+              <tr className={cn(
+                "bg-purple-50/50 text-[11px] font-bold text-neutral-600 uppercase tracking-wider border-b border-purple-100 whitespace-nowrap",
+                standard && "bg-primary-50/20 text-xs leading-[18px] tracking-[0.02em] text-neutral-700 whitespace-normal"
+              )}>
                 {columns.map((col) => {
                   const isSorted = activeSort?.key === col.key;
                   const sortDir = activeSort?.direction;
@@ -160,6 +170,7 @@ export function DataTable<T>({
                       style={{ width: col.width }}
                       className={cn(
                         "py-3.5 px-4 text-xs font-semibold text-neutral-600",
+                        standard && "px-2 py-4 font-bold text-neutral-700 leading-[18px]",
                         hAlign === "center" && "text-center",
                         hAlign === "left" && "text-left",
                         hAlign === "right" && "text-right",
@@ -217,10 +228,10 @@ export function DataTable<T>({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-purple-50 text-xs text-neutral-800">
+            <tbody className={standard ? "divide-y divide-neutral-100 text-sm leading-[22px] text-neutral-900" : "divide-y divide-purple-50 text-xs text-neutral-800"}>
               {isLoading ? (
                 Array.from({ length: skeletonRows }).map((_, rIdx) => (
-                  <tr key={`skeleton-row-${rIdx}`} className="animate-pulse">
+                  <tr key={`skeleton-row-${rIdx}`} className={cn("animate-pulse", standard && "h-14")}>
                     {columns.map((col, cIdx) => (
                       <td key={`skeleton-cell-${rIdx}-${cIdx}`} className="py-4 px-4">
                         <Skeleton
@@ -256,6 +267,7 @@ export function DataTable<T>({
                       onClick={() => onRowClick?.(row)}
                       className={cn(
                         "transition-colors hover:bg-purple-50/30",
+                        standard && "h-14 hover:bg-primary-50/40",
                         onRowClick && "cursor-pointer"
                       )}
                     >
@@ -274,6 +286,7 @@ export function DataTable<T>({
                             key={`${key}-${col.key}`}
                             className={cn(
                               "py-3.5 px-4 text-xs font-normal",
+                              standard && "px-2 py-2 text-sm leading-[22px]",
                               col.align === "center" && "text-center",
                               col.align === "right" && "text-right",
                               col.className
@@ -292,7 +305,10 @@ export function DataTable<T>({
         </div>
 
         {!isLoading && currentTotal > 0 && (
-          <div className="p-4 border-t border-purple-100 bg-white flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-500 rounded-b-xl">
+          <div className={cn(
+            "p-4 border-t border-purple-100 bg-white flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-500 rounded-b-xl",
+            standard && "rounded-b-2xl leading-[18px] tracking-[0.01em]"
+          )}>
             <div className="flex items-center gap-3">
               <span>
                 Hiển thị{" "}
@@ -306,7 +322,7 @@ export function DataTable<T>({
                 {entityName}
               </span>
 
-              <div className="flex items-center gap-1.5 ml-2">
+              <div className={cn("flex items-center gap-1.5 ml-2", standard && "gap-2")}>
                 <span>Dòng:</span>
                 <SelectDropdown
                   value={currentPageSize}
@@ -324,6 +340,7 @@ export function DataTable<T>({
                   }}
                   size="sm"
                   placement="top"
+                  title={standard ? "Số dòng mỗi trang" : undefined}
                   className="bg-white"
                 />
               </div>

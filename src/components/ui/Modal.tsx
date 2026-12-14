@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { useAdminTokens } from "@/context/AdminStyleContext";
 
 export interface ModalProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function Modal({
   closeOnOverlayClick = true,
   hideHeader = false,
 }: ModalProps) {
+  const standard = useAdminTokens();
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
@@ -69,7 +71,7 @@ export function Modal({
       }}
     >
       <div
-        className="fixed inset-0 bg-black/50 animate-fade-in"
+        className={cn("fixed inset-0 bg-black/50 animate-fade-in", standard && "[animation-duration:200ms] motion-reduce:animate-none")}
         onClick={() => {
           if (closeOnOverlayClick) onClose();
         }}
@@ -77,13 +79,14 @@ export function Modal({
       <div
         className={cn(
           "relative z-10 w-full rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto animate-fade-in",
-          sizeClasses[size]
+          sizeClasses[size],
+          standard && "max-w-[400px] shadow-[0_8px_32px_rgba(0,0,0,0.2)] animate-[admin-dialog_200ms_ease-out] motion-reduce:animate-none"
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {!hideHeader && (
           <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-            {title && <h3 className="text-lg font-semibold text-neutral-950">{title}</h3>}
+            {title && <h3 className={cn("text-lg font-semibold text-neutral-950", standard && "text-xl")}>{title}</h3>}
             <button
               type="button"
               aria-label="Đóng"
