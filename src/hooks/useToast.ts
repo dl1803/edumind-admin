@@ -14,7 +14,34 @@ interface ToastState {
   dismiss: (id: string) => void;
 }
 
-const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
+type ToastTimer = {
+  handle: ReturnType<typeof setTimeout> | null;
+  startedAt: number;
+  remaining: number;
+};
+
+const toastTimers = new Map<string, ToastTimer>();
+
+function clearToastTimer(id: string) {
+  const timer = toastTimers.get(id);
+  if (timer?.handle != null) clearTimeout(timer.handle);
+  toastTimers.delete(id);
+}
+
+export function pauseToast(id: string) {
+  const timer = toastTimers.get(id);
+  if (timer?.handle == null) return;
+  clearTimeout(timer.handle);
+  timer.handle = null;
+  timer.remaining = Math.max(0, timer.remaining - (Date.now() - timer.startedAt));
+}
+
+export function resumeToast(id: string) {
+  const timer = toastTimers.get(id);
+  if (!timer || timer.handle != null) return;
+  timer.startedAt = Date.now();
+  timer.handle = setTimeout(() => useToastStore.getState().dismiss(id), timer.remaining);
+}
 
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
@@ -24,26 +51,18 @@ export const useToastStore = create<ToastState>((set) => ({
       const updated = [...state.toasts, { id, type, message }];
       if (updated.length > 5) {
         const removed = updated.shift();
-        if (removed && toastTimers.has(removed.id)) {
-          clearTimeout(toastTimers.get(removed.id));
-          toastTimers.delete(removed.id);
-        }
+        if (removed) clearToastTimer(removed.id);
       }
       return { toasts: updated };
     });
 
-    const timer = setTimeout(() => {
-      useToastStore.getState().dismiss(id);
-    }, 5000);
-    toastTimers.set(id, timer);
+    toastTimers.set(id, { handle: null, startedAt: 0, remaining: 5000 });
+    resumeToast(id);
 
     return id;
   },
   dismiss: (id) => {
-    if (toastTimers.has(id)) {
-      clearTimeout(toastTimers.get(id));
-      toastTimers.delete(id);
-    }
+    clearToastTimer(id);
     set((state) => ({
       toasts: state.toasts.filter((t) => t.id !== id),
     }));

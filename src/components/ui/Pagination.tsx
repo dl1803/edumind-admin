@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { useAdminTokens } from "@/context/AdminStyleContext";
 
 export interface PaginationProps {
   page: number; // 1-based
@@ -29,6 +30,7 @@ export function Pagination({
   className,
   hideOnSinglePage = false,
 }: PaginationProps) {
+  const standard = useAdminTokens();
   if (pageCount <= 1 && hideOnSinglePage) return null;
 
   const effectivePageCount = Math.max(1, pageCount);
@@ -36,7 +38,11 @@ export function Pagination({
   const items = getPageItems(safePage, effectivePageCount);
 
   return (
-    <nav aria-label="Phân trang" className={cn("flex items-center gap-1.5", className)}>
+    <nav aria-label="Phân trang" className={cn(
+      "flex items-center gap-1.5",
+      standard && "gap-2 [&_button]:h-10 [&_button]:px-3 [&_button]:py-2 [&_button]:leading-[18px] [&_button]:tracking-[0.02em]",
+      className
+    )}>
       <button
         type="button"
         disabled={page <= 1}
@@ -44,7 +50,7 @@ export function Pagination({
         className="px-2.5 py-1.5 rounded-lg border border-neutral-200 text-neutral-500 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-purple-50 hover:text-purple-700 transition cursor-pointer"
         title="Trang trước"
       >
-        <CaretLeft size={16} />
+        <CaretLeft size={standard ? 20 : 16} />
       </button>
 
       {items.map((item, idx) =>
@@ -60,7 +66,9 @@ export function Pagination({
             onClick={() => onPageChange(item)}
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs tabular-nums transition cursor-pointer",
-              item === safePage
+              standard && item === safePage
+                ? "bg-primary-700 text-white font-medium"
+                : item === safePage
                 ? "bg-purple-600 text-white font-bold"
                 : "text-neutral-700 hover:bg-purple-50 hover:text-purple-700 font-medium"
             )}
@@ -77,7 +85,7 @@ export function Pagination({
         className="px-2.5 py-1.5 rounded-lg border border-neutral-200 text-neutral-500 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-purple-50 hover:text-purple-700 transition cursor-pointer"
         title="Trang tiếp theo"
       >
-        <CaretRight size={16} />
+        <CaretRight size={standard ? 20 : 16} />
       </button>
     </nav>
   );
