@@ -63,3 +63,33 @@ export interface DashboardOverviewData {
   recentActivities: RecentActivityItem[];
   pipelineVideos: PipelineItem[];
 }
+
+export type DashboardTimeRange = 'day' | 'week' | 'month';
+
+export interface BackendKpiCard {
+  value?: number | null;
+  previous_value?: number | null;
+  change_percent?: number | null;
+  trend?: string | null;
+}
+
+export interface BackendChartPoint {
+  date?: string | null;
+  value?: number | null;
+}
+
+export interface BackendDashboardResponse {
+  revenue?: BackendKpiCard | null;
+  students?: BackendKpiCard | null;
+  ai_questions?: BackendKpiCard | null;
+  video_pipeline?: BackendKpiCard | null;
+  revenue_chart?: BackendChartPoint[] | null;
+}
+
+export interface DashboardSummary {
+  kpis: KpiStat[];
+  revenueTrend: {
+    data: RevenuePoint[];
+    averagePerDay: number;
+  };
+}
