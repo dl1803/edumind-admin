@@ -28,6 +28,10 @@ export function PipelineStatusWidget({ items }: PipelineStatusWidgetProps) {
         </Link>
       </div>
 
+      {items.length === 0 && (
+        <p className="py-8 text-center text-xs leading-[18px] tracking-[0.01em] text-neutral-500">Chưa có video nào trong pipeline.</p>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {items.map((item) => {
           const isError = item.status === 'error';
@@ -191,9 +195,11 @@ export function PipelineStatusWidget({ items }: PipelineStatusWidgetProps) {
                 </div>
 
                 {/* Tên file video */}
-                <p className="text-[10px] text-neutral-400 font-mono mt-1 truncate" title={item.fileName}>
-                  {item.fileName}
-                </p>
+                {item.fileName ? (
+                  <p className="text-xs leading-[18px] tracking-[0.01em] text-neutral-400 font-mono mt-1 truncate" title={item.fileName}>
+                    {item.fileName}
+                  </p>
+                ) : null}
               </div>
 
               {/* Thanh tiến độ dạng Node Stepper (*-*-*): 

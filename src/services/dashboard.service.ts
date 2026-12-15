@@ -8,14 +8,11 @@ import type { BackendPipelineStatus, PipelineStepName, VideoPipeline } from '@/t
 import type {
   BackendDashboardResponse,
   BackendKpiCard,
-  DashboardOverviewData,
   DashboardSummary,
   DashboardTimeRange,
   KpiStat,
   PipelineItem,
 } from '@/types/dashboard.types';
-
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== 'false';
 
 const PIPELINE_WIDGET_SIZE = 4;
 
@@ -129,19 +126,6 @@ export function mapPipelineItem(pipeline: VideoPipeline): PipelineItem {
 }
 
 export const dashboardService = {
-  /**
-   * Lấy dữ liệu tổng quan Dashboard (Có độ trễ 800ms để kiểm tra Skeleton)
-   */
-  async getOverview(): Promise<DashboardOverviewData> {
-    if (USE_MOCK) {
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      return mockDashboardData;
-    }
-
-    const response = await apiClient.get<DashboardOverviewData>('/api/admin/dashboard/overview');
-    return response.data;
-  },
-
   async getSummary(range: DashboardTimeRange): Promise<DashboardSummary> {
     if (isDashboardMockEnabled()) {
       await new Promise((resolve) => setTimeout(resolve, 800));
