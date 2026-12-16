@@ -2,6 +2,7 @@ import { apiClient } from "./api-client";
 import {
   Instructor,
   InstructorListParams,
+  InstructorDetail,
   InstructorStats,
   DeleteInstructorResponse,
   mapBackendInstructorToInstructor,
@@ -27,6 +28,29 @@ interface BackendPaginatedResponse<T> {
 }
 
 export const instructorService = {
+  async getInstructor(id: string): Promise<InstructorDetail> {
+    if (isMockEnabled()) {
+      const { items } = await mockGetInstructors({ pageSize: 100 });
+      const item = items.find(row => row.id === id);
+      if (!item) throw new Error("Không tìm thấy hồ sơ giảng viên.");
+      return {
+        id, name: item.fullName, title: item.degree, email: item.email, phone: item.phone,
+        avatar_url: item.avatarUrl, is_active: item.isActive, created_at: item.createdAt, courses: [],
+      };
+    }
+    const response = await apiClient.get<InstructorDetail>(`/admin/instructors/${encodeURIComponent(id)}`);
+    return response.data;
+  },
+
+  async saveInstructor(form: FormData, id?: string) {
+    if (isMockEnabled()) throw new Error("Không thể lưu hồ sơ khi đang xem dữ liệu mẫu.");
+    const config = { headers: { "Content-Type": "multipart/form-data" } };
+    const response = id
+      ? await apiClient.put<InstructorDetail>(`/admin/instructors/${encodeURIComponent(id)}`, form, config)
+      : await apiClient.post<InstructorDetail>("/admin/instructors", form, config);
+    return response.data;
+  },
+
   async getInstructors(params?: InstructorListParams): Promise<PaginatedResponse<Instructor>> {
     if (isMockEnabled()) {
       return mockGetInstructors(params);
@@ -132,11 +156,10 @@ export const instructorService = {
       return mockUpdateInstructorStatus(id, isActive);
     }
 
-    const response = await apiClient.patch<any>(`/admin/instructors/${id}/status`, {
-      is_active: isActive,
-    });
-    const raw = "data" in response.data ? response.data.data : response.data;
-    return mapBackendInstructorToInstructor(raw);
+    const form = new FormData();
+    form.set("is_active", String(isActive));
+    const profile = await this.saveInstructor(form, id);
+    return mapBackendInstructorToInstructor({ ...profile, courses_count: profile.courses?.length });
   },
 };
 

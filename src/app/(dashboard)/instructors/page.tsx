@@ -222,9 +222,7 @@ function InstructorsContent() {
           <p className="font-medium text-neutral-900 truncate max-w-full">
             {row.degree}
           </p>
-          <p className="text-[11px] text-neutral-500 truncate max-w-full">
-            {row.workplace || "ĐH Bách Khoa TP.HCM"}
-          </p>
+          {row.workplace && <p className="max-w-full truncate text-xs leading-[18px] text-neutral-500">{row.workplace}</p>}
         </div>
       ),
     },

@@ -13,6 +13,16 @@ export interface BackendInstructorItem {
   updated_at?: string;
 }
 
+export interface InstructorDetail extends Omit<BackendInstructorItem, "courses_count"> {
+  bio?: string | null;
+  courses: {
+    id: string;
+    title: string;
+    status: "published" | "draft" | "hidden";
+    enrolled_count: number;
+  }[];
+}
+
 export interface Instructor {
   id: string;
   fullName: string;
@@ -137,32 +147,13 @@ export function inferSpecialtyAndDegree(
 export function mapBackendInstructorToInstructor(raw: any): Instructor {
   const fullName = raw.name || raw.fullName || "Chưa đặt tên";
   const rawTitle = raw.title || "";
-  let workplace = raw.workplace || "";
-
-  if (!workplace && rawTitle.includes(" - ")) {
-    const parts = rawTitle.split(" - ");
-    workplace = parts.slice(1).join(" - ").trim();
-  }
-
-  const inferred = inferSpecialtyAndDegree(rawTitle, fullName);
-
-  if (!workplace) {
-    const t = rawTitle.toLowerCase();
-    if (t.includes("architect")) workplace = "Tech Lead tại VNG Corp";
-    else if (t.includes("lecturer")) workplace = "ĐH Bách Khoa TP.HCM";
-    else if (t.includes("máy tính")) workplace = "ĐH Quốc gia Hà Nội";
-    else if (t.includes("phần mềm")) workplace = "FPT Software Academy";
-    else if (t.includes("an ninh") || t.includes("bảo mật")) workplace = "Học viện Kỹ thuật Quân sự";
-    else workplace = "ĐH Bách Khoa TP.HCM";
-  }
-
   return {
     id: raw.id || "",
     fullName,
     avatarUrl: raw.avatar_url || raw.avatarUrl || null,
-    degree: rawTitle || inferred.specialty,
-    specialty: inferred.specialty,
-    workplace,
+    degree: rawTitle || "—",
+    specialty: raw.specialty,
+    workplace: raw.workplace,
     email: raw.email || undefined,
     phone: raw.phone || undefined,
     courseCount:
