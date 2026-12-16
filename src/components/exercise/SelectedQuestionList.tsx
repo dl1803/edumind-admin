@@ -19,6 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { DotsSixVertical, Plus, WarningCircle, X } from "@phosphor-icons/react";
+import { QuestionLessonLabel } from "@/components/question/QuestionLessonLabel";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DIFFICULTY_TONES } from "@/lib/exercise";
@@ -70,9 +71,7 @@ function SortableQuestionRow({ question, index, isAllowed, onRemove }: SortableQ
         <p title={question.content} className="line-clamp-2 font-medium text-neutral-900">
           {question.content}
         </p>
-        <p className="mt-0.5 truncate text-[11px] text-neutral-500">
-          {question.lessonTitle ?? "Không gắn bài giảng"}
-        </p>
+        <QuestionLessonLabel question={question} className="mt-0.5 block truncate text-[11px] text-neutral-500" />
         {!isAllowed && (
           <p role="alert" className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-error-600">
             <WarningCircle size={13} weight="fill" className="shrink-0 text-error-600" />

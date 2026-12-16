@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react";
 import { QuestionLessonFilter } from "@/components/question/QuestionLessonFilter";
+import { QuestionLessonLabel } from "@/components/question/QuestionLessonLabel";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -43,6 +44,8 @@ function toSummary(question: Question): ExerciseQuestionSummary {
     type: question.type,
     content: question.content,
     difficulty: question.difficulty,
+    courseId: question.courseId,
+    lessonId: question.lessonId,
     lessonTitle: question.lessonTitle,
   };
 }
@@ -246,7 +249,7 @@ function QuestionPickerDialog({
                       <span>|</span>
                       <span>{QUESTION_TYPE_LABELS[question.type]}</span>
                       <span>|</span>
-                      <span className="truncate">{question.lessonTitle ?? "Không gắn bài giảng"}</span>
+                      <QuestionLessonLabel question={question} className="truncate" />
                     </div>
                     {isAdded && (
                       <p className="mt-0.5 text-[11px] font-medium text-purple-700">Đã thêm vào bài tập</p>
