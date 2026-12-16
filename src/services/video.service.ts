@@ -137,7 +137,9 @@ export function mapVideoListItem(raw: BackendPipelineStatus): VideoListItem {
     lessonTitle: pipeline.lessonTitle,
     overallStatus: pipeline.overallStatus,
     thumbnailUrl: null,
-    durationSec: null,
+    courseTitle: raw.course_title?.trim() || undefined,
+    durationSec: raw.duration_seconds ?? null,
+    fileSizeMb: raw.file_size_bytes == null ? undefined : raw.file_size_bytes / (1024 * 1024),
     uploadedAt: resolvedStartedAt ?? "",
   };
 }
@@ -160,7 +162,9 @@ async function resolveRetryStep(
 ): Promise<PipelineStepName> {
   if (step) return step;
   const pipeline = await fetchPipelineStatus(videoId);
-  return (pipeline && findFailedPipelineStep(pipeline.steps)?.step.step) || "transcribe";
+  const failedStep = pipeline && findFailedPipelineStep(pipeline.steps)?.step.step;
+  if (!failedStep) throw new Error("Chưa xác định được bước gặp lỗi để thử lại.");
+  return failedStep;
 }
 
 export const videoService = {

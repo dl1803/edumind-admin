@@ -174,7 +174,7 @@ export function PipelineStatusWidget({ items }: PipelineStatusWidgetProps) {
                         isCompleted ? 'text-emerald-700' : 'text-neutral-600'
                       }`}
                     >
-                      {item.progressPercent}%
+                      {item.progressPercent != null && `${item.progressPercent}%`}
                     </span>
                   )}
                 </div>
@@ -206,7 +206,7 @@ export function PipelineStatusWidget({ items }: PipelineStatusWidgetProps) {
                   - Đầu và cuối là 2 node, không có thanh ngang thừa
                   - Các node là hình tròn đục màu hoàn toàn
               */}
-              <div className="pt-1">
+              {item.hasStepDetails !== false && <div className="pt-1">
                 <div className="flex items-center">
                   {/* Node 1: Tải lên */}
                   <div className={`w-3.5 h-3.5 rounded-full shrink-0 ${node1Color}`} />
@@ -230,7 +230,7 @@ export function PipelineStatusWidget({ items }: PipelineStatusWidgetProps) {
                   <span className={`text-center shrink-0 ${label2Color}`}>{node2Text}</span>
                   <span className={`text-right shrink-0 ${label3Color}`}>{node3Text}</span>
                 </div>
-              </div>
+              </div>}
             </div>
           );
         })}
