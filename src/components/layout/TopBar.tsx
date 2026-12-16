@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Breadcrumb } from './Breadcrumb';
 import { Bell, User, SignOut, CaretDown } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
-import { TokenStorage } from '@/lib/token-storage';
+import { useAdminProfile, useLogout } from '@/hooks/useAuth';
 import { useTopBar } from '@/context/TopBarContext';
 
 export function TopBar() {
@@ -33,10 +33,8 @@ export function TopBar() {
     };
   }, []);
 
-  const handleLogout = () => {
-    TokenStorage.clearTokens();
-    router.push('/login');
-  };
+  const { name, initials, email } = useAdminProfile();
+  const logout = useLogout();
 
   return (
     <header className="h-16 bg-white border-b border-neutral-200 px-8 flex items-center justify-between sticky top-0 z-20 shrink-0">
@@ -70,7 +68,7 @@ export function TopBar() {
             aria-expanded={dropdownOpen}
           >
             <div className="grid size-8 place-items-center rounded-full bg-primary-700 text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
-              QT
+              {initials}
             </div>
             <CaretDown size={20} className="hidden text-neutral-500 lg:block" aria-hidden="true" />
           </button>
@@ -78,8 +76,8 @@ export function TopBar() {
           {dropdownOpen && (
             <div className="absolute right-0 mt-2 w-56 rounded-xl border border-primary-100 bg-white p-2 shadow-lg z-30 motion-safe:animate-fade-in">
               <div className="px-3 py-2 mb-1 border-b border-neutral-100">
-                <p className="text-sm font-medium leading-[22px] text-neutral-900">Trần Quản Trị</p>
-                <p className="text-xs leading-[18px] tracking-[0.01em] text-neutral-500">admin@edumind.vn</p>
+                <p className="break-words text-sm font-medium leading-[22px] text-neutral-900">{name}</p>
+                {email && <p className="break-all text-xs leading-[18px] tracking-[0.01em] text-neutral-500">{email}</p>}
               </div>
 
               <button
@@ -91,12 +89,13 @@ export function TopBar() {
                 className="w-full text-left px-3 py-2 text-sm font-medium leading-[22px] text-neutral-700 hover:bg-primary-50 hover:text-primary-700 rounded-lg flex items-center gap-2 transition"
               >
                 <User size={20} aria-hidden="true" />
-                <span>Cài đặt tài khoản</span>
+                <span>Cài đặt hệ thống</span>
               </button>
 
               <button
                 type="button"
-                onClick={handleLogout}
+                disabled={logout.isPending}
+                onClick={() => logout.mutate()}
                 className="w-full text-left px-3 py-2 text-sm font-medium leading-[22px] text-error-600 hover:bg-error-100 rounded-lg flex items-center gap-2 transition"
               >
                 <SignOut size={20} aria-hidden="true" />
