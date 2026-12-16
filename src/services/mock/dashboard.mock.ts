@@ -1,6 +1,6 @@
-import { DashboardOverviewData } from '@/types/dashboard.types';
+import type { DashboardSummary, PipelineItem } from '@/types/dashboard.types';
 
-export const mockDashboardData: DashboardOverviewData = {
+export const mockDashboardData: DashboardSummary & { pipelineVideos: PipelineItem[] } = {
   kpis: [
     {
       key: 'revenue',
@@ -47,7 +47,6 @@ export const mockDashboardData: DashboardOverviewData = {
   ],
   revenueTrend: {
     averagePerDay: 4160000,
-    completionRate: 'Đạt 104% kế hoạch tháng',
     data: [
       { date: '01/09', revenue: 35000000 },
       { date: '05/09', revenue: 48000000 },
@@ -59,78 +58,6 @@ export const mockDashboardData: DashboardOverviewData = {
       { date: '30/09', revenue: 125000000 },
     ],
   },
-  studentGrowth: {
-    totalThisMonth: 280,
-    growthPercent: 18.5,
-    data: [
-      { week: 'Tuần 1', count: 58 },
-      { week: 'Tuần 2', count: 74 },
-      { week: 'Tuần 3', count: 65 },
-      { week: 'Tuần 4', count: 83 },
-    ],
-  },
-  recentActivities: [
-    {
-      id: 'act-01',
-      timeAgo: '10 phút trước',
-      actionTitle: 'Học viên mua khóa',
-      actionIcon: 'cart',
-      targetTitle: 'Khóa Lập trình Web Fullstack',
-      targetSub: 'Trần Minh Đức (duc.tm@gmail.com)',
-      statusText: 'Thành công',
-      statusColor: 'emerald',
-      detailLabel: 'Xem đơn',
-      detailLink: '#',
-    },
-    {
-      id: 'act-02',
-      timeAgo: '25 phút trước',
-      actionTitle: 'Nộp bài quiz',
-      actionIcon: 'quiz',
-      targetTitle: 'Quiz 03: Cấu trúc If-Else',
-      targetSub: 'Hoàng Thị Linh (linh.ht@gmail.com)',
-      statusText: 'Đạt',
-      statusColor: 'emerald',
-      detailLabel: 'Xem bài',
-      detailLink: '#',
-    },
-    {
-      id: 'act-03',
-      timeAgo: '45 phút trước',
-      actionTitle: 'Pipeline Video AI',
-      actionIcon: 'pipeline',
-      targetTitle: 'Bài 04: Xử lý chuỗi & List Comprehension',
-      targetSub: 'video_04_python.mp4',
-      statusText: 'Hoàn tất xử lý',
-      statusColor: 'purple',
-      detailLabel: 'Chi tiết',
-      detailLink: '/videos',
-    },
-    {
-      id: 'act-04',
-      timeAgo: '1 giờ trước',
-      actionTitle: 'Đăng ký mới',
-      actionIcon: 'user',
-      targetTitle: 'Lê Nguyễn Anh',
-      targetSub: 'le.nguyen.anh@student.edu.vn',
-      statusText: 'Đã kích hoạt',
-      statusColor: 'purple',
-      detailLabel: 'Hồ sơ',
-      detailLink: '#',
-    },
-    {
-      id: 'act-05',
-      timeAgo: '2 giờ trước',
-      actionTitle: 'Hỏi đáp AI',
-      actionIcon: 'ai',
-      targetTitle: '"Phân biệt let, const và var trong Javascript"',
-      targetSub: 'Khóa Web Frontend',
-      statusText: 'Đã giải đáp',
-      statusColor: 'neutral',
-      detailLabel: 'Xem log',
-      detailLink: '#',
-    },
-  ],
   pipelineVideos: [
     {
       id: 'vid-05',

@@ -61,6 +61,26 @@ export const STATUS_MAP: Record<string, StatusConfig> = {
     tone: "danger",
     icon: <WarningCircle size={14} weight="fill" className="text-rose-700" />,
   },
+  PAID: {
+    label: "Thành công",
+    tone: "success",
+    icon: <CheckCircle size={14} weight="fill" className="text-emerald-700" />,
+  },
+  PENDING: {
+    label: "Đang chờ thanh toán",
+    tone: "warning",
+    icon: <Clock size={14} weight="fill" className="text-amber-700" />,
+  },
+  CANCELLED: {
+    label: "Đã hủy",
+    tone: "neutral",
+    icon: <Info size={14} weight="fill" className="text-neutral-500" />,
+  },
+  EXPIRED: {
+    label: "Hết hạn",
+    tone: "danger",
+    icon: <WarningCircle size={14} weight="fill" className="text-rose-700" />,
+  },
 };
 
 const toneColorMap: Record<StatusTone, string> = {

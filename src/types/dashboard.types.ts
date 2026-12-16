@@ -16,11 +16,6 @@ export interface RevenuePoint {
   revenue: number;    // VND
 }
 
-export interface StudentGrowthPoint {
-  week: string;       // "Tuần 1", "Tuần 2", ...
-  count: number;
-}
-
 export interface PipelineItem {
   id: string;
   lessonName: string;
@@ -35,31 +30,32 @@ export interface PipelineItem {
   };
 }
 
-export interface RecentActivityItem {
-  id: string;
-  timeAgo: string;
-  actionTitle: string;
-  actionIcon: 'cart' | 'quiz' | 'pipeline' | 'user' | 'ai';
-  targetTitle: string;
-  targetSub: string;
-  statusText: string;
-  statusColor: 'emerald' | 'purple' | 'amber' | 'rose' | 'neutral';
-  detailLink?: string;
-  detailLabel: string;
+export type DashboardTimeRange = 'day' | 'week' | 'month';
+
+export interface BackendKpiCard {
+  value?: number | null;
+  previous_value?: number | null;
+  change_percent?: number | null;
+  trend?: string | null;
 }
 
-export interface DashboardOverviewData {
+export interface BackendChartPoint {
+  date?: string | null;
+  value?: number | null;
+}
+
+export interface BackendDashboardResponse {
+  revenue?: BackendKpiCard | null;
+  students?: BackendKpiCard | null;
+  ai_questions?: BackendKpiCard | null;
+  video_pipeline?: BackendKpiCard | null;
+  revenue_chart?: BackendChartPoint[] | null;
+}
+
+export interface DashboardSummary {
   kpis: KpiStat[];
   revenueTrend: {
     data: RevenuePoint[];
     averagePerDay: number;
-    completionRate: string;
   };
-  studentGrowth: {
-    data: StudentGrowthPoint[];
-    totalThisMonth: number;
-    growthPercent: number;
-  };
-  recentActivities: RecentActivityItem[];
-  pipelineVideos: PipelineItem[];
 }
