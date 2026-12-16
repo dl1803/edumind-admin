@@ -15,6 +15,7 @@ import type {
 } from '@/types/dashboard.types';
 
 const PIPELINE_WIDGET_SIZE = 4;
+const AI_REPORT_PATH = '/reports/ai';
 
 export function isDashboardMockEnabled(): boolean {
   return process.env.NEXT_PUBLIC_USE_MOCK === 'true';
@@ -56,7 +57,7 @@ export function mapDashboardSummary(raw: BackendDashboardResponse | null | undef
   const kpis = [
     mapKpi(raw.revenue, { key: 'revenue', label: 'Doanh thu', type: 'revenue', linkHref: '/revenue' }, formatCurrency),
     mapKpi(raw.students, { key: 'students', label: 'Học viên', type: 'students', linkHref: '/students' }, formatNumber),
-    mapKpi(raw.ai_questions, { key: 'ai_questions', label: 'Câu hỏi AI', type: 'ai_questions' }, formatNumber),
+    mapKpi(raw.ai_questions, { key: 'ai_questions', label: 'Câu hỏi AI', type: 'ai_questions', linkHref: AI_REPORT_PATH }, formatNumber),
     pipelineCard && { ...pipelineCard, statusText: 'Xem tiến trình xử lý' },
   ].filter((item): item is KpiStat => item !== null);
   if (kpis.length === 0) {
@@ -130,7 +131,9 @@ export const dashboardService = {
     if (isDashboardMockEnabled()) {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return {
-        kpis: mockDashboardData.kpis,
+        kpis: mockDashboardData.kpis.map((kpi) =>
+          kpi.type === 'ai_questions' ? { ...kpi, linkHref: AI_REPORT_PATH } : kpi
+        ),
         revenueTrend: {
           data: mockDashboardData.revenueTrend.data,
           averagePerDay: mockDashboardData.revenueTrend.averagePerDay,
