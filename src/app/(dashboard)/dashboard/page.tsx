@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { RevenueLineChart } from '@/components/dashboard/RevenueLineChart';
 import { PipelineStatusWidget } from '@/components/dashboard/PipelineStatusWidget';
@@ -20,8 +21,13 @@ const RANGE_OPTIONS: SegmentedOption<DashboardTimeRange>[] = [
   { value: 'month', label: 'Tháng' },
 ];
 
-function errorMessage(error: unknown): string | undefined {
-  return error instanceof Error ? error.message : undefined;
+function errorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    if (!error.response) return 'Không kết nối được với máy chủ. Hãy kiểm tra kết nối mạng và thử lại.';
+    if (error.response.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+    if (error.response.status === 403) return 'Bạn không có quyền xem nội dung này.';
+  }
+  return 'Dữ liệu tạm thời chưa khả dụng. Vui lòng thử lại sau.';
 }
 
 export default function AdminDashboardPage() {
@@ -31,7 +37,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {summary.isLoading ? (
+      {summary.isLoading || summary.isPlaceholderData ? (
         <>
           <DashboardKpiSkeleton />
           <DashboardChartSkeleton />
