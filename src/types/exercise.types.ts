@@ -55,7 +55,7 @@ export const IN_VIDEO_QUIZ_QUESTION_TYPES: readonly QuestionType[] = ["single_ch
 export type ExerciseQuestionSummary = Pick<
   Question,
   "id" | "type" | "content" | "difficulty" | "lessonTitle"
->;
+> & Partial<Pick<Question, "courseId" | "lessonId">>;
 
 export interface ExerciseDetail extends Exercise {
   questions: ExerciseQuestionSummary[];
