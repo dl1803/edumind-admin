@@ -19,7 +19,7 @@ import {
   IconProps,
 } from '@phosphor-icons/react';
 import { ADMIN_MENU_ITEMS } from '@/config/menu';
-import { TokenStorage  } from '@/lib/token-storage';
+import { TokenStorage } from '@/lib/token-storage';
 
 // Bản đồ Icon Phosphor
 const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
@@ -44,31 +44,41 @@ export function Sidebar() {
     router.push('/login');
   };
 
+  function handleMenuKey(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const links = Array.from(event.currentTarget.querySelectorAll('a'));
+    const index = links.findIndex(link => link === event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    links[(index + step + links.length) % links.length].focus();
+  }
+
   return (
-    <aside className="w-64 h-screen bg-white fixed left-0 top-0 z-30 flex flex-col justify-between border-r border-purple-100 shadow-[2px_0_12px_rgba(124,58,237,0.03)] select-none">
-      <div className="flex-1 overflow-y-auto">
+    <aside className="fixed left-0 top-0 z-30 flex h-screen w-[var(--sidebar-width)] select-none flex-col border-r border-primary-100 bg-white shadow-sidebar motion-safe:transition-[width] motion-safe:duration-200">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {/* Brand Header */}
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-purple-100 bg-purple-50/20">
+        <div className="flex h-16 items-center justify-center gap-3 border-b border-primary-100 xl:justify-start xl:px-5">
           <Image
             src="/Logo_khongnen.png"
             alt="EduMind Logo"
-            width={40}
-            height={40}
-            className="h-10 w-auto object-contain drop-shadow-[0_4px_10px_rgba(124,58,237,0.15)]"
+            width={32}
+            height={32}
+            className="size-8 shrink-0 object-contain"
             priority
           />
-          <div className="min-w-0">
-            <span className="text-xl font-black tracking-tight leading-none block text-nebula">
+          <div className="hidden whitespace-nowrap xl:block">
+            <span className="block text-xl font-semibold leading-7 text-nebula">
               EduMind
             </span>
-            <span className="text-[10px] text-purple-700 font-mono tracking-wider uppercase block mt-1 font-bold">
+            <span className="block text-xs font-medium uppercase leading-[18px] tracking-[0.02em] text-primary-700">
               Admin Portal
             </span>
           </div>
         </div>
 
         {/* 10 Navigation Menu Items */}
-        <nav className="p-3.5 space-y-1" aria-label="Admin Navigation">
+        <nav className="space-y-1 px-2 py-4 xl:px-3" aria-label="Điều hướng quản trị" onKeyDown={handleMenuKey}>
           {ADMIN_MENU_ITEMS.map((item) => {
             const IconComponent = ICON_MAP[item.iconName] || SquaresFour;
             const isActive =
@@ -80,28 +90,27 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition duration-150 ${
+                aria-current={isActive ? 'page' : undefined}
+                title={item.badge ? `${item.title} (${item.badge})` : item.title}
+                className={`flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-l-4 py-2.5 pr-1 text-sm leading-[22px] transition-colors focus-visible:outline-primary-600 xl:justify-start xl:px-3.5 ${
                   isActive
-                    ? 'bg-purple-50 text-purple-800 font-bold border-l-4 border-purple-600 shadow-2xs'
-                    : 'text-neutral-600 hover:bg-purple-50/70 hover:text-purple-800 font-medium'
+                    ? 'border-purple-600 bg-primary-50 font-bold text-primary-800'
+                    : 'border-transparent font-medium text-neutral-600 hover:bg-primary-50/70 hover:text-primary-800'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <IconComponent
-                    size={18}
-                    weight={isActive ? 'fill' : 'regular'}
-                    className={isActive ? 'text-purple-600' : 'text-purple-500'}
-                  />
-                  <span>{item.title}</span>
-                </div>
+                <IconComponent
+                  size={24}
+                  aria-hidden="true"
+                  weight={isActive ? 'fill' : 'regular'}
+                  className={isActive ? 'shrink-0 text-purple-600' : 'shrink-0 text-primary-400'}
+                />
+                <span className="sr-only xl:not-sr-only">{item.title}</span>
 
                 {item.badge && (
                   <span
-                    className={
-                      item.href === '/videos'
-                        ? 'px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-mono font-bold border border-amber-200'
-                        : 'px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold'
-                    }
+                    className={`ml-auto hidden min-w-6 rounded-md px-1 text-center text-xs font-medium leading-[18px] tracking-[0.02em] tabular-nums xl:block ${
+                      item.href === '/videos' ? 'bg-warning-100 text-warning-700' : 'bg-primary-100 text-primary-700'
+                    }`}
                   >
                     {item.badge}
                   </span>
@@ -113,15 +122,15 @@ export function Sidebar() {
       </div>
 
       {/* Admin Profile & Logout Footer */}
-      <div className="p-3.5 border-t border-purple-100 bg-purple-50/40 shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 text-white flex items-center justify-center font-bold text-xs font-mono shadow-2xs">
+      <div className="shrink-0 border-t border-primary-100 p-2 xl:p-4">
+        <div className="flex items-center justify-center xl:justify-between">
+          <div className="hidden items-center gap-3 xl:flex">
+            <div className="grad-nebula grid size-8 place-items-center rounded-full text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
               QT
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-neutral-900 truncate">Trần Quản Trị</p>
-              <p className="text-[10px] text-purple-600 font-mono truncate font-medium">
+              <p className="truncate text-sm font-medium leading-[22px] text-neutral-900">Trần Quản Trị</p>
+              <p className="truncate text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
                 Quản trị viên
               </p>
             </div>
@@ -129,11 +138,11 @@ export function Sidebar() {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-7 h-7 rounded-lg hover:bg-purple-100 text-neutral-400 hover:text-red-600 flex items-center justify-center transition"
+            className="grid size-11 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-error-100 hover:text-error-600 focus-visible:outline-primary-600"
             title="Đăng xuất"
             aria-label="Đăng xuất"
           >
-            <SignOut size={16} />
+            <SignOut size={24} aria-hidden="true" />
           </button>
         </div>
       </div>

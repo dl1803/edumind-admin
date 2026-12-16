@@ -10,12 +10,9 @@ export default function DashboardLayout({
 }) {
   return (
     <TopBarProvider>
-      <div className="min-h-screen bg-[#FAF7FD] flex">
-        {/* Sidebar 256px cố định bên trái */}
+      <div className="flex min-h-screen bg-canvas-web [--sidebar-width:4rem] xl:[--sidebar-width:16rem]">
         <Sidebar />
-
-        {/* Khung nội dung chính dịch lề trái ml-64 */}
-        <div className="flex-1 ml-64 flex flex-col min-h-screen">
+        <div className="ml-[var(--sidebar-width)] flex min-h-screen min-w-0 flex-1 flex-col motion-safe:transition-[margin-left] motion-safe:duration-200">
           <TopBar />
           <main className="flex-1 p-8 overflow-y-auto">
             {children}

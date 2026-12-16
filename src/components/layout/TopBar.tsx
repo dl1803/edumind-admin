@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Breadcrumb } from './Breadcrumb';
-import { User, SignOut, CaretDown } from '@phosphor-icons/react';
+import { Bell, User, SignOut, CaretDown } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
 import { TokenStorage } from '@/lib/token-storage';
 import { useTopBar } from '@/context/TopBarContext';
@@ -39,41 +39,25 @@ export function TopBar() {
   };
 
   return (
-    <header className="h-16 bg-white/95 backdrop-blur-md border-b border-purple-100 px-8 flex items-center justify-between sticky top-0 z-20 shrink-0">
+    <header className="h-16 bg-white border-b border-neutral-200 px-8 flex items-center justify-between sticky top-0 z-20 shrink-0">
       {/* Cụm Breadcrumb / Tiêu đề bên trái */}
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex min-w-0 items-center gap-2 text-xs leading-[18px]">
         {breadcrumb ? breadcrumb : <Breadcrumb />}
       </div>
 
       {/* Cụm công cụ bên phải */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 lg:gap-3">
         {actions}
-
 
         <button
           type="button"
           aria-label="Thông báo hệ thống"
-          className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-purple-50 transition-all relative"
+          className="relative grid size-10 shrink-0 place-items-center rounded-lg text-primary-700 transition-colors hover:bg-primary-50 focus-visible:outline-primary-600"
         >
-          <svg className="w-[22px] h-[22px]" viewBox="0 0 256 256" fill="none">
-            <defs>
-              <linearGradient id="bellNebulaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#3B82F6" />
-                <stop offset="50%" stopColor="#8B5CF6" />
-                <stop offset="100%" stopColor="#EC4899" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M221.8 175.94c-5.55-9.56-13.8-23.61-13.8-71.94a80 80 0 0 0-72-79.6V16a8 8 0 0 0-16 0v8.4a80 80 0 0 0-72 79.6c0 48.33-8.25 62.38-13.81 71.94A16 16 0 0 0 48 200h40a40 40 0 0 0 80 0h40a16 16 0 0 0 13.8-24.06ZM128 216a24 24 0 0 1-22.62-16h45.24A24 24 0 0 1 128 216Z"
-              fill="url(#bellNebulaGrad)"
-              stroke="#7C3AED"
-              strokeWidth="4"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <div className="absolute top-0 right-0 w-[17px] h-[17px] rounded-full bg-red-600 border-2 border-white flex items-center justify-center shadow-xs">
-            <span className="text-[9px] font-bold text-white leading-none">3</span>
-          </div>
+          <Bell size={24} aria-hidden="true" />
+          <span className="absolute right-0 top-0 min-w-5 rounded-md border border-white bg-error-600 text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
+            3
+          </span>
         </button>
 
         {/* User Profile Dropdown */}
@@ -81,20 +65,21 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-purple-50 transition"
+            className="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-primary-50 focus-visible:outline-primary-600"
+            aria-label="Tài khoản quản trị"
             aria-expanded={dropdownOpen}
           >
-            <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs font-bold font-mono">
+            <div className="grid size-8 place-items-center rounded-full bg-primary-700 text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
               QT
             </div>
-            <CaretDown size={14} className="text-neutral-500" />
+            <CaretDown size={20} className="hidden text-neutral-500 lg:block" aria-hidden="true" />
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-purple-100 p-1.5 z-30 animate-fade-in">
+            <div className="absolute right-0 mt-2 w-56 rounded-xl border border-primary-100 bg-white p-2 shadow-lg z-30 motion-safe:animate-fade-in">
               <div className="px-3 py-2 mb-1 border-b border-neutral-100">
-                <p className="text-xs font-bold text-neutral-900">Trần Quản Trị</p>
-                <p className="text-[10px] text-neutral-500 font-mono">admin@edumind.vn</p>
+                <p className="text-sm font-medium leading-[22px] text-neutral-900">Trần Quản Trị</p>
+                <p className="text-xs leading-[18px] tracking-[0.01em] text-neutral-500">admin@edumind.vn</p>
               </div>
 
               <button
@@ -103,18 +88,18 @@ export function TopBar() {
                   setDropdownOpen(false);
                   router.push('/settings');
                 }}
-                className="w-full text-left px-3 py-2 text-xs text-neutral-700 hover:bg-purple-50/80 hover:text-purple-700 rounded-lg flex items-center gap-2 transition"
+                className="w-full text-left px-3 py-2 text-sm font-medium leading-[22px] text-neutral-700 hover:bg-primary-50 hover:text-primary-700 rounded-lg flex items-center gap-2 transition"
               >
-                <User size={16} />
+                <User size={20} aria-hidden="true" />
                 <span>Cài đặt tài khoản</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2 transition"
+                className="w-full text-left px-3 py-2 text-sm font-medium leading-[22px] text-error-600 hover:bg-error-100 rounded-lg flex items-center gap-2 transition"
               >
-                <SignOut size={16} />
+                <SignOut size={20} aria-hidden="true" />
                 <span>Đăng xuất</span>
               </button>
             </div>
