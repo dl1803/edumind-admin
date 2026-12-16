@@ -7,7 +7,7 @@ const AdminStyleContext = createContext(false);
 
 export function AdminStyleProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const enabled = /^\/students(?:\/[^/]+)?\/?$/.test(pathname ?? "");
+  const enabled = /^\/(?:students(?:\/[^/]+)?|settings)\/?$/.test(pathname ?? "");
   return <AdminStyleContext.Provider value={enabled}>{children}</AdminStyleContext.Provider>;
 }
 
