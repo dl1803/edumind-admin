@@ -177,12 +177,23 @@ describe("CourseDetailPage (A-05 Page Assembly)", () => {
 
     // Kiểm tra tiêu đề checklist điều kiện xuất bản
     expect(screen.getByText("Điều kiện xuất bản khóa học")).toBeInTheDocument();
-    expect(screen.getByText("Học thử bài đầu tiên")).toBeInTheDocument();
+    expect(screen.getByText("3/3 Điều kiện Đạt")).toBeInTheDocument();
+    expect(screen.queryByText("Học thử bài đầu tiên")).not.toBeInTheDocument();
   });
 
-  it("hiển thị chi tiết 3 điều kiện và cấu hình phân phối ở Tab 3", () => {
+  it("không coi đường dẫn phát video là bằng chứng video đã xử lý xong", () => {
     mockUseCourse.mockReturnValue({
-      data: mockCourseData,
+      data: {
+        ...mockCourseData,
+        chapters: mockCourseData.chapters?.map(chapter => ({
+          ...chapter,
+          lessons: chapter.lessons.map(lesson => ({
+            ...lesson,
+            videoUrl: "video.m3u8",
+            pipelineStatus: undefined,
+          })),
+        })),
+      },
       isLoading: false,
       isError: false,
       refetch: jest.fn(),
@@ -197,5 +208,8 @@ describe("CourseDetailPage (A-05 Page Assembly)", () => {
     expect(
       screen.getByText("100% video bài giảng đã tạo phụ đề và đồng bộ Trợ giảng AI")
     ).toBeInTheDocument();
+    expect(screen.getByText("Chưa đủ dữ liệu để kết luận")).toBeInTheDocument();
+    expect(screen.getByText("Chưa có đủ trạng thái video")).toBeInTheDocument();
+    expect(screen.queryByText("3/3 Điều kiện Đạt")).not.toBeInTheDocument();
   });
 });

@@ -56,7 +56,7 @@ describe("useCourse", () => {
         jest.clearAllMocks();
     });
 
-    it("gọi courseService.getCourseById và làm giàu dữ liệu chi tiết cho đề cương", async () => {
+    it("giữ nguyên bài học từ API và tính tổng thời lượng khi có đủ dữ liệu", async () => {
         (courseService.getCourseById as jest.Mock).mockResolvedValueOnce(mockBaseCourse);
 
         const { result } = renderHook(() => useCourse("crs-01"), {
@@ -67,12 +67,11 @@ describe("useCourse", () => {
 
         expect(courseService.getCourseById).toHaveBeenCalledWith("crs-01");
         expect(result.current.data?.id).toBe("crs-01");
-        expect(result.current.data?.accumulatedRevenueVnd).toBe(5000000);
+        expect(result.current.data?.accumulatedRevenueVnd).toBeUndefined();
         expect(result.current.data?.totalDurationHours).toBe(1);
-        expect(result.current.data?.chapters?.[0].lessons[0].pipelineStatus).toBe("READY");
-        expect(result.current.data?.chapters?.[0].lessons[0].videoQuality).toBe("HLS 1080p");
-        expect(result.current.data?.chapters?.[0].lessons[0].videoFileName).toContain("bai_1_1");
-        expect(result.current.data?.chapters?.[0].lessons[0].isFreeTrial).toBe(true);
+        expect(result.current.data?.chapters).toStrictEqual(mockBaseCourse.chapters);
+        expect(result.current.data?.learningOutcomes).toBeUndefined();
+        expect(result.current.data?.prerequisites).toBeUndefined();
     });
 
     it("không thực hiện fetch khi id không được truyền", () => {

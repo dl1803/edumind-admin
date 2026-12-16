@@ -3,13 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCourse, CourseDetailExtended, ExtendedChapter } from "@/hooks/useCourse";
+import { useCourse } from "@/hooks/useCourse";
 import { CourseInfoCard } from "@/components/course/CourseInfoCard";
 import { CourseOutlineReadOnly } from "@/components/course/CourseOutlineReadOnly";
 import { CoursePublishChecklist } from "@/components/course/CoursePublishChecklist";
 import { TopBarContent } from "@/context/TopBarContext";
-import { toast } from "@/hooks/useToast";
-import { CourseStatus } from "@/types/course.types";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   CaretRight,
@@ -30,8 +28,6 @@ export default function CourseDetailPage() {
   const { data: course, isLoading, isError, refetch } = useCourse(courseId);
 
   const [activeTab, setActiveTab] = useState<TabKey>("tab1");
-  const [localStatus, setLocalStatus] = useState<CourseStatus | null>(null);
-  const [localChapters, setLocalChapters] = useState<ExtendedChapter[] | null>(null);
 
   if (isLoading) {
     return (
@@ -165,27 +161,6 @@ export default function CourseDetailPage() {
     );
   }
 
-  const currentStatus: CourseStatus = localStatus ?? course.status;
-  const currentChapters: ExtendedChapter[] = localChapters ?? course.chapters ?? [];
-
-  const effectiveCourse: CourseDetailExtended = {
-    ...course,
-    status: currentStatus,
-    chapters: currentChapters,
-    chapterCount: currentChapters.length,
-    lessonCount: currentChapters.reduce((acc, c) => acc + (c.lessons?.length || 0), 0),
-  };
-
-  const handleTogglePublish = () => {
-    const nextStatus: CourseStatus = currentStatus === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
-    setLocalStatus(nextStatus);
-    toast.success(
-      nextStatus === "PUBLISHED"
-        ? "Đã xuất bản khóa học công khai thành công"
-        : "Đã tạm ẩn khóa học vào chế độ bản nháp"
-    );
-  };
-
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <TopBarContent
@@ -267,18 +242,18 @@ export default function CourseDetailPage() {
 
       {/* Tab Panels */}
       {activeTab === "tab1" && (
-        <CourseInfoCard course={effectiveCourse} />
+        <CourseInfoCard course={course} />
       )}
 
       {activeTab === "tab2" && (
         <CourseOutlineReadOnly
-          chapters={effectiveCourse.chapters}
+          chapters={course.chapters}
         />
       )}
 
       {activeTab === "tab3" && (
         <CoursePublishChecklist
-          course={effectiveCourse}
+          course={course}
         />
       )}
     </div>

@@ -17,7 +17,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
 
   const formattedDate = course.createdAt
     ? new Date(course.createdAt).toLocaleDateString("vi-VN")
-    : "14/08/2026";
+    : "—";
 
   return (
     <div className="grid grid-cols-12 gap-6 max-w-5xl mx-auto">
@@ -56,7 +56,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
               {course.instructorName || "Chưa phân công"}
             </h5>
             <p className="text-xs text-neutral-500 mt-0.5">
-              {course.instructorTitle || "Khoa Công nghệ Thông tin, Đại học Quốc gia Hà Nội"}
+              {course.instructorTitle}
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
           {/* Hàng đầu: Danh mục */}
           <div>
             <span className="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 font-bold text-[11px]">
-              {course.categoryName || "Chung"}
+              {course.categoryName || "Chưa có danh mục"}
             </span>
           </div>
 
@@ -85,7 +85,6 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
             {course.title}
           </h2>
 
-          {/* Giá bán và doanh thu (phẳng, tinh tế, không đóng khung hộp dày) */}
           <div className="flex items-center justify-between py-2 border-y border-neutral-100">
             <div>
               <span className="text-[10px] text-neutral-400 uppercase font-bold block">
@@ -93,14 +92,6 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
               </span>
               <span className="text-2xl font-black text-neutral-900 font-mono mt-0.5 block">
                 {formatPrice(course.priceVnd)}
-              </span>
-            </div>
-            <div className="text-right">
-              <span className="text-[10px] text-neutral-400 uppercase font-bold block">
-                Doanh thu tích lũy (ước tính)
-              </span>
-              <span className="text-base font-bold text-emerald-700 font-mono mt-0.5 block">
-                {formatPrice(course.accumulatedRevenueVnd)}
               </span>
             </div>
           </div>
@@ -152,7 +143,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
           {/* Hàng chân trang: Ngày tạo góc trái, Trạng thái góc phải */}
           <div className="flex items-center justify-between text-xs pt-4 border-t border-neutral-100">
             <span className="text-neutral-400">Khởi tạo ngày {formattedDate}</span>
-            <StatusText status={course.status} />
+            {course.hasPublicationStatus !== false && <StatusText status={course.status} />}
           </div>
         </div>
       </div>

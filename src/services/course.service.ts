@@ -6,6 +6,7 @@ import {
   Category,
   InstructorOption,
   Chapter,
+  Lesson,
 } from "@/types/course.types";
 import { PaginatedResponse } from "@/types/api.types";
 import {
@@ -29,6 +30,14 @@ interface BackendPaginatedResponse<T> {
   page_size: number;
   total_pages: number;
 }
+
+const lessonStatus: Record<string, Lesson["pipelineStatus"]> = {
+  completed: "COMPLETED",
+  failed: "FAILED",
+  processing: "PROCESSING",
+  uploading: "PROCESSING",
+  uploaded: "PROCESSING",
+};
 
 function mapBackendCourseToCourse(item: any): Course {
   let status: Course["status"] = "DRAFT";
@@ -57,9 +66,10 @@ function mapBackendCourseToCourse(item: any): Course {
                 id: les.id || `les-${lIdx + 1}`,
                 title: les.title || `Bài ${lIdx + 1}`,
                 order: les.order ?? lIdx + 1,
-                durationSeconds: les.duration ?? les.durationSeconds ?? 0,
+                durationSeconds: les.duration ?? les.durationSeconds ?? undefined,
+                pipelineStatus: lessonStatus[les.pipeline_status],
                 videoUrl: les.hls_stream_url || les.videoUrl,
-                isPreview: les.is_locked === false || les.isPreview === true,
+                isPreview: les.is_preview ?? les.isPreview,
               }))
             : [],
         }))
@@ -79,16 +89,18 @@ function mapBackendCourseToCourse(item: any): Course {
     categoryName: item.category?.name || item.category_name || item.categoryName,
     instructorId: item.instructor?.id || item.instructor_id || item.instructorId || "",
     instructorName:
-      item.instructor?.name || item.instructor_name || item.instructorName || "Giảng viên EduMind",
+      item.instructor?.name || item.instructor_name || item.instructorName || "",
     instructorTitle: item.instructor?.title || item.instructor_title || item.instructorTitle,
     priceVnd: price,
     status,
+    hasPublicationStatus: ["PUBLISHED", "DRAFT", "HIDDEN", "ARCHIVED"].includes(rawStatus),
+    totalDurationSeconds: item.total_duration ?? undefined,
     studentCount: item.enrolled_count ?? item.student_count ?? item.studentCount ?? 0,
     lessonCount: item.lesson_count ?? item.total_lessons ?? item.lessonCount ?? 0,
     chapterCount: item.chapter_count ?? rawChapters.length ?? item.chapterCount ?? 0,
     thumbnailUrl: item.thumbnail_url || item.thumbnailUrl,
-    createdAt: item.created_at || item.createdAt || new Date().toISOString(),
-    updatedAt: item.updated_at || item.updatedAt || new Date().toISOString(),
+    createdAt: item.created_at || item.createdAt || "",
+    updatedAt: item.updated_at || item.updatedAt || "",
     chapters: mappedChapters,
   };
 }

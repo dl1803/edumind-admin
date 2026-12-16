@@ -151,33 +151,27 @@ export function CourseOutlineReadOnly({
                                 className="text-purple-400 opacity-0 group-hover:opacity-100 transition shrink-0"
                               />
                             </div>
-                            <span className="text-[10px] text-neutral-400 font-mono">
-                              {lesson.durationSeconds
-                                ? `${Math.floor(lesson.durationSeconds / 60)}:${String(
-                                    lesson.durationSeconds % 60
-                                  ).padStart(2, "0")}`
-                                : "12:30"}{" "}
-                              <span className="text-neutral-300 mx-1">|</span>{" "}
-                              {lesson.fileSizeMb || 128}MB{" "}
-                              <span className="text-neutral-300 mx-1">|</span>{" "}
-                              {lesson.videoQuality || "HLS 1080p"}
-                            </span>
+                            {lesson.durationSeconds != null && (
+                              <span className="text-xs leading-[18px] text-neutral-500">
+                                {Math.floor(lesson.durationSeconds / 60)}:{String(lesson.durationSeconds % 60).padStart(2, "0")}
+                              </span>
+                            )}
                           </div>
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          <StatusText
-                            status={lesson.pipelineStatus || "READY"}
+                          {lesson.pipelineStatus && <StatusText
+                            status={lesson.pipelineStatus}
                             labelOverride={
                               lesson.pipelineStatus === "PROCESSING"
                                 ? "Đang xử lý AI"
                                 : lesson.pipelineStatus === "FAILED"
-                                ? "Lỗi Vector Index"
+                                ? "Xử lý thất bại"
                                 : lesson.pipelineStatus === "COMPLETED"
                                 ? "Hoàn tất"
                                 : "Vector Index Sẵn sàng"
                             }
-                          />
+                          />}
                         </div>
                         </div>
                       );

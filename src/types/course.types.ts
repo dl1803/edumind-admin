@@ -13,6 +13,7 @@ export interface Lesson {
   durationSeconds?: number;
   videoUrl?: string;
   isPreview?: boolean;
+  pipelineStatus?: "READY" | "PROCESSING" | "FAILED" | "COMPLETED";
   order: number;
 }
 
@@ -46,6 +47,8 @@ export interface Course {
   studentCount: number;
   lessonCount: number;
   chapterCount?: number;
+  totalDurationSeconds?: number;
+  hasPublicationStatus?: boolean;
   chapters?: Chapter[];
   createdAt: string;
   updatedAt: string;
