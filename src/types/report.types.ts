@@ -50,3 +50,69 @@ export interface LearningAnalytics {
   dailyStudyTime: { date: string; hours: number }[];
   retentionRate: number | null;
 }
+
+export interface BackendAiDailyPoint {
+  date?: string | null;
+  count?: number | null;
+}
+
+export interface BackendAiLessonCount {
+  lesson_title?: string | null;
+  count?: number | null;
+}
+
+export interface BackendAiAnalytics {
+  total_questions?: number | null;
+  questions_today?: number | null;
+  avg_response_time?: number | null;
+  satisfaction_rate?: number | null;
+  daily_chart?: BackendAiDailyPoint[] | null;
+  by_lesson_chart?: BackendAiLessonCount[] | null;
+}
+
+export interface BackendAiSource {
+  chunk_id?: string | null;
+  text?: string | null;
+  start_time?: number | null;
+  end_time?: number | null;
+  relevance_score?: number | null;
+}
+
+export interface BackendTopAiQuestion {
+  id?: string | null;
+  question?: string | null;
+  answer?: string | null;
+  sources?: BackendAiSource[] | null;
+  lesson_title?: string | null;
+  ask_count?: number | null;
+  thumbs_up?: number | null;
+  thumbs_down?: number | null;
+  created_at?: string | null;
+}
+
+export interface AiAnalytics {
+  totalQuestions: number;
+  questionsToday: number;
+  avgResponseTimeSec: number;
+  satisfactionRate: number;
+  dailyChart: { date: string; count: number }[];
+  byLessonChart: { lessonTitle: string; count: number }[];
+}
+
+export interface AiSource {
+  text: string;
+  startTime: number;
+  endTime: number;
+}
+
+export interface TopAiQuestion {
+  id: string;
+  question: string;
+  answer: string;
+  sources: AiSource[];
+  lessonTitle: string;
+  askCount: number;
+  thumbsUp: number;
+  thumbsDown: number;
+  createdAt: string;
+}
