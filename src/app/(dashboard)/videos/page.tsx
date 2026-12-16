@@ -390,7 +390,7 @@ function VideosContent() {
                               >
                                 {row.videoTitle || row.lessonTitle}
                               </p>
-                              {row.courseTitle && (
+                              {row.videoTitle && row.videoTitle !== row.lessonTitle && (
                                 <p
                                   className="text-[11px] text-neutral-400 truncate max-w-full mt-0.5"
                                   title={row.lessonTitle}
@@ -429,7 +429,7 @@ function VideosContent() {
                       {/* CỘT 4: NGÀY TẢI LÊN (12%) - CĂN GIỮA HOÀN TOÀN, KHÔNG RỚT DÒNG */}
                       <td className="py-3.5 px-4 text-center align-middle">
                         <span className="font-medium text-xs text-neutral-500 tabular-nums whitespace-nowrap">
-                          {formatDateTime(row.uploadedAt).split(" ")[0]}
+                          {row.uploadedAt ? formatDateTime(row.uploadedAt).split(" ")[0] : "—"}
                         </span>
                       </td>
 

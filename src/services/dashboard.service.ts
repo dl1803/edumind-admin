@@ -98,12 +98,18 @@ export function mapPipelineItem(pipeline: VideoPipeline): PipelineItem {
     id: pipeline.videoId,
     lessonName: pipeline.lessonTitle,
     fileName: '',
-    progressPercent: Math.round(progressSum / PIPELINE_STEP_ORDER.length),
+    hasStepDetails: pipeline.steps.length > 0,
+    progressPercent: pipeline.overallStatus === 'completed'
+      ? 100
+      : pipeline.steps.length ? Math.round(progressSum / PIPELINE_STEP_ORDER.length) : null,
     stageName:
       pipeline.overallStatus === 'completed'
         ? 'Hoàn tất'
         : activeStep
         ? PIPELINE_STEP_LABELS[activeStep.step]
+        : pipeline.overallStatus === 'failed' ? 'Xử lý thất bại'
+        : pipeline.overallStatus === 'processing' ? 'Đang xử lý'
+        : pipeline.overallStatus === 'uploading' ? 'Đang tải lên'
         : 'Đang chờ xử lý',
     status:
       pipeline.overallStatus === 'completed'

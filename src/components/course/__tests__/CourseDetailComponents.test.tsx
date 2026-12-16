@@ -89,8 +89,9 @@ describe("Course Detail UI Components (A-05)", () => {
       expect(screen.getByText("499.000đ")).toBeInTheDocument();
       expect(screen.getByText("TS. Lê Hoàng Nam")).toBeInTheDocument();
       expect(
-        screen.getByText("Khoa Công nghệ Thông tin, Đại học Quốc gia Hà Nội")
-      ).toBeInTheDocument();
+        screen.queryByText("Khoa Công nghệ Thông tin, Đại học Quốc gia Hà Nội")
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Doanh thu tích lũy/)).not.toBeInTheDocument();
       expect(screen.getByText("Khóa học đầy đủ từ cơ bản đến nâng cao.")).toBeInTheDocument();
       expect(screen.getByText(/Khởi tạo ngày/i)).toBeInTheDocument();
     });
@@ -193,7 +194,7 @@ describe("Course Detail UI Components (A-05)", () => {
   });
 
   describe("CoursePublishChecklist", () => {
-    it("hiển thị 3 điều kiện xuất bản, cấu hình phân phối và nhật ký phát hành", () => {
+    it("hiển thị 3 điều kiện xuất bản và không tự thêm chính sách học thử hay nhật ký", () => {
       render(<CoursePublishChecklist course={sampleCourse} />);
 
       expect(screen.getByText("3/3 Điều kiện Đạt")).toBeInTheDocument();
@@ -206,8 +207,8 @@ describe("Course Detail UI Components (A-05)", () => {
       expect(
         screen.getByText("Đã thiết lập giảng viên phụ trách và cấu hình giá bán")
       ).toBeInTheDocument();
-      expect(screen.getByText("Học thử bài đầu tiên")).toBeInTheDocument();
-      expect(screen.getByText("Nhật ký phát hành")).toBeInTheDocument();
+      expect(screen.queryByText("Học thử bài đầu tiên")).not.toBeInTheDocument();
+      expect(screen.queryByText("Nhật ký phát hành")).not.toBeInTheDocument();
     });
 
     it("hiển thị trạng thái điều kiện chưa đạt khi khóa học chưa có chương", () => {

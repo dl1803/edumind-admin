@@ -1,4 +1,17 @@
 import { Category, CategoryFormValues } from "@/types/category.types";
+import { apiClient } from "./api-client";
+
+interface CategoryResponse {
+  id: string;
+  name: string;
+  course_count: number;
+  slug?: string;
+  description?: string | null;
+}
+
+function mapCategory(item: CategoryResponse): Category {
+  return { id: item.id, name: item.name, courseCount: item.course_count, slug: item.slug, description: item.description ?? undefined };
+}
 
 const INITIAL_CATEGORIES: Category[] = [
   {
@@ -45,11 +58,22 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const categoryService = {
   async getCategories(): Promise<Category[]> {
+    if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
+      const response = await apiClient.get<{ data: CategoryResponse[] }>("/categories");
+      return response.data.data.map(mapCategory);
+    }
     await delay(100);
     return JSON.parse(JSON.stringify(mockCategories));
   },
 
   async createCategory(values: CategoryFormValues): Promise<Category> {
+    if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
+      const { name, slug, description } = values;
+      const response = await apiClient.post<CategoryResponse | { data: CategoryResponse }>(
+        "/admin/categories", { name, slug, description: description || undefined }
+      );
+      return mapCategory("data" in response.data ? response.data.data : response.data);
+    }
     await delay(100);
     const trimmedName = values.name.trim().toLowerCase();
     const isDuplicate = mockCategories.some(
@@ -61,7 +85,7 @@ export const categoryService = {
 
     const trimmedSlug = values.slug.trim().toLowerCase();
     const isSlugDuplicate = mockCategories.some(
-      (c) => c.slug.trim().toLowerCase() === trimmedSlug
+      (c) => c.slug?.trim().toLowerCase() === trimmedSlug
     );
     if (isSlugDuplicate) {
       throw new Error("Đường dẫn (slug) đã tồn tại trong hệ thống");
@@ -78,6 +102,12 @@ export const categoryService = {
   },
 
   async updateCategory(id: string, values: CategoryFormValues): Promise<Category> {
+    if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
+      const response = await apiClient.put<CategoryResponse>(
+        `/admin/categories/${encodeURIComponent(id)}`, { name: values.name }
+      );
+      return mapCategory(response.data);
+    }
     await delay(100);
     const index = mockCategories.findIndex((c) => c.id === id);
     if (index === -1) throw new Error("Không tìm thấy danh mục để cập nhật");
@@ -92,7 +122,7 @@ export const categoryService = {
 
     const trimmedSlug = values.slug.trim().toLowerCase();
     const isSlugDuplicate = mockCategories.some(
-      (c) => c.id !== id && c.slug.trim().toLowerCase() === trimmedSlug
+      (c) => c.id !== id && c.slug?.trim().toLowerCase() === trimmedSlug
     );
     if (isSlugDuplicate) {
       throw new Error("Đường dẫn (slug) đã tồn tại trong hệ thống");
@@ -107,6 +137,10 @@ export const categoryService = {
   },
 
   async deleteCategory(id: string): Promise<void> {
+    if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
+      await apiClient.delete(`/admin/categories/${encodeURIComponent(id)}`);
+      return;
+    }
     await delay(100);
     const found = mockCategories.find((c) => c.id === id);
     if (found && found.courseCount > 0) {

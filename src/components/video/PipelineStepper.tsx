@@ -73,7 +73,15 @@ export function PipelineStepper({ steps }: PipelineStepperProps) {
       >
         {PIPELINE_STEP_ORDER.map((name, index) => {
           const current = steps.find((item) => item.step === name);
-          const status = current?.status ?? "pending";
+          if (!current) {
+            return (
+              <li key={name} className="space-y-2 p-5 text-sm leading-[22px]">
+                <p className="font-medium">{index + 1}. {PIPELINE_STEP_LABELS[name]}</p>
+                <p className="text-neutral-500">Chưa có thông tin</p>
+              </li>
+            );
+          }
+          const status = current.status;
           const display = PIPELINE_STEP_STATUS_DISPLAY[status];
           const Icon = STEP_ICONS[name];
           const barPercent = resolveStepPercent(status, current?.progress);

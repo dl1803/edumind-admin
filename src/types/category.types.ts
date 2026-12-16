@@ -3,10 +3,10 @@ export type CategoryStatus = "ACTIVE" | "INACTIVE";
 export interface Category {
   id: string;
   name: string;
-  slug: string;
+  slug?: string;
   description?: string;
   courseCount: number;
-  status: CategoryStatus;
+  status?: CategoryStatus;
   createdAt?: string;
 }
 

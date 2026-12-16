@@ -1,7 +1,15 @@
+import { isAxiosError } from "axios";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { categoryService } from "@/services/category.service";
 import { CategoryFormValues } from "@/types/category.types";
 import { toast } from "@/hooks/useToast";
+
+function categoryError(error: Error, fallback: string) {
+  if (!isAxiosError(error)) return error.message || fallback;
+  if (error.response?.status === 403) return "Bạn không có quyền thực hiện thao tác này.";
+  if (error.response?.status === 409) return error.response.data?.error?.message || "Dữ liệu bị trùng hoặc danh mục đang được sử dụng.";
+  return error.response?.data?.error?.message || fallback;
+}
 
 export function useCategoriesList() {
   return useQuery({
@@ -45,7 +53,7 @@ export function useSaveCategory(defaultCategoryId?: string) {
       );
     },
     onError: (err: Error) => {
-      toast.error(err.message || "Không thể lưu danh mục!");
+      toast.error(categoryError(err, "Không thể lưu danh mục!"));
     },
   });
 }
@@ -63,7 +71,7 @@ export function useDeleteCategory() {
       toast.success("Đã xóa danh mục thành công!");
     },
     onError: (err: Error) => {
-      toast.error(err.message || "Không thể xóa danh mục!");
+      toast.error(categoryError(err, "Không thể xóa danh mục!"));
     },
   });
 }

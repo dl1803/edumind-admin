@@ -4,9 +4,8 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Tag, X } from "@phosphor-icons/react";
-import { categoryFormSchema, CategoryFormSchemaType } from "@/lib/validations/category.schema";
+import { categoryFormSchema, categoryRenameSchema, CategoryFormSchemaType } from "@/lib/validations/category.schema";
 import { Category, CategoryFormValues } from "@/types/category.types";
-import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 interface CategoryFormModalProps {
   isOpen: boolean;
@@ -36,16 +35,16 @@ export function CategoryFormModal({
   isSubmitting = false,
 }: CategoryFormModalProps) {
   const isEditMode = Boolean(initialData);
+  const renameOnly = initialData != null && initialData.slug == null;
 
   const {
     register,
     handleSubmit,
     setValue,
-    watch,
     reset,
     formState: { errors },
   } = useForm<CategoryFormSchemaType>({
-    resolver: zodResolver(categoryFormSchema),
+    resolver: zodResolver(renameOnly ? categoryRenameSchema : categoryFormSchema),
     defaultValues: {
       name: "",
       slug: "",
@@ -54,13 +53,11 @@ export function CategoryFormModal({
     },
   });
 
-  const categoryName = watch("name");
-
   useEffect(() => {
     if (initialData) {
       reset({
         name: initialData.name,
-        slug: initialData.slug,
+        slug: initialData.slug ?? "",
         description: initialData.description || "",
         status: initialData.status,
       });
@@ -112,7 +109,7 @@ export function CategoryFormModal({
                 {isEditMode ? "Chỉnh sửa danh mục" : "Thêm danh mục mới"}
               </h3>
               <p className="text-xs text-neutral-500 mt-0.5">
-                Phân loại khóa học trong hệ thống EduMind
+                {renameOnly ? "Chỉ thay đổi tên. Đường dẫn và mô tả được giữ nguyên." : "Phân loại khóa học trong hệ thống EduMind"}
               </p>
             </div>
           </div>
@@ -147,64 +144,45 @@ export function CategoryFormModal({
             )}
           </div>
 
-          {/* Slug */}
-          <div>
-            <label className="block font-medium text-neutral-700 mb-1.5 text-xs">
-              Đường dẫn (Slug) <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="lap-trinh-python"
-              {...register("slug")}
-              className={`w-full px-3.5 py-2.5 bg-neutral-50 border rounded-xl focus:outline-none focus:border-purple-600 font-mono text-neutral-800 text-xs transition ${
-                errors.slug ? "border-red-500" : "border-neutral-200"
-              }`}
-            />
-            {errors.slug && (
-              <p className="text-red-500 text-[11px] mt-1">{errors.slug.message}</p>
-            )}
-          </div>
+          {!renameOnly && (
+            <>
+              <div>
+                <label className="block font-medium text-neutral-700 mb-1.5 text-xs">
+                  Đường dẫn <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="lap-trinh-python"
+                  {...register("slug")}
+                  className={`w-full px-3.5 py-2.5 bg-neutral-50 border rounded-xl focus:outline-none focus:border-purple-600 font-mono text-neutral-800 text-xs transition ${
+                    errors.slug ? "border-red-500" : "border-neutral-200"
+                  }`}
+                />
+                {errors.slug && (
+                  <p className="text-red-500 text-[11px] mt-1">{errors.slug.message}</p>
+                )}
+              </div>
 
-          {/* Mô tả */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block font-medium text-neutral-700 text-xs">Mô tả</label>
-              <span className="text-[11px] text-neutral-400 font-normal">Tùy chọn</span>
-            </div>
-            <textarea
-              rows={3}
-              placeholder="Nhập mô tả danh mục (tùy chọn)..."
-              {...register("description")}
-              className={`w-full px-3.5 py-2.5 bg-neutral-50 border rounded-xl focus:outline-none focus:border-purple-600 text-neutral-700 text-xs resize-none font-sans leading-relaxed transition ${
-                errors.description ? "border-red-500" : "border-neutral-200"
-              }`}
-            />
-            {errors.description && (
-              <p className="text-red-500 text-[11px] mt-1">{errors.description.message}</p>
-            )}
-          </div>
-
-          {/* Trạng thái hoạt động */}
-          <div>
-            <label className="block font-medium text-neutral-700 mb-1.5 text-xs">
-              Trạng thái hoạt động
-            </label>
-            <SelectDropdown
-              value={watch("status") || "ACTIVE"}
-              options={[
-                { label: "Hoạt động (Hiển thị cho học viên)", value: "ACTIVE" },
-                { label: "Tạm ẩn (Không hiển thị)", value: "INACTIVE" },
-              ]}
-              onChange={(val) =>
-                setValue("status", val as "ACTIVE" | "INACTIVE", {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-              fullWidth
-              size="lg"
-            />
-          </div>
+              {/* Mô tả */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-medium text-neutral-700 text-xs">Mô tả</label>
+                  <span className="text-[11px] text-neutral-400 font-normal">Tùy chọn</span>
+                </div>
+                <textarea
+                  rows={3}
+                  placeholder="Nhập mô tả danh mục (tùy chọn)..."
+                  {...register("description")}
+                  className={`w-full px-3.5 py-2.5 bg-neutral-50 border rounded-xl focus:outline-none focus:border-purple-600 text-neutral-700 text-xs resize-none font-sans leading-relaxed transition ${
+                    errors.description ? "border-red-500" : "border-neutral-200"
+                  }`}
+                />
+                {errors.description && (
+                  <p className="text-red-500 text-[11px] mt-1">{errors.description.message}</p>
+                )}
+              </div>
+            </>
+          )}
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100">
@@ -219,7 +197,7 @@ export function CategoryFormModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-9 min-w-[90px] px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium shadow-xs transition cursor-pointer disabled:opacity-50"
+              className="h-10 min-w-[90px] px-4 rounded-xl grad-nebula hover:opacity-95 text-white text-xs font-medium shadow-xs transition cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? "Đang lưu..." : isEditMode ? "Cập nhật" : "Lưu danh mục"}
             </button>

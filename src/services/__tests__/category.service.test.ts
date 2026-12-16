@@ -1,6 +1,20 @@
 import { categoryService } from "../category.service";
 
 describe("categoryService", () => {
+  const originalMock = process.env.NEXT_PUBLIC_USE_MOCK;
+
+  beforeAll(() => {
+    process.env.NEXT_PUBLIC_USE_MOCK = "true";
+  });
+
+  afterAll(() => {
+    if (originalMock === undefined) {
+      delete process.env.NEXT_PUBLIC_USE_MOCK;
+    } else {
+      process.env.NEXT_PUBLIC_USE_MOCK = originalMock;
+    }
+  });
+
   beforeEach(() => {
     categoryService.resetMockData();
   });

@@ -19,12 +19,14 @@ const SORT_OPTIONS: SortOption[] = [
 ];
 
 interface CategorySortDropdownProps {
+  showDates?: boolean;
   sortKey: CategorySortKey;
   sortDir: CategorySortDirection;
   onSelect: (key: CategorySortKey, dir: CategorySortDirection) => void;
 }
 
 export function CategorySortDropdown({
+  showDates = true,
   sortKey,
   sortDir,
   onSelect,
@@ -35,7 +37,7 @@ export function CategorySortDropdown({
       <SelectDropdown
         title="Công cụ sắp xếp danh mục"
         value={`${sortKey}-${sortDir}`}
-        options={SORT_OPTIONS.map((opt) => ({
+        options={SORT_OPTIONS.filter(opt => showDates || opt.key !== "createdAt").map((opt) => ({
           label: opt.label,
           value: `${opt.key}-${opt.dir}`,
         }))}

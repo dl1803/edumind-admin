@@ -80,15 +80,20 @@ describe("categoryFormSchema", () => {
     }
   });
 
-  it("từ chối khi tên quá dài (> 100 ký tự)", () => {
+  it("chấp nhận tên dài 150 ký tự và từ chối khi vượt giới hạn", () => {
+    expect(categoryFormSchema.safeParse({
+      name: "A".repeat(150),
+      slug: "valid-slug",
+    }).success).toBe(true);
+
     const result = categoryFormSchema.safeParse({
-      name: "A".repeat(101),
+      name: "A".repeat(151),
       slug: "valid-slug",
     });
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toContain("không vượt quá 100 ký tự");
+      expect(result.error.issues[0].message).toContain("không vượt quá 150 ký tự");
     }
   });
 
@@ -106,16 +111,22 @@ describe("categoryFormSchema", () => {
     expect(invalidSlugSpecial.success).toBe(false);
   });
 
-  it("từ chối mô tả vượt quá 500 ký tự", () => {
+  it("chấp nhận mô tả dài 1000 ký tự và từ chối khi vượt giới hạn", () => {
+    expect(categoryFormSchema.safeParse({
+      name: "Thiết kế đồ họa",
+      slug: "thiet-ke-do-hoa",
+      description: "X".repeat(1000),
+    }).success).toBe(true);
+
     const result = categoryFormSchema.safeParse({
       name: "Thiết kế đồ họa",
       slug: "thiet-ke-do-hoa",
-      description: "X".repeat(501),
+      description: "X".repeat(1001),
     });
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toContain("tối đa 500 ký tự");
+      expect(result.error.issues[0].message).toContain("tối đa 1000 ký tự");
     }
   });
 });

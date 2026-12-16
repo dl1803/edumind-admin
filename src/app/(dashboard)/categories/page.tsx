@@ -22,13 +22,17 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TopBarContent } from "@/context/TopBarContext";
 
 export default function CategoriesPage() {
-  const { data: categories = [], isLoading } = useCategoriesList();
+  const { data: categories = [], isLoading, isError, refetch } = useCategoriesList();
   const saveMutation = useSaveCategory();
   const deleteMutation = useDeleteCategory();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortKey, setSortKey] = useState<CategorySortKey>("createdAt");
-  const [sortDir, setSortDir] = useState<CategorySortDirection>("desc");
+  const showDates = categories.some(category => category.createdAt);
+  const [selectedSort, setSelectedSort] = useState<CategorySortKey>("createdAt");
+  const [selectedDir, setSelectedDir] = useState<CategorySortDirection>("desc");
+  const fallback = !showDates && selectedSort === "createdAt";
+  const sortKey = fallback ? "name" : selectedSort;
+  const sortDir = fallback ? "asc" : selectedDir;
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -41,7 +45,7 @@ export default function CategoriesPage() {
       result = categories.filter(
         (cat) =>
           cat.name.toLowerCase().includes(term) ||
-          cat.slug.toLowerCase().includes(term) ||
+          cat.slug?.toLowerCase().includes(term) ||
           (cat.description && cat.description.toLowerCase().includes(term))
       );
     }
@@ -101,10 +105,11 @@ export default function CategoriesPage() {
 
   const handleSortChange = (key: CategorySortKey) => {
     if (sortKey === key) {
-      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+      setSelectedSort(key);
+      setSelectedDir(sortDir === "asc" ? "desc" : "asc");
     } else {
-      setSortKey(key);
-      setSortDir(key === "name" ? "asc" : "desc");
+      setSelectedSort(key);
+      setSelectedDir(key === "name" ? "asc" : "desc");
     }
   };
 
@@ -164,11 +169,12 @@ export default function CategoriesPage() {
 
           {/* Sort Tool Dropdown */}
           <CategorySortDropdown
+            showDates={showDates}
             sortKey={sortKey}
             sortDir={sortDir}
             onSelect={(key, dir) => {
-              setSortKey(key);
-              setSortDir(dir);
+              setSelectedSort(key);
+              setSelectedDir(dir);
             }}
           />
         </div>
@@ -183,7 +189,12 @@ export default function CategoriesPage() {
       </div>
 
       {/* Main Table or Loading Skeleton */}
-      {isLoading ? (
+      {isError ? (
+        <div role="alert" className="rounded-xl border border-neutral-200 bg-white p-6 text-center">
+          Không thể tải danh mục.
+          <button onClick={() => refetch()} className="ml-2 font-medium text-primary-700">Thử lại</button>
+        </div>
+      ) : isLoading ? (
         <div className="bg-white rounded-2xl shadow-xs border border-neutral-100 p-6 space-y-4">
           <Skeleton className="h-10 w-full rounded-xl" />
           <Skeleton className="h-16 w-full rounded-xl" />

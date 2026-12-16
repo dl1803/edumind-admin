@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -38,6 +39,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 }));
+
+export function useAdminProfile() {
+  const { user, hydrate, isHydrated } = useAuthStore();
+  useEffect(() => {
+    if (!isHydrated) hydrate();
+  }, [hydrate, isHydrated]);
+
+  const name = user?.fullName?.trim() || user?.email || 'Quản trị viên';
+  const initials = name.split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase();
+  return { name, initials, email: user?.email };
+}
 
 /**
  * Hook Mutation đăng nhập

@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   SquaresFour,
   BookOpen,
@@ -19,7 +19,7 @@ import {
   IconProps,
 } from '@phosphor-icons/react';
 import { ADMIN_MENU_ITEMS } from '@/config/menu';
-import { TokenStorage } from '@/lib/token-storage';
+import { useAdminProfile, useLogout } from '@/hooks/useAuth';
 
 // Bản đồ Icon Phosphor
 const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
@@ -37,12 +37,9 @@ const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
 
-  const handleLogout = () => {
-    TokenStorage.clearTokens();
-    router.push('/login');
-  };
+  const { name, initials } = useAdminProfile();
+  const logout = useLogout();
 
   function handleMenuKey(event: React.KeyboardEvent<HTMLElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -124,12 +121,12 @@ export function Sidebar() {
       {/* Admin Profile & Logout Footer */}
       <div className="shrink-0 border-t border-primary-100 p-2 xl:p-4">
         <div className="flex items-center justify-center xl:justify-between">
-          <div className="hidden items-center gap-3 xl:flex">
-            <div className="grad-nebula grid size-8 place-items-center rounded-full text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
-              QT
+          <div className="hidden min-w-0 items-center gap-3 xl:flex">
+            <div className="grad-nebula grid size-8 shrink-0 place-items-center rounded-full text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
+              {initials}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium leading-[22px] text-neutral-900">Trần Quản Trị</p>
+              <p className="truncate text-sm font-medium leading-[22px] text-neutral-900">{name}</p>
               <p className="truncate text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
                 Quản trị viên
               </p>
@@ -137,8 +134,9 @@ export function Sidebar() {
           </div>
           <button
             type="button"
-            onClick={handleLogout}
-            className="grid size-11 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-error-100 hover:text-error-600 focus-visible:outline-primary-600"
+            disabled={logout.isPending}
+            onClick={() => logout.mutate()}
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-error-100 hover:text-error-600 focus-visible:outline-primary-600"
             title="Đăng xuất"
             aria-label="Đăng xuất"
           >

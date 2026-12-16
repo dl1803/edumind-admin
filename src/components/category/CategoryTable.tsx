@@ -83,6 +83,7 @@ export function CategoryTable({
     );
   }
 
+  const showDates = categories.some(category => category.createdAt);
   const renderSortIcon = (key: CategorySortKey) => {
     if (sortKey !== key) {
       return (
@@ -131,7 +132,7 @@ export function CategoryTable({
                 </button>
               </th>
 
-              {/* Ngày tạo */}
+              {showDates && (
               <th className="py-3.5 px-6 w-44 min-w-[140px] text-center">
                 <button
                   type="button"
@@ -143,6 +144,7 @@ export function CategoryTable({
                   {renderSortIcon("createdAt")}
                 </button>
               </th>
+              )}
 
               {/* Hành động */}
               <th className="py-3.5 px-6 w-36 min-w-[120px] text-center">Hành động</th>
@@ -179,10 +181,11 @@ export function CategoryTable({
                   )}
                 </td>
 
-                {/* Ngày tạo */}
+                {showDates && (
                 <td className="py-3.5 px-6 text-center font-sans tabular-nums text-neutral-600 text-xs whitespace-nowrap">
                   {formatDate(category.createdAt)}
                 </td>
+                )}
 
                 {/* Thao tác Sửa / Xóa */}
                 <td className="py-3.5 px-6 text-center whitespace-nowrap">

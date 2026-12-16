@@ -163,6 +163,9 @@ export interface BackendPipelineStatus {
   video_id: string;
   lesson_id?: string | null;
   lesson_title?: string | null;
+  course_title?: string | null;
+  duration_seconds?: number | null;
+  file_size_bytes?: number | null;
   steps?: BackendPipelineStep[] | null;
   overall_status: string;
   error_message?: string | null;

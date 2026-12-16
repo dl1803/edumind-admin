@@ -20,7 +20,8 @@ export interface PipelineItem {
   id: string;
   lessonName: string;
   fileName: string;
-  progressPercent: number;
+  progressPercent: number | null;
+  hasStepDetails?: boolean;
   stageName: string;
   status: 'processing' | 'completed' | 'error';
   stages: {

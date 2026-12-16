@@ -3,6 +3,28 @@ import { instructorService } from "@/services/instructor.service";
 import { InstructorListParams } from "@/types/instructor.types";
 import { toast } from "@/hooks/useToast";
 
+export function useInstructor(id?: string) {
+  return useQuery({
+    queryKey: ["instructor", id],
+    queryFn: () => instructorService.getInstructor(id!),
+    enabled: Boolean(id),
+    retry: false,
+  });
+}
+
+export function useSaveInstructor(id?: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (form: FormData) => instructorService.saveInstructor(form, id),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["instructors"] });
+      client.invalidateQueries({ queryKey: ["instructors-stats"] });
+      if (id) client.invalidateQueries({ queryKey: ["instructor", id] });
+      toast.success(id ? "Đã cập nhật hồ sơ giảng viên." : "Đã thêm giảng viên.");
+    },
+  });
+}
+
 export function useInstructors(params?: InstructorListParams) {
   return useQuery({
     queryKey: ["instructors", params],
