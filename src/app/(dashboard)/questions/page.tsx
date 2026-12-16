@@ -18,6 +18,7 @@ import { Modal } from "@/components/ui/Modal";
 import { DataTable } from "@/components/data-table/DataTable";
 import { DataTableColumn } from "@/components/data-table/types";
 import { QuestionLessonFilter } from "@/components/question/QuestionLessonFilter";
+import { QuestionLessonLabel } from "@/components/question/QuestionLessonLabel";
 import { TopBarContent } from "@/context/TopBarContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useDeleteQuestion, useQuestions } from "@/hooks/useQuestions";
@@ -232,9 +233,7 @@ function QuestionsContent() {
       align: "center",
       width: "20%",
       cell: (row) => (
-        <span title={row.lessonTitle ?? undefined} className="line-clamp-2 text-xs text-neutral-700">
-          {row.lessonTitle ?? "—"}
-        </span>
+        <QuestionLessonLabel question={row} emptyLabel="—" className="line-clamp-2 text-xs text-neutral-700" />
       ),
     },
     {
