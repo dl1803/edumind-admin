@@ -127,25 +127,23 @@ function CoursesContent() {
     );
   };
 
-  const { data: allCoursesData } = useQuery({
+  const { data: stats } = useQuery({
     queryKey: ["courses-stats"],
-    queryFn: () => courseService.getCourses({ pageSize: 100 }),
+    queryFn: async () => {
+      const count = async (status?: Course["status"]) =>
+        (await courseService.getCourses({ status, pageSize: 1 })).total;
+      const [total, published, draft, archived] = await Promise.all([
+        count(), count("PUBLISHED"), count("DRAFT"), count("ARCHIVED"),
+      ]);
+      if (published + draft + archived !== total) return { total };
+      return { total, published, draft, archived };
+    },
   });
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: () => courseService.getCategories(),
   });
-
-  const stats = useMemo(() => {
-    const list = allCoursesData?.items || [];
-    return {
-      total: allCoursesData?.total || 0,
-      published: list.filter((c) => c.status === "PUBLISHED").length,
-      draft: list.filter((c) => c.status === "DRAFT").length,
-      archived: list.filter((c) => c.status === "ARCHIVED").length,
-    };
-  }, [allCoursesData]);
 
   const handleStatusFilterChange = (status: Course["status"] | "") => {
     updateParams((prev) => ({
@@ -377,7 +375,7 @@ function CoursesContent() {
               <BookOpen size={18} weight="fill" />
             </div>
           </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats.total}</p>
+          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.total ?? "—"}</p>
           <div className="mt-2 text-[11px] text-purple-600 font-medium">
             <span>Toàn hệ thống</span>
           </div>
@@ -396,7 +394,7 @@ function CoursesContent() {
               <CheckCircle size={18} weight="fill" />
             </div>
           </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats.published}</p>
+          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.published ?? "—"}</p>
           <div className="mt-2 text-[11px] text-emerald-600 font-medium">
             <span>Đang mở tuyển sinh</span>
           </div>
@@ -415,7 +413,7 @@ function CoursesContent() {
               <NotePencil size={18} weight="fill" />
             </div>
           </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats.draft}</p>
+          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.draft ?? "—"}</p>
           <div className="mt-2 text-[11px] text-amber-600 font-medium">
             <span>Đang biên soạn nội dung</span>
           </div>
@@ -434,7 +432,7 @@ function CoursesContent() {
               <EyeSlash size={18} weight="fill" />
             </div>
           </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats.archived}</p>
+          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.archived ?? "—"}</p>
           <div className="mt-2 text-[11px] text-neutral-400 font-medium">
             <span>Ngừng tuyển sinh</span>
           </div>

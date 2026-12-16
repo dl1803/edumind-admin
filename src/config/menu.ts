@@ -15,13 +15,11 @@ export const ADMIN_MENU_ITEMS: MenuItem[] = [
     title: 'Khóa học',
     href: '/courses',
     iconName: 'BookOpen',
-    badge: '25',
   },
   {
     title: 'Video & Xử lý AI',
     href: '/videos',
     iconName: 'FilmStrip',
-    badge: '3',
   },
   {
     title: 'Ngân hàng câu hỏi',

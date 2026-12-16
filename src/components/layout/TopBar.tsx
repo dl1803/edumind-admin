@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Breadcrumb } from './Breadcrumb';
-import { Bell, User, SignOut, CaretDown } from '@phosphor-icons/react';
+import { User, SignOut, CaretDown } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
 import { useAdminProfile, useLogout } from '@/hooks/useAuth';
 import { useTopBar } from '@/context/TopBarContext';
@@ -46,17 +46,6 @@ export function TopBar() {
       {/* Cụm công cụ bên phải */}
       <div className="flex items-center gap-2 lg:gap-3">
         {actions}
-
-        <button
-          type="button"
-          aria-label="Thông báo hệ thống"
-          className="relative grid size-10 shrink-0 place-items-center rounded-lg text-primary-700 transition-colors hover:bg-primary-50 focus-visible:outline-primary-600"
-        >
-          <Bell size={24} aria-hidden="true" />
-          <span className="absolute right-0 top-0 min-w-5 rounded-md border border-white bg-error-600 text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
-            3
-          </span>
-        </button>
 
         {/* User Profile Dropdown */}
         <div className="relative" ref={dropdownRef}>
