@@ -2,7 +2,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import axios from "axios";
 import { studentService } from "@/services/student.service";
 import { toast } from "@/hooks/useToast";
-import type { StudentListParams } from "@/types/student.types";
+import type {
+  StudentAttemptListParams,
+  StudentEnrollmentListParams,
+  StudentListParams,
+  StudentOrderListParams,
+} from "@/types/student.types";
 
 export function useStudents(params: StudentListParams) {
   return useQuery({
@@ -18,6 +23,42 @@ export function useStudent(id?: string) {
     queryFn: () => studentService.getStudentById(id as string),
     enabled: Boolean(id),
     retry: false,
+  });
+}
+
+export function useStudentEnrollments(
+  id?: string,
+  params?: StudentEnrollmentListParams
+) {
+  return useQuery({
+    queryKey: ["students", "detail", id, "enrollments", params],
+    queryFn: () => studentService.getStudentEnrollments(id as string, params),
+    placeholderData: keepPreviousData,
+    enabled: Boolean(id),
+  });
+}
+
+export function useStudentAttempts(
+  id?: string,
+  params?: StudentAttemptListParams
+) {
+  return useQuery({
+    queryKey: ["students", "detail", id, "attempts", params],
+    queryFn: () => studentService.getStudentAttempts(id as string, params),
+    placeholderData: keepPreviousData,
+    enabled: Boolean(id),
+  });
+}
+
+export function useStudentOrders(
+  id?: string,
+  params?: StudentOrderListParams
+) {
+  return useQuery({
+    queryKey: ["students", "detail", id, "orders", params],
+    queryFn: () => studentService.getStudentOrders(id as string, params),
+    placeholderData: keepPreviousData,
+    enabled: Boolean(id),
   });
 }
 
