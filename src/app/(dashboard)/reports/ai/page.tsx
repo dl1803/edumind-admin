@@ -46,7 +46,7 @@ export default function AiAnalyticsPage() {
           <SegmentedControl ariaLabel="Khoảng thời gian thống kê AI" options={PRESETS} value={preset} onChange={setPreset} />
         }
       />
-      <div className="-mx-8 -mt-8 mb-8"><ReportTabs /></div>
+      <div className="-mx-[var(--page-pad)] -mt-[var(--page-pad)] mb-[var(--page-pad)]"><ReportTabs /></div>
       <div className="space-y-6 [&_.animate-shimmer]:from-neutral-200 [&_.animate-shimmer]:via-neutral-100 [&_.animate-shimmer]:to-neutral-200">
         {analytics.isLoading || analytics.isPlaceholderData ? (
           <div role="status" aria-busy="true" className="grid grid-cols-2 gap-6 xl:grid-cols-12">

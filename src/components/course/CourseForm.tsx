@@ -598,7 +598,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
         </div>
       )}
 
-      <div className="fixed bottom-0 left-[var(--sidebar-width)] motion-safe:transition-[left] motion-safe:duration-200 right-0 h-16 bg-white border-t border-purple-100 px-8 flex items-center justify-between z-20 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
+      <div className="fixed bottom-0 left-[var(--sidebar-width)] right-0 min-h-16 bg-white border-t border-purple-100 px-[var(--page-pad)] py-2 gap-2 max-sm:[&_button]:px-2 flex items-center justify-between z-20 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
         <button
           type="button"
           onClick={handleCancelClick}
@@ -606,7 +606,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
         >
           Hủy
         </button>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => {

@@ -17,9 +17,11 @@ import {
   Gear,
   SignOut,
   IconProps,
+  SidebarSimple,
+  X,
 } from '@phosphor-icons/react';
 import { ADMIN_MENU_ITEMS } from '@/config/menu';
-import { useAdminProfile, useLogout } from '@/hooks/useAuth';
+import { useLogout } from '@/hooks/useAuth';
 
 // Bản đồ Icon Phosphor
 const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
@@ -35,11 +37,45 @@ const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
   Gear,
 };
 
-export function Sidebar() {
-  const pathname = usePathname();
+const groups = [
+  { label: 'Tổng quan', items: ADMIN_MENU_ITEMS.slice(0, 1) },
+  { label: 'Nội dung học tập', items: ADMIN_MENU_ITEMS.slice(1, 5) },
+  { label: 'Người dùng', items: ADMIN_MENU_ITEMS.slice(5, 7) },
+  { label: 'Phân tích và hệ thống', items: ADMIN_MENU_ITEMS.slice(7) },
+];
 
-  const { name, initials } = useAdminProfile();
+interface SidebarProps {
+  open: boolean;
+  compact: boolean;
+  onClose: () => void;
+  onToggle: () => void;
+}
+
+export function Sidebar({ open, compact, onClose, onToggle }: SidebarProps) {
+  const pathname = usePathname();
   const logout = useLogout();
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  const toggleLabel = compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên';
+
+  React.useEffect(() => {
+    if (open) closeButton.current?.focus();
+  }, [open]);
+
+  function handleOverlayKey(event: React.KeyboardEvent<HTMLElement>) {
+    if (!open) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = event.currentTarget.querySelectorAll<HTMLElement>('a[href],button:not(:disabled)');
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey ? event.target === first : event.target === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
 
   function handleMenuKey(event: React.KeyboardEvent<HTMLElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -52,98 +88,94 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="fixed left-0 top-0 z-30 flex h-screen w-[var(--sidebar-width)] select-none flex-col border-r border-primary-100 bg-white shadow-sidebar motion-safe:transition-[width] motion-safe:duration-200">
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        {/* Brand Header */}
-        <div className="flex h-16 items-center justify-center gap-3 border-b border-primary-100 xl:justify-start xl:px-5">
-          <Image
-            src="/Logo_khongnen.png"
-            alt="EduMind Logo"
-            width={32}
-            height={32}
-            className="size-8 shrink-0 object-contain"
-            priority
-          />
-          <div className="hidden whitespace-nowrap xl:block">
-            <span className="block text-xl font-semibold leading-7 text-nebula">
-              EduMind
-            </span>
-            <span className="block text-xs font-medium uppercase leading-[18px] tracking-[0.02em] text-primary-700">
-              Admin Portal
-            </span>
-          </div>
-        </div>
-
-        {/* 10 Navigation Menu Items */}
-        <nav className="space-y-1 px-2 py-4 xl:px-3" aria-label="Điều hướng quản trị" onKeyDown={handleMenuKey}>
-          {ADMIN_MENU_ITEMS.map((item) => {
-            const IconComponent = ICON_MAP[item.iconName] || SquaresFour;
-            const isActive =
-              item.href === '/dashboard'
-                ? pathname === '/dashboard'
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                title={item.badge ? `${item.title} (${item.badge})` : item.title}
-                className={`flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-l-4 py-2.5 pr-1 text-sm leading-[22px] transition-colors focus-visible:outline-primary-600 xl:justify-start xl:px-3.5 ${
-                  isActive
-                    ? 'border-purple-600 bg-primary-50 font-bold text-primary-800'
-                    : 'border-transparent font-medium text-neutral-600 hover:bg-primary-50/70 hover:text-primary-800'
-                }`}
-              >
-                <IconComponent
-                  size={24}
-                  aria-hidden="true"
-                  weight={isActive ? 'fill' : 'regular'}
-                  className={isActive ? 'shrink-0 text-purple-600' : 'shrink-0 text-primary-400'}
-                />
-                <span className="sr-only xl:not-sr-only">{item.title}</span>
-
-                {item.badge && (
-                  <span
-                    className={`ml-auto hidden min-w-6 rounded-md px-1 text-center text-xs font-medium leading-[18px] tracking-[0.02em] tabular-nums xl:block ${
-                      item.href === '/videos' ? 'bg-warning-100 text-warning-700' : 'bg-primary-100 text-primary-700'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Admin Profile & Logout Footer */}
-      <div className="shrink-0 border-t border-primary-100 p-2 xl:p-4">
-        <div className="flex items-center justify-center xl:justify-between">
-          <div className="hidden min-w-0 items-center gap-3 xl:flex">
-            <div className="grad-nebula grid size-8 shrink-0 place-items-center rounded-full text-xs font-medium leading-[18px] tracking-[0.02em] text-white">
-              {initials}
+    <>
+      {open && (
+        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/40 min-[769px]:hidden" onClick={onClose} />
+      )}
+      <aside
+        id="admin-sidebar"
+        aria-label="Thanh bên"
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
+        onKeyDown={handleOverlayKey}
+        className={`fixed inset-y-0 left-0 z-50 w-[240px] max-w-full flex-col border-r border-neutral-200 bg-white min-[769px]:flex min-[769px]:w-[var(--sidebar-width)] ${
+          open ? 'flex' : 'hidden'
+        }`}
+      >
+        <div className={`flex shrink-0 items-center gap-2 border-b border-neutral-200 ${
+          compact ? 'flex-col py-3' : 'h-[var(--topbar-height)] px-4'
+        }`}>
+          <Image src="/Logo_khongnen.png" alt="EduMind" width={32} height={32} className="size-8 object-contain" priority />
+          {!compact && (
+            <div className="flex flex-1 items-center gap-2">
+              <span className="text-lg font-semibold leading-[26px] text-neutral-900">EduMind</span>
+              <span className="text-xs leading-[18px] text-neutral-600">Admin</span>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium leading-[22px] text-neutral-900">{name}</p>
-              <p className="truncate text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
-                Quản trị viên
-              </p>
-            </div>
-          </div>
+          )}
           <button
+            ref={closeButton}
             type="button"
-            disabled={logout.isPending}
-            onClick={() => logout.mutate()}
-            className="grid size-11 shrink-0 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-error-100 hover:text-error-600 focus-visible:outline-primary-600"
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
+            title={open ? 'Đóng menu' : toggleLabel}
+            aria-label={open ? 'Đóng menu' : toggleLabel}
+            onClick={open ? onClose : onToggle}
+            className="grid size-10 place-items-center rounded-lg border border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100 focus-visible:outline-primary-700"
           >
-            <SignOut size={24} aria-hidden="true" />
+            {open ? <X size={20} /> : <SidebarSimple size={20} mirrored={compact} />}
           </button>
         </div>
-      </div>
-    </aside>
+
+        <nav
+          aria-label="Điều hướng quản trị"
+          onKeyDown={handleMenuKey}
+          className={`min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain py-4 ${compact ? 'px-2' : 'px-3'}`}
+        >
+          {groups.map(group => (
+            <div key={group.label} role="group" aria-label={group.label} className="space-y-1">
+              {!compact && <p className="px-2 pb-1 text-xs leading-[18px] text-neutral-600">{group.label}</p>}
+              {group.items.map(item => {
+                const Icon = ICON_MAP[item.iconName] || SquaresFour;
+                const active = pathname === item.href ||
+                  (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    title={item.badge ? `${item.title} (${item.badge})` : item.title}
+                    onClick={open ? onClose : undefined}
+                    className={`group flex h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors focus-visible:outline-primary-700 ${
+                      compact ? 'justify-center' : 'px-3'
+                    } ${active ? 'bg-primary-100 text-primary-800' : 'text-neutral-800 hover:bg-primary-50 hover:text-primary-800'}`}
+                  >
+                    <Icon size={20} weight={active ? 'fill' : 'regular'} aria-hidden="true" className="shrink-0" />
+                    <span className={compact ? 'sr-only' : undefined}>{item.title}</span>
+                    {compact && (
+                      <span aria-hidden="true" className="pointer-events-none fixed left-16 hidden whitespace-nowrap rounded-md bg-neutral-900 px-3 py-2 text-xs font-medium leading-[18px] text-white group-hover:block group-focus-visible:block">
+                        {item.title}
+                      </span>
+                    )}
+                    {!compact && item.badge && <span className="ml-auto rounded-md bg-primary-100 px-2 text-xs text-primary-800">{item.badge}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="shrink-0 border-t border-neutral-200 p-2">
+          <button
+            type="button"
+            title="Đăng xuất"
+            aria-label="Đăng xuất"
+            disabled={logout.isPending}
+            onClick={() => logout.mutate()}
+            className={`flex h-10 w-full items-center gap-3 rounded-lg text-sm font-medium text-neutral-700 hover:bg-error-100 hover:text-error-700 focus-visible:outline-primary-700 disabled:opacity-50 ${compact ? 'justify-center' : 'px-4'}`}
+          >
+            <SignOut size={20} aria-hidden="true" />
+            {!compact && (logout.isPending ? 'Đang đăng xuất…' : 'Đăng xuất')}
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }

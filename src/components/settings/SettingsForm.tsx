@@ -383,7 +383,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
       <form noValidate onSubmit={handleSubmit(onSubmit, focusError)} onChange={() => setFormError('')} className="pb-16 pt-14">
         <div
           role="tablist" aria-label="Nhóm cài đặt"
-          className="fixed left-[var(--sidebar-width)] right-0 top-16 z-10 flex h-14 items-center gap-2 overflow-x-auto border-b border-neutral-200 bg-white px-8"
+          className="fixed left-[var(--sidebar-width)] right-0 top-[var(--topbar-height)] z-10 flex h-14 items-center gap-2 overflow-x-auto border-b border-neutral-200 bg-white px-[var(--page-pad)]"
         >
           {available.map(({ id, title, icon: Icon }, index) => (
             <button
@@ -440,7 +440,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
             ))}
           </div>
         ))}
-        <footer className="fixed bottom-0 left-[var(--sidebar-width)] right-0 z-10 flex min-h-16 items-center justify-between gap-4 border-t border-neutral-200 bg-white px-8 py-3">
+        <footer className="fixed bottom-0 left-[var(--sidebar-width)] right-0 z-10 flex min-h-16 items-center justify-between gap-2 border-t border-neutral-200 bg-white px-[var(--page-pad)] py-3 max-sm:flex-wrap max-sm:[&_button]:px-2 sm:gap-4">
           <Button
             variant="outlined" disabled={!isDirty || mutation.isPending}
             onClick={() => { reset(settings); setFormError(''); }}

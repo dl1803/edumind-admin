@@ -120,7 +120,7 @@ export default function LearningAnalyticsPage() {
 
   return (
     <div className="min-w-0">
-      <div className="-mx-8 -mt-8 mb-8"><ReportTabs /></div>
+      <div className="-mx-[var(--page-pad)] -mt-[var(--page-pad)] mb-[var(--page-pad)]"><ReportTabs /></div>
       <Report preset={preset} onChange={setPreset} />
     </div>
   );

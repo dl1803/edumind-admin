@@ -19,22 +19,40 @@ const PATH_LABELS: Record<string, string> = {
   new: 'Tạo mới',
   edit: 'Chỉnh sửa',
   categories: 'Danh mục',
-  upload: 'Upload video',
+  upload: 'Tải video',
+  pipeline: 'Tiến trình xử lý',
+  transcript: 'Duyệt phụ đề',
+  learning: 'Học tập',
+  ai: 'Thống kê AI',
 };
 
 export function Breadcrumb() {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
 
+  if (pathname === '/categories' || pathname === '/courses') {
+    return (
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+        {pathname === '/categories' ? (
+          <Link href="/courses" className="text-neutral-600 hover:text-primary-700">Khóa học</Link>
+        ) : <span className="text-neutral-600">Khóa học</span>}
+        <CaretRight size={16} aria-hidden="true" className="text-neutral-500" />
+        <span aria-current="page" className="font-medium text-neutral-900">
+          {pathname === '/categories' ? 'Quản lý danh mục' : 'Danh sách khóa học'}
+        </span>
+      </nav>
+    );
+  }
+
   if (segments.length === 0) {
     return <span className="text-sm font-bold text-neutral-900">EduMind Admin</span>;
   }
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
+    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
       <Link
         href="/dashboard"
-        className="text-neutral-500 hover:text-purple-700 font-medium transition"
+        className="text-neutral-600 hover:text-primary-700 font-medium transition"
       >
         Admin
       </Link>
@@ -53,11 +71,11 @@ export function Breadcrumb() {
           <React.Fragment key={href}>
             <CaretRight size={12} className="text-neutral-400" />
             {isLast ? (
-              <span className="font-bold text-neutral-900">{label}</span>
+              <span aria-current="page" className="font-medium text-neutral-900">{label}</span>
             ) : (
               <Link
                 href={href}
-                className="text-neutral-500 hover:text-purple-700 font-medium transition"
+                className="text-neutral-600 hover:text-primary-700 font-medium transition"
               >
                 {label}
               </Link>

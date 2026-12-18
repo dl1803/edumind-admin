@@ -14,7 +14,7 @@ export function ReportTabs() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Báo cáo" className="grid h-12 grid-cols-2 border-b border-primary-100 bg-white">
+    <nav aria-label="Báo cáo" className="grid min-h-12 grid-cols-2 border-b border-primary-100 bg-white">
       {TABS.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
