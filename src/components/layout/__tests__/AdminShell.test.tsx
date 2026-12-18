@@ -87,7 +87,7 @@ it.each([390, 768])("khóa cuộn, giữ focus trong menu và trả focus khi đ
   expect(background).toHaveAttribute("inert");
   expect(document.body.style.overflow).toBe("hidden");
   expect(close).toHaveFocus();
-  const last = within(drawer).getByRole("button", { name: "Đăng xuất" });
+  const last = within(drawer).getByRole("link", { name: "Cài đặt hệ thống" });
   fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
   expect(last).toHaveFocus();
   fireEvent.keyDown(last, { key: "Tab" });
@@ -130,18 +130,16 @@ it("giữ liên kết form của trang cũ và gỡ action khi sang trang dùng 
   expect(screen.getByRole("main")).toContainElement(screen.getByRole("link", { name: "Tạo khóa học" }));
 });
 
-it("giữ đường tới cài đặt và vô hiệu hóa cả hai nút khi đăng xuất", () => {
+it("chỉ đăng xuất từ menu tài khoản, giữ đường tới cài đặt và trạng thái chờ", () => {
   const { rerender } = render(<DashboardLayout>Danh sách</DashboardLayout>);
   const account = button("Tài khoản quản trị");
   fireEvent.click(account);
   fireEvent.click(button("Cài đặt hệ thống"));
   expect(mockPush).toHaveBeenCalledWith("/settings");
-  fireEvent.click(button("Đăng xuất"));
   fireEvent.click(account);
   fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Đăng xuất" }));
-  expect(mockLogout.mutate).toHaveBeenCalledTimes(2);
+  expect(mockLogout.mutate).toHaveBeenCalledTimes(1);
   mockLogout.isPending = true;
   rerender(<DashboardLayout>Danh sách</DashboardLayout>);
-  expect(button("Đăng xuất")).toBeDisabled();
   expect(button("Đang đăng xuất…")).toBeDisabled();
 });

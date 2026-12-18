@@ -15,13 +15,11 @@ import {
   CurrencyCircleDollar,
   ChartBar,
   Gear,
-  SignOut,
   IconProps,
   SidebarSimple,
   X,
 } from '@phosphor-icons/react';
 import { ADMIN_MENU_ITEMS } from '@/config/menu';
-import { useLogout } from '@/hooks/useAuth';
 
 // Bản đồ Icon Phosphor
 const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
@@ -53,7 +51,6 @@ interface SidebarProps {
 
 export function Sidebar({ open, compact, onClose, onToggle }: SidebarProps) {
   const pathname = usePathname();
-  const logout = useLogout();
   const closeButton = React.useRef<HTMLButtonElement>(null);
   const toggleLabel = compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên';
 
@@ -102,26 +99,29 @@ export function Sidebar({ open, compact, onClose, onToggle }: SidebarProps) {
           open ? 'flex' : 'hidden'
         }`}
       >
-        <div className={`flex shrink-0 items-center gap-2 border-b border-neutral-200 ${
-          compact ? 'flex-col py-3' : 'h-[var(--topbar-height)] px-4'
+        <div className={`flex h-[var(--topbar-height)] shrink-0 items-center gap-2 border-b border-neutral-200 ${
+          compact ? 'justify-center' : 'px-4'
         }`}>
-          <Image src="/Logo_khongnen.png" alt="EduMind" width={32} height={32} className="size-8 object-contain" priority />
+          <Image src="/Logo_khongnen.png" alt="EduMind" width={40} height={40} className="size-10 object-contain" priority />
           {!compact && (
-            <div className="flex flex-1 items-center gap-2">
-              <span className="text-lg font-semibold leading-[26px] text-neutral-900">EduMind</span>
-              <span className="text-xs leading-[18px] text-neutral-600">Admin</span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span aria-hidden="true" className="w-fit bg-gradient-to-r from-info-600 via-primary-700 to-pink-600 bg-clip-text text-xl font-bold leading-7 text-transparent">
+                EduMind
+              </span>
+              <span className="text-xs font-medium leading-[18px] text-primary-900">Cổng quản trị</span>
             </div>
           )}
-          <button
-            ref={closeButton}
-            type="button"
-            title={open ? 'Đóng menu' : toggleLabel}
-            aria-label={open ? 'Đóng menu' : toggleLabel}
-            onClick={open ? onClose : onToggle}
-            className="grid size-10 place-items-center rounded-lg border border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100 focus-visible:outline-primary-700"
-          >
-            {open ? <X size={20} /> : <SidebarSimple size={20} mirrored={compact} />}
-          </button>
+          {open && (
+            <button
+              ref={closeButton}
+              type="button"
+              aria-label="Đóng menu"
+              onClick={onClose}
+              className="grid size-10 place-items-center rounded-lg text-neutral-700 hover:bg-primary-50 focus-visible:outline-primary-700"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
 
         <nav
@@ -162,19 +162,19 @@ export function Sidebar({ open, compact, onClose, onToggle }: SidebarProps) {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-neutral-200 p-2">
-          <button
-            type="button"
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
-            disabled={logout.isPending}
-            onClick={() => logout.mutate()}
-            className={`flex h-10 w-full items-center gap-3 rounded-lg text-sm font-medium text-neutral-700 hover:bg-error-100 hover:text-error-700 focus-visible:outline-primary-700 disabled:opacity-50 ${compact ? 'justify-center' : 'px-4'}`}
-          >
-            <SignOut size={20} aria-hidden="true" />
-            {!compact && (logout.isPending ? 'Đang đăng xuất…' : 'Đăng xuất')}
-          </button>
-        </div>
+        {!open && (
+          <div className="flex shrink-0 justify-end border-t border-neutral-200">
+            <button
+              type="button"
+              title={toggleLabel}
+              aria-label={toggleLabel}
+              onClick={onToggle}
+              className="grid size-10 place-items-center rounded-lg text-neutral-700 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-offset-[-4px] focus-visible:outline-primary-700"
+            >
+              <SidebarSimple size={20} mirrored={compact} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </aside>
     </>
   );
