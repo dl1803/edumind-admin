@@ -206,3 +206,62 @@ it("giữ hộp xác nhận khi máy chủ từ chối xóa khóa học đã có
   expect(toast.success).not.toHaveBeenCalled();
   expect(submit).not.toHaveBeenCalled();
 });
+
+it("chỉ có một cụm action, giữ liên kết chi tiết, sửa và phụ chú dưới tên khóa", async () => {
+  await renderCourses();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Danh sách khóa học");
+  expect(screen.getByRole("link", { name: "Quản lý danh mục" })).toHaveAttribute("href", "/categories");
+  expect(screen.getByRole("link", { name: "Tạo khóa học" })).toHaveAttribute("href", "/courses/new");
+  const row = within(screen.getByRole("row", { name: /Khóa mẫu A/ }));
+  const title = row.getByTitle(entry.title);
+  expect(title).toHaveAttribute("href", "/courses/course-a");
+  expect(title).toHaveTextContent(/chương.*1 bài học/);
+  expect(row.getByRole("link", { name: "Chi tiết khóa học" })).toHaveAttribute("href", "/courses/course-a");
+  expect(row.getByRole("link", { name: "Sửa khóa học" })).toHaveAttribute("href", "/courses/course-a/edit");
+});
+
+it("giữ ô tìm kiếm khi chọn và bỏ chọn, đặt thao tác trước bảng", async () => {
+  const { click, submit } = await renderCourses();
+  const search = screen.getByRole("textbox", { name: "Tìm tên khóa học..." });
+  fireEvent.change(search, { target: { value: "Khóa mẫu" } });
+  const row = await screen.findByRole("checkbox", { name: "Chọn khóa học Khóa mẫu A" });
+  await click(row);
+  const actions = screen.getByRole("group", { name: "Thao tác hàng loạt" });
+  expect(actions.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole("textbox")).toBe(search);
+  await click(within(actions).getByRole("button", { name: "Bỏ chọn" }));
+  expect(screen.getByRole("textbox")).toBe(search);
+  expect(search).toHaveValue("Khóa mẫu");
+  expect(row).not.toBeChecked();
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it("lọc bằng cả bốn nút, bật tắt trạng thái và giữ ID ngoài kết quả lọc", async () => {
+  const { click, submit } = await renderCourses();
+  const filters = within(screen.getByRole("group", { name: "Lọc theo trạng thái khóa học" }));
+  const published = filters.getByRole("button", { name: /Đã xuất bản/ });
+  const draft = filters.getByRole("button", { name: /Bản nháp/ });
+  const archived = filters.getByRole("button", { name: /Đã ẩn/ });
+  const total = filters.getByRole("button", { name: /Tổng khóa học/ });
+  await waitFor(() => expect(total).toHaveTextContent("3"));
+  await click(checkbox("Chọn khóa học Khóa mẫu A"));
+  await click(published);
+  await waitFor(() => expect(screen.queryByRole("checkbox", { name: "Chọn khóa học Khóa mẫu A" })).toBeNull());
+  expect(checkbox("Chọn khóa học Khóa mẫu B")).not.toBeChecked();
+  expect(published).toHaveAttribute("aria-pressed", "true");
+  expect(checkbox("Chọn tất cả khóa học trên trang")).not.toBeChecked();
+  expect(screen.getByText("Đã chọn 1 khóa học")).toBeVisible();
+  await click(draft);
+  expect(await screen.findByRole("checkbox", { name: "Chọn khóa học Khóa mẫu A" })).toBeChecked();
+  expect(checkbox("Chọn tất cả khóa học trên trang")).toBePartiallyChecked();
+  await click(draft);
+  expect(total).toHaveAttribute("aria-pressed", "true");
+  await click(archived);
+  expect(await screen.findByText("Không tìm thấy kết quả")).toBeVisible();
+  expect(getCourses).toHaveBeenCalledWith(expect.objectContaining({ status: "ARCHIVED", page: 1 }));
+  await click(total);
+  expect(await screen.findByRole("checkbox", { name: "Chọn khóa học Khóa mẫu A" })).toBeChecked();
+  expect(submit).not.toHaveBeenCalled();
+  expect(deleteCourse).not.toHaveBeenCalled();
+  expect(updateCourse).not.toHaveBeenCalled();
+});
