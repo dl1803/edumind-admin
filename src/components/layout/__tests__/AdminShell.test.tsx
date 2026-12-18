@@ -69,7 +69,11 @@ it("giữ các nhóm, đủ 10 đích và điều hướng bàn phím khi thu g�
   fireEvent.keyDown(links[9], { key: "ArrowDown" });
   expect(links[0]).toHaveFocus();
   fireEvent.click(button("Mở rộng thanh bên"));
-  expect(button("Thu gọn thanh bên")).toBeInTheDocument();
+  const collapse = button("Thu gọn thanh bên");
+  expect(menu().compareDocumentPosition(collapse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText("Cổng quản trị")).toBeVisible();
+  fireEvent.click(collapse);
+  expect(button("Mở rộng thanh bên")).toBeInTheDocument();
 });
 
 it.each([390, 768])("khóa cuộn, giữ focus trong menu và trả focus khi đóng ở %i px", viewport => {
@@ -88,6 +92,7 @@ it.each([390, 768])("khóa cuộn, giữ focus trong menu và trả focus khi đ
   expect(document.body.style.overflow).toBe("hidden");
   expect(close).toHaveFocus();
   const last = within(drawer).getByRole("link", { name: "Cài đặt hệ thống" });
+  expect(within(drawer).getAllByRole("button")).toEqual([close]);
   fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
   expect(last).toHaveFocus();
   fireEvent.keyDown(last, { key: "Tab" });
@@ -136,8 +141,11 @@ it("chỉ đăng xuất từ menu tài khoản, giữ đường tới cài đặ
   fireEvent.click(account);
   fireEvent.click(button("Cài đặt hệ thống"));
   expect(mockPush).toHaveBeenCalledWith("/settings");
+  expect(screen.queryByRole("button", { name: "Đăng xuất" })).toBeNull();
   fireEvent.click(account);
-  fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Đăng xuất" }));
+  const logout = button("Đăng xuất");
+  expect(screen.getByRole("banner")).toContainElement(logout);
+  fireEvent.click(logout);
   expect(mockLogout.mutate).toHaveBeenCalledTimes(1);
   mockLogout.isPending = true;
   rerender(<DashboardLayout>Danh sách</DashboardLayout>);
