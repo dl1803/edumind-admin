@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { API_BASE_URL } from '@/lib/constants';
 import { TokenStorage } from '@/lib/token-storage';
 import { authService } from './auth.service';
+import { toFriendlyMessage } from '@/lib/apiError';
 
 declare module 'axios' {
     export interface AxiosRequestConfig {
@@ -67,9 +68,16 @@ export async function executeRefresh(): Promise<string> {
             const { accessToken: newAccessToken } = await authService.refresh();
             return newAccessToken;
         } catch (error) {
-            TokenStorage.clearTokens();
-            if (typeof window !== 'undefined') {
-                window.location.href = '/login';
+            const { code, response } = error as AxiosError;
+            const isTransient =
+                code === 'ERR_NETWORK' || code === 'ECONNABORTED' || (response?.status ?? 0) >= 500;
+            if (isTransient) {
+                (error as AxiosError).message = toFriendlyMessage(error as AxiosError);
+            } else {
+                TokenStorage.clearTokens();
+                if (typeof window !== 'undefined') {
+                    window.location.href = '/login';
+                }
             }
             throw error;
         } finally {
@@ -134,6 +142,10 @@ apiClient.interceptors.response.use(
 
         if (!originalRequest) {
             return Promise.reject(error);
+        }
+
+        if (error.code !== 'ERR_CANCELED') {
+            error.message = toFriendlyMessage(error);
         }
 
         // Không refresh nếu chính request login hoặc refresh bị lỗi 401
