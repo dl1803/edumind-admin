@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, forwardRef, useImperativeHandle, useEffect } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,8 +10,7 @@ import { courseFormSchema, CourseFormSchemaType } from "@/lib/validations/course
 import { CourseFormValues } from "@/types/course.types";
 import { useCourseCategories, useCourseInstructors } from "@/hooks/useCourses";
 import { toast } from "@/hooks/useToast";
-import { RichTextEditor } from "@/components/editor/RichTextEditor";
-import { SyllabusEditor } from "./SyllabusEditor";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import {
@@ -29,6 +29,16 @@ import {
   CircleNotch,
 } from "@phosphor-icons/react";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
+
+const RichTextEditor = dynamic(
+  () => import("@/components/editor/RichTextEditor").then((m) => m.RichTextEditor),
+  { ssr: false, loading: () => <Skeleton className="h-40 w-full" /> }
+);
+
+const SyllabusEditor = dynamic(
+  () => import("./SyllabusEditor").then((m) => m.SyllabusEditor),
+  { ssr: false, loading: () => <Skeleton className="h-40 w-full" /> }
+);
 
 export interface CourseFormRef {
   requestCancel: () => boolean;

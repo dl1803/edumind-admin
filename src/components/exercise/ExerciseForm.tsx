@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { WarningCircle } from "@phosphor-icons/react";
 import { QuestionPickerModal } from "@/components/exercise/QuestionPickerModal";
-import { SelectedQuestionList } from "@/components/exercise/SelectedQuestionList";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { StatusText } from "@/components/ui/StatusText";
 import { useLessonOptions } from "@/hooks/useLessonOptions";
@@ -21,6 +22,11 @@ import {
   getAllowedQuestionTypes,
   isExamType,
 } from "@/types/exercise.types";
+
+const SelectedQuestionList = dynamic(
+  () => import("@/components/exercise/SelectedQuestionList").then((m) => m.SelectedQuestionList),
+  { ssr: false, loading: () => <Skeleton className="h-40 w-full" /> }
+);
 
 const FIELD_BASE =
   "block h-[42px] w-full rounded-xl border bg-neutral-50 px-3.5 py-2.5 text-xs font-medium text-neutral-900 transition placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-1";

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { CalendarBlank, CaretDown, CaretLeft, CaretRight, Info } from '@phosphor-icons/react';
 import { isAxiosError } from 'axios';
@@ -7,7 +8,7 @@ import {
   addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format,
   isSameDay, isSameMonth, isToday, isValid, parse, parseISO, startOfMonth, startOfWeek,
 } from 'date-fns';
-import { RevenueLineChart } from '@/components/dashboard/RevenueLineChart';
+import { DashboardChartSkeleton } from '@/components/dashboard/DashboardSkeleton';
 import { RevenueSummaryCards } from '@/components/revenue/RevenueSummaryCards';
 import { TransactionsTable } from '@/components/revenue/TransactionsTable';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -17,6 +18,11 @@ import { useRevenueChart, useRevenueSummary, useRevenueTransactions } from '@/ho
 import { resolveDateRange } from '@/lib/dateRange';
 import { cn } from '@/lib/utils';
 import type { RevenueRange } from '@/types/revenue.types';
+
+const RevenueLineChart = dynamic(
+  () => import('@/components/dashboard/RevenueLineChart').then((m) => m.RevenueLineChart),
+  { ssr: false, loading: () => <DashboardChartSkeleton /> }
+);
 
 const DEFAULT_PAGE_SIZE = 10;
 

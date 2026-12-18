@@ -1,9 +1,9 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useState } from 'react';
 import { isAxiosError } from 'axios';
 import { KpiCard } from '@/components/dashboard/KpiCard';
-import { RevenueLineChart } from '@/components/dashboard/RevenueLineChart';
 import { PipelineStatusWidget } from '@/components/dashboard/PipelineStatusWidget';
 import {
   DashboardChartSkeleton,
@@ -14,6 +14,11 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/SegmentedControl';
 import { useDashboardPipeline, useDashboardSummary } from '@/hooks/useDashboard';
 import type { DashboardTimeRange } from '@/types/dashboard.types';
+
+const RevenueLineChart = dynamic(
+  () => import('@/components/dashboard/RevenueLineChart').then((m) => m.RevenueLineChart),
+  { ssr: false, loading: () => <DashboardChartSkeleton /> }
+);
 
 const RANGE_OPTIONS: SegmentedOption<DashboardTimeRange>[] = [
   { value: 'day', label: 'Ngày' },

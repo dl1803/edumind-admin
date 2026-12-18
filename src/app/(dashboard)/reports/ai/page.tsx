@@ -1,8 +1,8 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Sparkle } from '@phosphor-icons/react';
-import { AiAnalyticsView } from '@/components/reports/AiAnalyticsView';
 import { ReportTabs } from '@/components/reports/ReportTabs';
 import { TopQuestionsTable } from '@/components/reports/TopQuestionsTable';
 import { Card } from '@/components/ui/Card';
@@ -12,6 +12,11 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { TopBarContent } from '@/context/TopBarContext';
 import { useAiAnalytics, useTopAiQuestions } from '@/hooks/useReports';
 import type { DateRangePreset } from '@/lib/dateRange';
+
+const AiAnalyticsView = dynamic(
+  () => import('@/components/reports/AiAnalyticsView').then((m) => m.AiAnalyticsView),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full" /> }
+);
 
 const PRESETS: SegmentedOption<DateRangePreset>[] = [
   { value: '7d', label: '7 ngày' },

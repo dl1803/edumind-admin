@@ -1,7 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
-import { LearningAnalyticsView } from '@/components/reports/LearningAnalyticsView';
 import { ReportTabs } from '@/components/reports/ReportTabs';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
@@ -10,6 +10,11 @@ import { TopBarContent } from '@/context/TopBarContext';
 import { useLearningAnalytics } from '@/hooks/useReports';
 import { mapLearningAnalytics } from '@/services/report.service';
 import { getMockLearningReport, reportCourses, type ReportPeriod } from '@/services/mock/report.mock';
+
+const LearningAnalyticsView = dynamic(
+  () => import('@/components/reports/LearningAnalyticsView').then((m) => m.LearningAnalyticsView),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full" /> }
+);
 
 const REPORT_MOCK_ENABLED = (process.env.NEXT_PUBLIC_USE_MOCK_REPORTS ?? process.env.NEXT_PUBLIC_USE_MOCK) === 'true';
 const periods = [
