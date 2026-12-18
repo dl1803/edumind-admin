@@ -18,7 +18,6 @@ import {
   Warning,
   Lightbulb,
   ArrowClockwise,
-  CaretRight,
   X,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
@@ -31,7 +30,7 @@ import { Course, CourseListParams } from "@/types/course.types";
 import { courseService } from "@/services/course.service";
 import { useCourses, useDeleteCourse, useUpdateCourse } from "@/hooks/useCourses";
 import { toast } from "@/hooks/useToast";
-import { TopBarContent } from "@/context/TopBarContext";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { cn } from "@/lib/utils";
 
 function CoursesContent() {
@@ -188,21 +187,21 @@ function CoursesContent() {
               if (input) input.indeterminate = isSomeSelected;
             }}
             onChange={handleToggleSelectAll}
-            className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-primary-700 cursor-pointer"
             aria-label="Chọn tất cả khóa học trên trang"
           />
         </div>
       ),
       align: "center",
       headerAlign: "center",
-      width: "4%",
+      width: "48px",
       cell: (row) => (
         <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
             checked={selectedIds.includes(row.id)}
             onChange={() => handleToggleSelect(row.id)}
-            className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-primary-700 cursor-pointer"
             aria-label={`Chọn khóa học ${row.title}`}
           />
         </div>
@@ -211,17 +210,17 @@ function CoursesContent() {
     {
       key: "title",
       header: "Tên khóa học",
-      width: "23%",
+      headerAlign: "left",
       cell: (row) => (
         <Link
           href={`/courses/${row.id}`}
-          className="min-w-0 group block py-0.5"
-          title="Bấm để xem chi tiết khóa học"
+          className="min-w-0 group block"
+          title={row.title}
         >
-          <span className="font-bold text-neutral-900 group-hover:text-purple-700 transition-colors truncate block">
+          <span className="line-clamp-2 break-words font-semibold text-neutral-900 transition-colors group-hover:text-primary-700 group-focus-visible:line-clamp-none">
             {row.title}
           </span>
-          <p className="text-[10px] text-neutral-400 group-hover:text-purple-500 font-medium mt-0.5 truncate">
+          <p className="text-xs leading-[18px] text-neutral-600">
             {row.chapterCount || 4} chương | {row.lessonCount} bài học
           </p>
         </Link>
@@ -230,10 +229,10 @@ function CoursesContent() {
     {
       key: "categoryName",
       header: "Danh mục",
-      align: "center",
-      width: "13%",
+      headerAlign: "left",
+      width: "11%",
       cell: (row) => (
-        <span className="text-xs font-medium text-neutral-700 truncate block">
+        <span className="block truncate text-neutral-700" title={row.categoryName}>
           {row.categoryName || "Chưa phân loại"}
         </span>
       ),
@@ -242,10 +241,11 @@ function CoursesContent() {
       key: "priceVnd",
       header: "Giá bán",
       sortable: true,
-      align: "center",
-      width: "10%",
+      align: "right",
+      headerAlign: "right",
+      width: "112px",
       cell: (row) => (
-        <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+        <span className="font-medium tabular-nums [overflow-wrap:anywhere]">
           {row.priceVnd.toLocaleString("vi-VN")}đ
         </span>
       ),
@@ -254,16 +254,25 @@ function CoursesContent() {
       key: "status",
       header: "Trạng thái",
       align: "center",
-      width: "11%",
-      cell: (row) => <StatusText status={row.status} className="justify-center" />,
+      width: "132px",
+      cell: (row) => (
+        <StatusText
+          status={row.status}
+          className={cn(
+            "gap-1 rounded-full bg-neutral-100 px-2 py-1 leading-[18px] [&_svg]:text-current",
+            row.status === "PUBLISHED" && "bg-green-100 text-green-700",
+            row.status === "DRAFT" && "bg-yellow-100 text-yellow-700"
+          )}
+        />
+      ),
     },
     {
       key: "instructorName",
       header: "Giảng viên",
-      align: "center",
-      width: "13%",
+      headerAlign: "left",
+      width: "11%",
       cell: (row) => (
-        <span className="text-xs font-medium text-neutral-900 truncate block">
+        <span className="block truncate text-neutral-700" title={row.instructorName}>
           {row.instructorName}
         </span>
       ),
@@ -272,10 +281,11 @@ function CoursesContent() {
       key: "studentCount",
       header: "Học viên",
       sortable: true,
-      align: "center",
-      width: "8%",
+      align: "right",
+      headerAlign: "right",
+      width: "100px",
       cell: (row) => (
-        <span className="font-medium text-slate-700 tabular-nums whitespace-nowrap">
+        <span className="tabular-nums [overflow-wrap:anywhere]">
           {row.studentCount.toLocaleString("vi-VN")}
         </span>
       ),
@@ -283,15 +293,16 @@ function CoursesContent() {
     {
       key: "createdAt",
       header: "Ngày tạo",
-      align: "center",
-      width: "9%",
+      align: "right",
+      headerAlign: "right",
+      width: "104px",
       cell: (row) => {
         const d = new Date(row.createdAt);
         const dateFormatted = !isNaN(d.getTime())
           ? `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`
           : row.createdAt;
         return (
-          <span className="text-xs font-medium text-slate-700 tabular-nums whitespace-nowrap">
+          <span className="text-xs leading-[18px] text-neutral-700 tabular-nums whitespace-nowrap">
             {dateFormatted}
           </span>
         );
@@ -301,19 +312,19 @@ function CoursesContent() {
       key: "actions",
       header: "Hành động",
       align: "center",
-      width: "9%",
+      width: "120px",
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           <Link
             href={`/courses/${row.id}`}
-            className="w-7 h-7 flex items-center justify-center rounded-lg text-neutral-500 hover:text-purple-700 hover:bg-purple-50 transition"
+            className="size-8 flex items-center justify-center rounded-lg text-neutral-600 hover:text-primary-700 hover:bg-primary-100 transition"
             title="Chi tiết khóa học"
           >
             <Eye size={16} />
           </Link>
           <Link
             href={`/courses/${row.id}/edit`}
-            className="w-7 h-7 flex items-center justify-center rounded-lg text-neutral-500 hover:text-purple-700 hover:bg-purple-50 transition"
+            className="size-8 flex items-center justify-center rounded-lg text-neutral-600 hover:text-primary-700 hover:bg-primary-100 transition"
             title="Sửa khóa học"
           >
             <PencilSimple size={16} />
@@ -321,7 +332,7 @@ function CoursesContent() {
           <button
             type="button"
             onClick={() => setCourseToDelete(row)}
-            className="w-7 h-7 flex items-center justify-center rounded-lg text-neutral-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+            className="size-8 flex items-center justify-center rounded-lg text-neutral-600 hover:text-red-700 hover:bg-red-100 transition cursor-pointer"
             title="Xóa khóa học"
           >
             <Trash size={16} />
@@ -331,116 +342,66 @@ function CoursesContent() {
     },
   ];
 
+  const filters = [
+    { status: "", label: "Tổng khóa học", count: stats?.total, Icon: BookOpen },
+    { status: "PUBLISHED", label: "Đã xuất bản", count: stats?.published, Icon: CheckCircle },
+    { status: "DRAFT", label: "Bản nháp", count: stats?.draft, Icon: NotePencil },
+    { status: "ARCHIVED", label: "Đã ẩn / Lưu trữ", count: stats?.archived, Icon: EyeSlash },
+  ] as const;
+
   return (
-    <div className="space-y-6">
-      <TopBarContent
-        breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-neutral-500 font-medium">Khóa học</span>
-            <CaretRight size={10} className="text-neutral-400" />
-            <h1 className="text-sm font-bold text-neutral-900">Danh sách khóa học</h1>
-          </div>
-        }
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader
+        title="Danh sách khóa học"
+        description="Quản lý toàn bộ khóa học, trạng thái xuất bản và nội dung giảng dạy."
         actions={
-          <div className="flex items-center gap-3">
+          <>
             <Link
               href="/categories"
-              className="px-3.5 py-2 border border-purple-200 text-purple-700 hover:bg-purple-50 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs"
+              className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 hover:bg-neutral-50 sm:px-4"
             >
-              <Folder size={14} weight="bold" />
-              <span>Quản lý danh mục</span>
+              <Folder size={16} />
+              Quản lý danh mục
             </Link>
             <Link
               href="/courses/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 font-bold text-xs transition"
+              className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-primary-700 px-3 text-sm font-semibold text-white hover:bg-primary-800 active:bg-primary-900 sm:px-4"
             >
               <Plus size={16} weight="bold" />
-              <span>Tạo khóa học</span>
+              Tạo khóa học
             </Link>
-          </div>
+          </>
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div
-          onClick={() => handleStatusFilterChange("")}
-          className={cn(
-            "bg-white rounded-xl border border-purple-100 p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 border-l-4 border-l-purple-600",
-            params.status === "" && "ring-2 ring-purple-600 shadow-sm"
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-neutral-500 uppercase">Tổng khóa học</span>
-            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center text-base">
-              <BookOpen size={18} weight="fill" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.total ?? "—"}</p>
-          <div className="mt-2 text-[11px] text-purple-600 font-medium">
-            <span>Toàn hệ thống</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => handleStatusFilterChange("PUBLISHED")}
-          className={cn(
-            "bg-white rounded-xl border border-purple-100 p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 border-l-4 border-l-emerald-600",
-            params.status === "PUBLISHED" && "ring-2 ring-emerald-600 shadow-sm"
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-neutral-500 uppercase">Đã xuất bản</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-base">
-              <CheckCircle size={18} weight="fill" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.published ?? "—"}</p>
-          <div className="mt-2 text-[11px] text-emerald-600 font-medium">
-            <span>Đang mở tuyển sinh</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => handleStatusFilterChange("DRAFT")}
-          className={cn(
-            "bg-white rounded-xl border border-purple-100 p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 border-l-4 border-l-amber-500",
-            params.status === "DRAFT" && "ring-2 ring-amber-500 shadow-sm"
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-neutral-500 uppercase">Bản nháp</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-base">
-              <NotePencil size={18} weight="fill" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.draft ?? "—"}</p>
-          <div className="mt-2 text-[11px] text-amber-600 font-medium">
-            <span>Đang biên soạn nội dung</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => handleStatusFilterChange("ARCHIVED")}
-          className={cn(
-            "bg-white rounded-xl border border-purple-100 p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 border-l-4 border-l-neutral-400",
-            params.status === "ARCHIVED" && "ring-2 ring-neutral-400 shadow-sm"
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-neutral-500 uppercase">Đã ẩn / Lưu trữ</span>
-            <div className="w-8 h-8 rounded-lg bg-neutral-100 text-neutral-600 flex items-center justify-center text-base">
-              <EyeSlash size={18} weight="fill" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums mt-2">{stats?.archived ?? "—"}</p>
-          <div className="mt-2 text-[11px] text-neutral-400 font-medium">
-            <span>Ngừng tuyển sinh</span>
-          </div>
-        </div>
+      <div
+        role="group"
+        aria-label="Lọc theo trạng thái khóa học"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 xl:grid-cols-4"
+      >
+        {filters.map(({ status, label, count, Icon }) => (
+          <button
+            key={status}
+            type="button"
+            aria-pressed={params.status === status}
+            onClick={() => handleStatusFilterChange(status)}
+            className={cn(
+              "border-b-2 px-3 py-3 text-left text-sm leading-5 focus-visible:outline-offset-[-4px] sm:px-5",
+              params.status === status
+                ? "border-primary-700 bg-primary-50 font-semibold text-primary-700"
+                : "border-transparent bg-white font-medium text-neutral-600 hover:bg-neutral-50"
+            )}
+          >
+            <span className="flex items-center gap-2"><Icon size={16} />{label}</span>
+            <span className={cn("mt-1 block text-xl font-semibold tabular-nums", params.status !== status && "text-neutral-900")}>
+              {count ?? "—"}
+            </span>
+          </button>
+        ))}
       </div>
 
       {isError && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-xs text-red-800">
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-3 text-sm text-red-800">
           <div className="flex items-center gap-2">
             <WarningCircle size={18} weight="fill" className="text-red-600" />
             <span>Không thể tải danh sách khóa học. Vui lòng thử lại.</span>
@@ -450,7 +411,7 @@ function CoursesContent() {
             size="sm"
             onClick={() => refetch()}
             leftIcon={<ArrowClockwise size={14} />}
-            className="text-xs"
+            className="h-10 shrink-0 whitespace-nowrap rounded-lg text-sm"
           >
             Thử lại
           </Button>
@@ -458,6 +419,51 @@ function CoursesContent() {
       )}
 
       <DataTable<Course>
+        integrated
+        selectionBar={selectedIds.length > 0 && (
+          <div
+            role="group"
+            aria-label="Thao tác hàng loạt"
+            className="flex flex-wrap items-center gap-2 border-b border-primary-200 bg-primary-50 p-3 text-sm font-medium sm:px-4"
+          >
+            <span role="status" className="mr-auto font-semibold text-primary-900">
+              Đã chọn {selectedIds.length} khóa học
+            </span>
+            <div className="order-last flex flex-wrap gap-2 sm:order-none">
+              <button
+                type="button"
+                aria-label="Xuất bản hàng loạt"
+                onClick={() => setBatchAction("publish")}
+                className="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 hover:bg-neutral-50"
+              >
+                <CheckCircle size={16} /> Xuất bản
+              </button>
+              <button
+                type="button"
+                aria-label="Ẩn hàng loạt"
+                onClick={() => setBatchAction("hide")}
+                className="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 hover:bg-neutral-50"
+              >
+                <EyeSlash size={16} /> Ẩn
+              </button>
+              <button
+                type="button"
+                aria-label="Xóa hàng loạt"
+                onClick={() => setBatchAction("delete")}
+                className="flex h-10 items-center gap-2 rounded-lg border border-red-200 bg-white px-3 text-red-700 hover:bg-red-50"
+              >
+                <Trash size={16} /> Xóa
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="flex h-10 items-center gap-2 rounded-lg px-3 text-primary-700 hover:bg-primary-100"
+            >
+              <X size={16} /> Bỏ chọn
+            </button>
+          </div>
+        )}
         data={coursesData?.items || []}
         columns={columns}
         rowKey={(row) => row.id}
@@ -507,9 +513,12 @@ function CoursesContent() {
           }));
         }}
         toolbar={
-          <div className="flex items-center gap-2 text-xs text-neutral-500 font-medium">
-            <span>Sắp xếp:</span>
+          <div className="flex w-full items-center gap-2 text-sm font-medium text-neutral-600 lg:w-auto">
+            <span className="shrink-0">Sắp xếp</span>
             <SelectDropdown
+              title="Sắp xếp"
+              fullWidth
+              className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm lg:min-w-52"
               value={`${params.sortBy || "createdAt"}_${params.sortDir || "desc"}`}
               options={[
                 { label: "Mới tạo nhất", value: "createdAt_desc" },
@@ -556,64 +565,9 @@ function CoursesContent() {
         }}
       />
 
-      {/* FLOATING BATCH ACTION BAR (A-03 Prototype State 4) */}
-      {selectedIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 animate-in fade-in slide-in-from-bottom-4 duration-200">
-          <div className="grad-nebula text-white px-6 py-3.5 rounded-2xl shadow-2xl shadow-purple-600/30 border border-white/25 flex items-center gap-5 whitespace-nowrap">
-            <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shadow-xs tabular-nums font-mono">
-                {selectedIds.length}
-              </span>
-              <span className="text-xs font-semibold text-white">
-                Đã chọn {selectedIds.length} khóa học
-              </span>
-            </div>
-
-            <div className="h-4 w-px bg-white/30" />
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setBatchAction("publish")}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 transition shadow-sm whitespace-nowrap cursor-pointer"
-              >
-                <CheckCircle size={14} weight="bold" />
-                <span>Xuất bản hàng loạt</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBatchAction("hide")}
-                className="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white border border-white/25 text-xs font-semibold flex items-center gap-2 transition whitespace-nowrap shadow-xs cursor-pointer"
-              >
-                <EyeSlash size={14} weight="bold" />
-                <span>Ẩn hàng loạt</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBatchAction("delete")}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-2 transition shadow-sm whitespace-nowrap cursor-pointer"
-              >
-                <Trash size={14} weight="bold" />
-                <span>Xóa hàng loạt</span>
-              </button>
-            </div>
-
-            <div className="h-4 w-px bg-white/30" />
-
-            <button
-              type="button"
-              onClick={() => setSelectedIds([])}
-              className="px-3.5 py-1.5 rounded-xl text-white/90 hover:text-white hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-            >
-              <X size={14} weight="bold" />
-              <span>Bỏ chọn</span>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* MODAL XÁC NHẬN XÓA / ẨN KHÓA HỌC (A-03 Prototype State 3) */}
       <Modal
+        title="Xóa hoặc ẩn khóa học"
         open={Boolean(courseToDelete)}
         onClose={() => {
           if (!deleteMutation.isPending && !updateMutation.isPending) {
@@ -685,7 +639,7 @@ function CoursesContent() {
             )}
 
             {/* Actions Bar */}
-            <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
+            <div className="pt-4 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={deleteMutation.isPending || updateMutation.isPending}
@@ -725,6 +679,7 @@ function CoursesContent() {
 
       {/* MODAL XÁC NHẬN THAO TÁC HÀNG LOẠT (A-03 Batch Confirmation) */}
       <Modal
+        title="Xác nhận thao tác hàng loạt"
         open={Boolean(batchAction)}
         onClose={() => {
           if (!deleteMutation.isPending && !updateMutation.isPending) {
@@ -797,7 +752,7 @@ function CoursesContent() {
               </div>
             )}
 
-            <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
+            <div className="pt-4 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={deleteMutation.isPending || updateMutation.isPending}
@@ -875,7 +830,7 @@ function CoursesContent() {
               </p>
             </div>
 
-            <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
+            <div className="pt-4 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={updateMutation.isPending}
@@ -932,7 +887,7 @@ function CoursesContent() {
               </p>
             </div>
 
-            <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
+            <div className="pt-4 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={updateMutation.isPending}
@@ -973,13 +928,9 @@ function CoursesContent() {
 function CoursesLoadingSkeleton() {
   return (
     <div className="space-y-6 animate-pulse">
-      <div className="h-8 bg-purple-100/50 rounded-lg w-48" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-28 bg-white rounded-xl border border-purple-100" />
-        ))}
-      </div>
-      <div className="h-96 bg-white rounded-xl border border-purple-100" />
+      <div className="h-14 w-48 rounded-lg bg-neutral-200" />
+      <div className="h-40 rounded-xl border border-neutral-200 bg-white xl:h-20" />
+      <div className="h-96 rounded-xl border border-neutral-200 bg-white" />
     </div>
   );
 }

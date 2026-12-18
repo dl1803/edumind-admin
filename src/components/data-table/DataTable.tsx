@@ -45,9 +45,11 @@ export function DataTable<T>({
   onRowClick,
   emptyState,
   toolbar,
+  integrated = false,
+  selectionBar,
   className,
 }: DataTableProps<T>) {
-  const standard = useAdminTokens();
+  const standard = useAdminTokens() || integrated;
   const state = useDataTableState({
     data,
     columns,
@@ -85,12 +87,20 @@ export function DataTable<T>({
       : state.isFiltered;
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn(integrated ? "rounded-xl border border-neutral-200 bg-white" : "space-y-4", className)}>
       {(searchable || filters.length > 0 || toolbar) && (
-        <div className="bg-white p-4 rounded-xl border border-purple-100/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 flex-1">
+        <div className={cn(
+          "items-center justify-between gap-3",
+          integrated
+            ? "grid grid-cols-1 border-b border-neutral-200 p-3 sm:grid-cols-2 sm:p-4 lg:flex lg:flex-wrap"
+            : "flex flex-wrap gap-4 bg-white p-4 rounded-xl border border-purple-100/80 shadow-xs"
+        )}>
+          <div className={integrated
+            ? "contents lg:flex lg:flex-1 lg:flex-wrap lg:items-center lg:gap-3 lg:[&>div]:w-auto"
+            : "flex flex-wrap items-center gap-3 flex-1"}
+          >
             {searchable && (
-              <div className="relative flex-1 min-w-[220px] max-w-xs">
+              <div className={integrated ? "relative w-full lg:min-w-[192px] lg:max-w-sm lg:flex-1" : "relative flex-1 min-w-[220px] max-w-xs"}>
                 <span className={cn("absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs", standard && "text-primary-600")}>
                   <MagnifyingGlass size={standard ? 20 : 14} />
                 </span>
@@ -103,7 +113,8 @@ export function DataTable<T>({
                   disabled={isLoading}
                   className={cn(
                     "w-full pl-8 pr-7 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-purple-600 focus:bg-white transition-colors disabled:opacity-50",
-                    standard && "h-10 pl-11 pr-10 py-2 text-sm leading-[22px] bg-neutral-50/90 border-neutral-200/80 rounded-xl text-neutral-950 hover:bg-white hover:border-primary-300 focus:border-primary-500"
+                    standard && "h-10 pl-11 pr-10 py-2 text-sm leading-[22px] bg-neutral-50/90 border-neutral-200/80 rounded-xl text-neutral-950 hover:bg-white hover:border-primary-300 focus:border-primary-500",
+                    integrated && "rounded-lg border-neutral-300 bg-white placeholder:text-neutral-500 focus:border-primary-700 focus:ring-2 focus:ring-primary-300"
                   )}
                 />
                 {Boolean(currentSearchQuery) && (
@@ -122,6 +133,9 @@ export function DataTable<T>({
             {filters.map((filter) => (
               <SelectDropdown
                 key={filter.key}
+                className={integrated ? "h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm lg:w-44" : undefined}
+                fullWidth={integrated}
+                dropdownClassName={integrated ? "[&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words" : undefined}
                 title={standard ? filter.label : undefined}
                 value={currentFilterValues[filter.key] || ""}
                 options={[
@@ -134,12 +148,13 @@ export function DataTable<T>({
             ))}
           </div>
 
-          {toolbar && <div className="flex items-center gap-2">{toolbar}</div>}
+          {toolbar && <div className={cn("flex items-center gap-2", integrated && "min-w-0 lg:w-auto")}>{toolbar}</div>}
         </div>
       )}
 
-      <div className={cn("bg-white rounded-xl border border-purple-100/80 shadow-xs", standard && "rounded-2xl border-primary-100")}>
-        <div className={cn("w-full overflow-x-auto custom-scrollbar rounded-t-xl", standard && "rounded-2xl")}>
+      {selectionBar}
+      <div className={integrated ? undefined : cn("bg-white rounded-xl border border-purple-100/80 shadow-xs", standard && "rounded-2xl border-primary-100")}>
+        <div className={integrated ? "w-full overflow-x-auto custom-scrollbar [container-type:inline-size]" : cn("w-full overflow-x-auto custom-scrollbar rounded-t-xl", standard && "rounded-2xl")}>
           <table
             className="w-full table-fixed text-left border-collapse min-w-[960px]"
             aria-busy={isLoading}
@@ -147,7 +162,8 @@ export function DataTable<T>({
             <thead>
               <tr className={cn(
                 "bg-purple-50/50 text-[11px] font-bold text-neutral-600 uppercase tracking-wider border-b border-purple-100 whitespace-nowrap",
-                standard && "bg-primary-50/20 text-xs leading-[18px] tracking-[0.02em] text-neutral-700 whitespace-normal"
+                standard && "bg-primary-50/20 text-xs leading-[18px] tracking-[0.02em] text-neutral-700 whitespace-normal",
+                integrated && "border-neutral-200 bg-neutral-50 normal-case tracking-normal"
               )}>
                 {columns.map((col) => {
                   const isSorted = activeSort?.key === col.key;
@@ -171,6 +187,7 @@ export function DataTable<T>({
                       className={cn(
                         "py-3.5 px-4 text-xs font-semibold text-neutral-600",
                         standard && "px-2 py-4 font-bold text-neutral-700 leading-[18px]",
+                        integrated && "py-3 text-[13px] font-semibold leading-5",
                         hAlign === "center" && "text-center",
                         hAlign === "left" && "text-left",
                         hAlign === "right" && "text-right",
@@ -192,6 +209,7 @@ export function DataTable<T>({
                           }}
                           className={cn(
                             "inline-flex items-center gap-1.5 text-neutral-600 hover:text-purple-700 transition font-bold group",
+                            integrated && "gap-1 font-semibold",
                             hAlign === "center" && "mx-auto justify-center",
                             hAlign === "left" && "mr-auto justify-start",
                             hAlign === "right" && "ml-auto justify-end"
@@ -248,6 +266,7 @@ export function DataTable<T>({
                 ))
               ) : displayData.length === 0 ? (
                 <DataTableEmpty
+                  contentClassName={integrated ? "sticky left-4 right-4 w-[calc(100cqw-2rem)]" : undefined}
                   isFiltered={isFiltered}
                   title={emptyState?.title}
                   description={emptyState?.description}
@@ -268,6 +287,7 @@ export function DataTable<T>({
                       className={cn(
                         "transition-colors hover:bg-purple-50/30",
                         standard && "h-14 hover:bg-primary-50/40",
+                        integrated && "has-[:checked]:bg-primary-50",
                         onRowClick && "cursor-pointer"
                       )}
                     >
@@ -307,9 +327,10 @@ export function DataTable<T>({
         {!isLoading && currentTotal > 0 && (
           <div className={cn(
             "p-4 border-t border-purple-100 bg-white flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-500 rounded-b-xl",
-            standard && "rounded-b-2xl leading-[18px] tracking-[0.01em]"
+            standard && "rounded-b-2xl leading-[18px] tracking-[0.01em]",
+            integrated && "rounded-b-xl border-neutral-200 text-neutral-600"
           )}>
-            <div className="flex items-center gap-3">
+            <div className={cn("flex items-center gap-3", integrated && "flex-wrap")}>
               <span>
                 Hiển thị{" "}
                 <strong className="text-neutral-800 font-bold tabular-nums">
@@ -341,12 +362,13 @@ export function DataTable<T>({
                   size="sm"
                   placement="top"
                   title={standard ? "Số dòng mỗi trang" : undefined}
-                  className="bg-white"
+                  className={integrated ? "h-10 !rounded-lg !bg-white !text-sm" : "bg-white"}
                 />
               </div>
             </div>
 
             <Pagination
+              className={integrated ? "flex-wrap [&_button]:h-10 [&_[aria-current]]:bg-primary-700" : undefined}
               page={currentPage}
               pageCount={totalPages}
               onPageChange={(p) => {

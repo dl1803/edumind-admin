@@ -10,6 +10,7 @@ export interface DataTableEmptyProps {
   action?: React.ReactNode;
   onResetFilters?: () => void;
   colSpan: number;
+  contentClassName?: string;
 }
 
 export function DataTableEmpty({
@@ -19,12 +20,13 @@ export function DataTableEmpty({
   action,
   onResetFilters,
   colSpan,
+  contentClassName = "",
 }: DataTableEmptyProps) {
   const standard = useAdminTokens();
   return (
     <tr>
       <td colSpan={colSpan} className="py-12 px-4 text-center">
-        <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+        <div className={`flex flex-col items-center justify-center max-w-sm mx-auto ${contentClassName}`}>
           <div className="w-12 h-12 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
             {isFiltered ? <MagnifyingGlass size={24} /> : <FolderOpen size={24} />}
           </div>
