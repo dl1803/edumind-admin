@@ -343,10 +343,10 @@ function CoursesContent() {
   ];
 
   const filters = [
-    { status: "", label: "Tổng khóa học", count: stats?.total, Icon: BookOpen },
-    { status: "PUBLISHED", label: "Đã xuất bản", count: stats?.published, Icon: CheckCircle },
-    { status: "DRAFT", label: "Bản nháp", count: stats?.draft, Icon: NotePencil },
-    { status: "ARCHIVED", label: "Đã ẩn / Lưu trữ", count: stats?.archived, Icon: EyeSlash },
+    { status: "", label: "Tổng khóa học", count: stats?.total, Icon: BookOpen, tone: "bg-primary-100 text-primary-700" },
+    { status: "PUBLISHED", label: "Đã xuất bản", count: stats?.published, Icon: CheckCircle, tone: "bg-success-100 text-success-700" },
+    { status: "DRAFT", label: "Bản nháp", count: stats?.draft, Icon: NotePencil, tone: "bg-warning-100 text-warning-700" },
+    { status: "ARCHIVED", label: "Đã ẩn / Lưu trữ", count: stats?.archived, Icon: EyeSlash, tone: "bg-info-100 text-info-600" },
   ] as const;
 
   return (
@@ -379,25 +379,36 @@ function CoursesContent() {
         aria-label="Lọc theo trạng thái khóa học"
         className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 xl:grid-cols-4"
       >
-        {filters.map(({ status, label, count, Icon }) => (
-          <button
-            key={status}
-            type="button"
-            aria-pressed={params.status === status}
-            onClick={() => handleStatusFilterChange(status)}
-            className={cn(
-              "border-b-2 px-3 py-3 text-left text-sm leading-5 focus-visible:outline-offset-[-4px] sm:px-5",
-              params.status === status
-                ? "border-primary-700 bg-primary-50 font-semibold text-primary-700"
-                : "border-transparent bg-white font-medium text-neutral-600 hover:bg-neutral-50"
-            )}
-          >
-            <span className="flex items-center gap-2"><Icon size={16} />{label}</span>
-            <span className={cn("mt-1 block text-xl font-semibold tabular-nums", params.status !== status && "text-neutral-900")}>
-              {count ?? "—"}
-            </span>
-          </button>
-        ))}
+        {filters.map(({ status, label, count, Icon, tone }) => {
+          const active = params.status === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={active}
+              onClick={() => handleStatusFilterChange(status)}
+              className={cn(
+                "flex items-center gap-2 border-b-4 px-3 py-3 text-left text-sm leading-5 transition-colors focus-visible:outline-primary-700 focus-visible:outline-offset-[-4px] sm:gap-4 sm:px-5 sm:py-4",
+                active
+                  ? "border-primary-700 bg-primary-100 font-semibold text-primary-800"
+                  : "border-transparent bg-white font-medium text-neutral-700 hover:bg-primary-50"
+              )}
+            >
+              <span className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-xl sm:size-12",
+                active ? "bg-primary-700 text-white" : tone
+              )}>
+                <Icon weight="duotone" aria-hidden="true" className="size-5 sm:size-6" />
+              </span>
+              <span className="min-w-0">
+                {label}
+                <span className={cn("mt-1 block break-words text-xl font-semibold tabular-nums", !active && "text-neutral-950")}>
+                  {count ?? "—"}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {isError && (
