@@ -184,3 +184,45 @@ it("chỉ gửi lời thoại sau xác nhận đồng bộ và cho phép giữ n
   expect(unloadAttempt()).toBe(false);
   expect(toast.error).not.toHaveBeenCalled();
 });
+
+it("giữ lời thoại khi thiếu bản xem trước và chỉ khôi phục bản cũ sau xác nhận", async () => {
+  const oldSegment = { ...transcript.segments[0], text: "Nội dung phiên bản trước" };
+  getTranscript.mockImplementation(async (_, version) =>
+    version === 1 ? { ...transcript, version: 1, segments: [oldSegment] } : transcript
+  );
+  const restore = jest.mocked(transcriptService.restoreVersion);
+  restore.mockResolvedValue({ version: 3, segments: [oldSegment], reindexingTriggered: true });
+  const click = await renderEditor();
+  expect(screen.getByText(/Chưa có bản xem trước/)).toBeVisible();
+  await click(screen.getByRole("button", { name: "Hủy thay đổi" }));
+  await click(screen.getByRole("button", { name: /Phiên bản 1/ }));
+  expect(await screen.findByText(oldSegment.text)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Chỉnh sửa phụ đề" })).toBeDisabled();
+  expect(screen.queryByLabelText("Thời điểm bắt đầu")).not.toBeInTheDocument();
+  await click(screen.getByRole("button", { name: "Khôi phục phiên bản này" }));
+  const confirm = screen.getByRole("dialog", { name: "Khôi phục phiên bản" });
+  expect(restore).not.toHaveBeenCalled();
+  await click(within(confirm).getByRole("button", { name: "Khôi phục" }));
+  await waitFor(() => expect(restore.mock.calls).toEqual([["video-example", 1]]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(saveTranscript).not.toHaveBeenCalled();
+});
+
+it("khóa hai thao tác lưu và hủy khi đang gửi mốc thời gian", async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => { finish = resolve; });
+  saveTranscript.mockImplementation(async (_, segments) => {
+    await pending;
+    return { version: 3, segments, reindexingTriggered: false };
+  });
+  const click = await renderEditor();
+  const end = screen.getByLabelText("Thời điểm kết thúc");
+  fireEvent.change(end, { target: { value: "00:05.000" } });
+  fireEvent.keyDown(end, { key: "Enter" });
+  await click(saveButton());
+  expect(await screen.findByRole("button", { name: "Đang lưu..." })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Hủy thay đổi" })).toBeDisabled();
+  await act(async () => finish());
+  await screen.findByRole("button", { name: "Chỉnh sửa phụ đề" });
+  expect(saveTranscript).toHaveBeenCalledTimes(1);
+});
