@@ -7,6 +7,7 @@ import { ExerciseForm } from "@/components/exercise/ExerciseForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
+import type { ExamReceipt } from "@/services/exercise.service";
 import { useSaveExercise } from "@/hooks/useExercises";
 import { formValuesToPayload } from "@/lib/exercise";
 import { ExerciseFormValues } from "@/lib/validations/exercise.schema";
@@ -27,6 +28,8 @@ export function ExerciseFormScreen({ exerciseId, initialValues, status }: Exerci
   const [isDirty, setIsDirty] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const { save, isPending } = useSaveExercise(exerciseId);
+  const [receipt, setReceipt] = useState<ExamReceipt>();
+  const submitting = useRef(false);
   const isEdit = Boolean(exerciseId);
 
   useEffect(() => {
@@ -46,11 +49,16 @@ export function ExerciseFormScreen({ exerciseId, initialValues, status }: Exerci
   };
 
   const handleSubmit = async (values: ExerciseFormValues) => {
+    if (submitting.current || receipt) return;
+    submitting.current = true;
     try {
-      await save(formValuesToPayload(values));
-      leave();
+      const result = await save(formValuesToPayload(values));
+      if (!result) return leave();
+      skipGuardRef.current = true;
+      setIsDirty(false);
+      setReceipt(result);
     } catch {
-      return;
+      submitting.current = false;
     }
   };
 
@@ -61,6 +69,23 @@ export function ExerciseFormScreen({ exerciseId, initialValues, status }: Exerci
     }
     leave();
   };
+
+  if (receipt) {
+    return (
+      <section role="status" className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6">
+        <TopBarContent breadcrumb={<span>Bài tập &amp; Kiểm tra</span>} />
+        <h1 className="text-lg font-semibold">{receipt.id ? "Đã lưu bài tập" : "Chưa xác nhận được mã bài tập"}</h1>
+        <p className="break-words font-medium">{receipt.title}</p>
+        {receipt.id && <p className="break-all text-sm">Mã bài tập <code className="rounded-md bg-primary-50 px-2 py-1 text-primary-800">{receipt.id}</code></p>}
+        <p className="text-sm leading-[22px] text-neutral-600">
+          {receipt.id
+            ? "Hãy lưu lại mã này trước khi rời trang. Hệ thống chưa hỗ trợ tra cứu bài tập đã lưu."
+            : "Máy chủ đã phản hồi nhưng chưa xác nhận mã hợp lệ. Hãy đối chiếu trước khi tạo lại để tránh trùng bài."}
+        </p>
+        <button type="button" className="text-sm font-medium text-primary-700" onClick={leave}>Về Bài tập &amp; Kiểm tra</button>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-6">

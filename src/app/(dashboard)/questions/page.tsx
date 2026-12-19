@@ -191,14 +191,12 @@ function QuestionsContent() {
     {
       key: "content",
       header: "Nội dung câu hỏi",
-      headerAlign: "left",
-      className: "pl-4 py-3",
-      width: "31%",
+      className: "py-3",
       cell: (row) => (
         <p
           tabIndex={0}
           title={row.content}
-          className="line-clamp-2 text-left text-sm leading-[22px] text-neutral-900 [overflow-wrap:anywhere] focus:line-clamp-none"
+          className="line-clamp-2 text-sm leading-[22px] text-neutral-900 [overflow-wrap:anywhere] focus:line-clamp-none"
         >
           {row.content}
         </p>
@@ -207,25 +205,17 @@ function QuestionsContent() {
     {
       key: "type",
       header: "Loại câu hỏi",
-      headerAlign: "center",
-      align: "center",
-      width: "14%",
       cell: (row) => <QuestionTypeBadge type={row.type} showIcon={false} />,
     },
     {
       key: "difficulty",
       header: "Độ khó",
-      headerAlign: "center",
-      align: "center",
-      width: "12%",
       cell: (row) => <DifficultyBadge difficulty={row.difficulty} showIcon={false} />,
     },
     {
       key: "lesson",
       className: styles.lesson,
       header: "Bài giảng liên quan",
-      headerAlign: "left",
-      width: "20%",
       cell: (row) => (
         <QuestionLessonLabel question={row} emptyLabel="—" className="line-clamp-2 text-sm text-neutral-600" />
       ),
@@ -234,9 +224,6 @@ function QuestionsContent() {
       key: "createdAt",
       className: styles.date,
       header: "Ngày tạo",
-      headerAlign: "center",
-      align: "center",
-      width: "12%",
       cell: (row) => (
         <span className="whitespace-nowrap text-sm tabular-nums text-neutral-700">
           {formatDate(row.createdAt ?? undefined)}
@@ -246,9 +233,7 @@ function QuestionsContent() {
     {
       key: "actions",
       header: "Thao tác",
-      headerAlign: "center",
-      align: "center",
-      width: "11%",
+      width: "100px",
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           <Link

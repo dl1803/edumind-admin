@@ -79,8 +79,8 @@ function SortableQuestionRow({ question, index, isAllowed, onRemove }: SortableQ
         )}
       </div>
       <div className="col-span-3 row-start-2 flex flex-wrap gap-2 md:col-span-1 md:row-auto md:grid md:grid-cols-[8rem_6rem] md:justify-items-center">
-        <QuestionTypeBadge type={question.type} />
-        <DifficultyBadge difficulty={question.difficulty} />
+        <QuestionTypeBadge type={question.type} showIcon={false} />
+        <DifficultyBadge difficulty={question.difficulty} showIcon={false} />
       </div>
       <button
         type="button"

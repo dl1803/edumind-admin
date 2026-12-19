@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TopBarContent } from "@/context/TopBarContext";
 import { useExerciseDetail } from "@/hooks/useExercises";
 import { exerciseToFormValues } from "@/lib/exercise";
-import { parseExerciseApiError } from "@/services/exercise.service";
+import { isExerciseMockEnabled, parseExerciseApiError } from "@/services/exercise.service";
 
 function EditBreadcrumb() {
   return (
@@ -31,6 +31,17 @@ export default function EditExercisePage() {
     () => (exercise ? exerciseToFormValues(exercise) : undefined),
     [exercise]
   );
+
+  if (!isExerciseMockEnabled()) {
+    return (
+      <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6">
+        <TopBarContent breadcrumb={<EditBreadcrumb />} />
+        <h1 className="text-lg font-semibold">Chưa hỗ trợ mở bài tập để chỉnh sửa</h1>
+        <p className="text-sm text-neutral-600">Hệ thống chưa hỗ trợ đọc chi tiết bài tập đã lưu. Hãy giữ lại mã bài tập để đối chiếu.</p>
+        <Link className="inline-block text-sm font-medium text-primary-700" href="/exercises">Về Bài tập &amp; Kiểm tra</Link>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

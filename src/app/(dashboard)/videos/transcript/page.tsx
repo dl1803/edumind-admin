@@ -636,6 +636,7 @@ function TranscriptContent() {
     data,
     isLoading,
     isError,
+    error: loadError,
     isFetching,
     refetch: refetchTranscript,
   } = useTranscript(videoId);
@@ -668,11 +669,11 @@ function TranscriptContent() {
   } = useTranscriptVersion(videoId, isViewingOldVersion ? viewVersion : null);
 
   useEffect(() => {
-    if (!data || data.segments.length === 0) return;
+    if (!data || data.readOnlyReason || data.segments.length === 0) return;
     const key = `${data.videoId}:${data.version}`;
-    if (useTranscriptDraft.getState().key === key) return;
+    if (useTranscriptDraft.getState().key === key && isEditing) return;
     initDraft(key, data.segments);
-  }, [data, initDraft]);
+  }, [data, initDraft, isEditing]);
 
   useEffect(() => resetDraft, [resetDraft]);
 
@@ -718,6 +719,7 @@ function TranscriptContent() {
   const isConflictOpen = save.error instanceof TranscriptConflictError;
 
   const submitSave = () => {
+    if (data?.readOnlyReason || isError || save.isPending) return;
     save.mutate(useTranscriptDraft.getState().segments, {
       onSuccess: (result) => {
         initDraft(`${videoId}:${result.version}`, result.segments);
@@ -731,7 +733,7 @@ function TranscriptContent() {
     setIsConflictReloading(true);
     try {
       const result = await refetchTranscript();
-      if (result.isError || !result.data) {
+      if (result.isError || !result.data || result.data.readOnlyReason) {
         toast.error("Không thể tải lại phụ đề. Vui lòng thử lại.");
         return;
       }
@@ -849,7 +851,7 @@ function TranscriptContent() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={!dirty || save.isPending}
+            disabled={!dirty || save.isPending || !!data?.readOnlyReason || isError}
             className="inline-flex items-center gap-2 min-h-10 px-4 rounded-lg text-white bg-primary-700 hover:bg-primary-800 font-medium text-sm transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span>{save.isPending ? "Đang lưu..." : "Lưu thay đổi phụ đề"}</span>
@@ -859,7 +861,7 @@ function TranscriptContent() {
         <button
           type="button"
           onClick={handleStartEditing}
-          disabled={isViewingOldVersion || !data || data.segments.length === 0}
+          disabled={isViewingOldVersion || isError || !data || !!data.readOnlyReason || data.segments.length === 0}
           className="inline-flex items-center gap-2 min-h-10 px-4 rounded-lg text-white bg-primary-700 hover:bg-primary-800 font-medium text-sm transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           title={
             isViewingOldVersion
@@ -894,7 +896,9 @@ function TranscriptContent() {
           title={isError ? "Lỗi tải dữ liệu phụ đề" : "Không tìm thấy thông tin video"}
           description={
             isError
-              ? "Đã xảy ra lỗi khi tải dữ liệu phụ đề. Vui lòng thử lại sau."
+              ? (loadError as { response?: { status?: number } })?.response?.status === 403
+                ? "Bạn không có quyền xem phụ đề này."
+                : "Đã xảy ra lỗi khi tải dữ liệu phụ đề. Vui lòng thử lại sau."
               : videoId
               ? "Mã video không tồn tại hoặc đã bị xóa khỏi hệ thống."
               : "Vui lòng chọn một video từ kho bài học để duyệt phụ đề."
@@ -907,6 +911,7 @@ function TranscriptContent() {
   }
 
   if (
+    !data.readOnlyReason &&
     data.segments.length === 0 &&
     data.pipelineStatus !== undefined &&
     IN_PROGRESS_STATUSES.includes(data.pipelineStatus)
@@ -923,6 +928,23 @@ function TranscriptContent() {
           actionLabel="Xem tiến trình xử lý"
           onRefresh={() => void refetchTranscript()}
           isRefreshing={isFetching}
+        />
+      </>
+    );
+  }
+
+  if (data.readOnlyReason && data.segments.length === 0) {
+    return (
+      <>
+        {topBar}
+        <PageHeader title="Duyệt phụ đề" actions={pageActions} />
+        <MessageCard
+          icon={<WarningCircle size={28} weight="fill" />}
+          title="Không thể xác minh phụ đề"
+          description={data.readOnlyReason}
+          actionHref="/videos"
+          actionLabel="Về kho video bài học"
+          onRefresh={() => void refetchTranscript()}
         />
       </>
     );
@@ -952,6 +974,16 @@ function TranscriptContent() {
         description={<span className="[overflow-wrap:anywhere]">{data.lessonTitle || data.videoTitle}</span>}
         actions={pageActions}
       />
+      {data.readOnlyReason && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="min-w-0 flex-[1_1_18rem]">
+            <strong>Phụ đề chỉ đọc</strong>
+            <p className="mt-1">{data.readOnlyReason} Đã khóa chỉnh sửa để tránh mất nội dung.</p>
+          </div>
+          <button type="button" disabled={isFetching} onClick={() => void refetchTranscript()}
+            className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-medium">Tải lại phụ đề</button>
+        </div>
+      )}
       {isEditing && dirty && (
         <p role="status" className="rounded-lg border border-amber-200 bg-warning-100 px-4 py-3 text-sm text-amber-900">
           Bạn có thay đổi chưa lưu. Hãy lưu trước khi rời trang để giữ lại nội dung đã sửa.

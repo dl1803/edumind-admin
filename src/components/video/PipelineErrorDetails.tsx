@@ -82,19 +82,19 @@ export function PipelineErrorDetails({ pipeline }: PipelineErrorDetailsProps) {
         </button>
       </div>
       <div role="region" aria-label="Chi tiết lỗi xử lý" tabIndex={0} className="overflow-x-auto">
-        <table className="w-full min-w-[680px] table-fixed text-left text-sm">
+        <table className="w-full min-w-[680px] table-fixed text-center text-sm">
           <thead>
             <tr className="border-b border-rose-200/70 text-sm font-semibold text-rose-700">
-              <th className="px-5 py-3 w-[25%] text-left whitespace-nowrap">Bước gặp sự cố</th>
-              <th className="px-5 py-3 w-[50%] text-left whitespace-nowrap">Thông báo lỗi</th>
-              <th className="px-5 py-3 w-[25%] text-left whitespace-nowrap">Thời điểm</th>
+              <th className="px-5 py-3 text-center whitespace-nowrap">Bước gặp sự cố</th>
+              <th className="px-5 py-3 text-center whitespace-nowrap">Thông báo lỗi</th>
+              <th className="px-5 py-3 text-center whitespace-nowrap">Thời điểm</th>
             </tr>
           </thead>
           <tbody className="text-sm leading-[22px]">
             <tr className="text-neutral-800 align-top">
-              <td className="px-5 py-3 text-left font-semibold text-neutral-900 whitespace-nowrap">{stepLabel}</td>
+              <td className="px-5 py-3 text-center font-semibold text-neutral-900 whitespace-nowrap">{stepLabel}</td>
               <td className="px-5 py-3 text-neutral-800 [overflow-wrap:anywhere]">{message}</td>
-              <td className="px-5 py-3 text-left font-mono tabular-nums text-neutral-600 whitespace-nowrap">{occurredAtText}</td>
+              <td className="px-3 py-3 text-center font-mono tabular-nums text-neutral-600">{occurredAtText}</td>
             </tr>
           </tbody>
         </table>

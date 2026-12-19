@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
+import { ListBadge } from "@/components/ui/Badge";
 import {
   PIPELINE_STEP_LABELS,
   PIPELINE_STEP_ORDER,
@@ -202,17 +202,8 @@ export function PipelineLogPanel({ pipeline, updatedAt = 0 }: PipelineLogPanelPr
                   <td className="font-semibold text-neutral-900">
                     {event.stage}
                   </td>
-                  <td
-                    className={cn(
-                      "[overflow-wrap:anywhere]",
-                      event.tone === "error"
-                        ? "text-rose-700 font-medium"
-                        : event.tone === "success"
-                        ? "text-emerald-700 font-medium"
-                        : "text-neutral-600"
-                    )}
-                  >
-                    {event.message}
+                  <td>
+                    <ListBadge tone={event.tone}>{event.message}</ListBadge>
                   </td>
                 </tr>
               ))}

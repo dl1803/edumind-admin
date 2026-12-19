@@ -221,7 +221,7 @@ export function ExerciseForm({
                     setValue("lessonId", value, { shouldDirty: true, shouldValidate: isSubmitted })
                   }
                   placeholder="Chọn bài giảng"
-                  className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+                  className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm [&_.text-neutral-400]:text-neutral-600"
                   dropdownClassName="[&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
                   fullWidth
                   disabled={!courseId || isLoadingLessons}

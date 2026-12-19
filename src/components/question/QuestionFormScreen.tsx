@@ -78,7 +78,8 @@ export function QuestionFormScreen({ questionId, initialValues }: QuestionFormSc
               onClick={handleCancel}
               className="truncate cursor-pointer font-medium text-neutral-600 transition hover:text-purple-700"
             >
-              Ngân hàng câu hỏi
+              <span className="sm:hidden">Câu hỏi</span>
+              <span className="hidden sm:inline">Ngân hàng câu hỏi</span>
             </button>
             <CaretRight size={16} className="shrink-0 text-neutral-500" />
             <span className="truncate font-medium text-neutral-900" aria-current="page">

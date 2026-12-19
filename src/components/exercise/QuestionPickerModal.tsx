@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowClockwise, CheckCircle, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, MagnifyingGlass } from "@phosphor-icons/react";
+import { ListBadge } from "@/components/ui/Badge";
 import { QuestionLessonFilter } from "@/components/question/QuestionLessonFilter";
 import { QuestionLessonLabel } from "@/components/question/QuestionLessonLabel";
 import { DifficultyBadge, QuestionTypeBadge } from "@/components/question/QuestionBadges";
@@ -254,22 +255,14 @@ function QuestionPickerDialog({
                       {question.content}
                     </p>
                     <QuestionLessonLabel question={question} className="mt-1 block truncate text-xs text-neutral-600" />
-                    {isAdded && (
-                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-green-700">
-                        <CheckCircle size={16} aria-hidden="true" />
-                        Đã thêm vào bài tập
-                      </p>
-                    )}
+                    {isAdded && <ListBadge tone="success" className="mt-1">Đã thêm vào bài tập</ListBadge>}
                     {!isAdded && !isAllowed && (
-                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-yellow-800">
-                        <WarningCircle size={13} weight="fill" className="shrink-0 text-yellow-700" />
-                        <span>Không tương thích với quiz giữa video</span>
-                      </p>
+                      <ListBadge tone="warning" className="mt-1">Không tương thích với quiz giữa video</ListBadge>
                     )}
                   </div>
                   <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3 sm:grid sm:grid-cols-[7rem_6rem] sm:justify-items-center">
-                    <QuestionTypeBadge type={question.type} />
-                    <DifficultyBadge difficulty={question.difficulty} />
+                    <QuestionTypeBadge type={question.type} showIcon={false} />
+                    <DifficultyBadge difficulty={question.difficulty} showIcon={false} />
                   </div>
                 </label>
               );

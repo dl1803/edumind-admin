@@ -69,7 +69,7 @@ export function McqOptionsField({
                   className={cn(
                     "flex size-7 shrink-0 items-center justify-center rounded-md text-sm font-medium",
                     isCorrect
-                      ? "bg-emerald-600 text-white shadow-2xs"
+                      ? "bg-emerald-700 text-white shadow-2xs"
                       : "bg-neutral-100 text-neutral-700"
                   )}
                 >

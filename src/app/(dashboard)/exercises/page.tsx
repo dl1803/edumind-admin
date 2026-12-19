@@ -21,6 +21,7 @@ import { BankListSkeleton } from "@/components/question/BankListSkeleton";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useCourses } from "@/hooks/useCourses";
 import { useDebounce } from "@/hooks/useDebounce";
+import { isExerciseMockEnabled } from "@/services/exercise.service";
 import { useExercises } from "@/hooks/useExercises";
 import { APP_CONFIG } from "@/lib/constants";
 import {
@@ -179,9 +180,7 @@ function ExercisesContent() {
     {
       key: "title",
       header: "Tên bài tập",
-      headerAlign: "left",
-      className: "pl-4 py-3",
-      width: "24%",
+      className: "py-3",
       cell: (row) => {
         const typeLabel =
           row.examType === "in_video_quiz" && row.triggerTimestamp !== null
@@ -189,7 +188,7 @@ function ExercisesContent() {
             : EXAM_TYPE_LABELS[row.examType];
 
         return (
-          <div className="text-left">
+          <div>
             <p title={row.title} className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] text-neutral-900">
               {row.title}
             </p>
@@ -204,12 +203,10 @@ function ExercisesContent() {
       key: "position",
       className: styles.lesson,
       header: "Bài giảng / Khóa học",
-      headerAlign: "left",
-      width: "22%",
       cell: (row) => {
         if (row.examType === "end_course_exam") {
           return (
-            <div className="flex items-center gap-2 text-left text-sm font-medium text-neutral-800">
+            <div className="flex items-center justify-center gap-2 text-sm font-medium text-neutral-800">
               <GraduationCap size={14} className="shrink-0 text-purple-600" />
               <span title={row.courseTitle} className="line-clamp-2 [overflow-wrap:anywhere]">
                 {row.courseTitle}
@@ -221,8 +218,8 @@ function ExercisesContent() {
         const primaryLabel = row.lessonTitle ?? row.courseTitle;
 
         return (
-          <div className="text-left">
-            <div className="flex items-center gap-2 text-sm font-medium text-neutral-800">
+          <div>
+            <div className="flex items-center justify-center gap-2 text-sm font-medium text-neutral-800">
               {row.examType === "in_video_quiz" ? (
                 <Video size={14} className="shrink-0 text-blue-600" />
               ) : (
@@ -232,7 +229,7 @@ function ExercisesContent() {
                 {primaryLabel}
               </span>
             </div>
-            <p title={row.courseTitle} className="mt-1 line-clamp-2 pl-6 text-xs text-neutral-600 [overflow-wrap:anywhere]">
+            <p title={row.courseTitle} className="mt-1 line-clamp-2 text-xs text-neutral-600 [overflow-wrap:anywhere]">
               {row.courseTitle}
             </p>
           </div>
@@ -243,9 +240,6 @@ function ExercisesContent() {
       key: "questionCount",
       className: styles.metric,
       header: "Số câu",
-      headerAlign: "center",
-      align: "center",
-      width: "9%",
       cell: (row) => (
         <>
           <small className="hidden">Số câu</small>
@@ -257,9 +251,6 @@ function ExercisesContent() {
       key: "duration",
       className: `${styles.metric} ${styles.duration}`,
       header: "Thời gian",
-      headerAlign: "center",
-      align: "center",
-      width: "13%",
       cell: (row) => (
         <>
           <small className="hidden">Thời gian</small>
@@ -273,9 +264,6 @@ function ExercisesContent() {
       key: "passingScore",
       className: `${styles.metric} ${styles.score}`,
       header: "Điểm đạt",
-      headerAlign: "center",
-      align: "center",
-      width: "10%",
       cell: (row) => (
         <>
           <small className="hidden">Điểm đạt</small>
@@ -287,23 +275,14 @@ function ExercisesContent() {
       key: "status",
       className: styles.status,
       header: "Trạng thái",
-      headerAlign: "center",
-      align: "center",
-      width: "13%",
       cell: (row) => (
-        <StatusText
-          status={row.status}
-          labelOverride={EXERCISE_STATUS_LABELS[row.status]}
-          className={`justify-center rounded-md px-2 py-1 ${row.status === "ACTIVE" ? "bg-green-100 text-green-700" : "bg-neutral-100 text-neutral-700"}`}
-        />
+        <StatusText list status={row.status} labelOverride={EXERCISE_STATUS_LABELS[row.status]} />
       ),
     },
     {
       key: "actions",
       header: "Thao tác",
-      headerAlign: "center",
-      align: "center",
-      width: "9%",
+      width: "88px",
       cell: (row) => (
         <Link
           href={`/exercises/${row.id}/edit`}
@@ -319,19 +298,7 @@ function ExercisesContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Bài tập & Kiểm tra"
-        description="Quản lý bài tập giữa video, sau bài học và cuối khóa học."
-        actions={
-          <Link
-            href="/exercises/new"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white transition hover:bg-primary-800"
-          >
-            <Plus size={16} weight="bold" />
-            <span>Tạo bài tập mới</span>
-          </Link>
-        }
-      />
+      <ExercisesHeader />
 
       {isError && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -422,7 +389,38 @@ function ExercisesContent() {
   );
 }
 
+function ExercisesHeader() {
+  return (
+    <PageHeader
+      title="Bài tập & Kiểm tra"
+      description="Quản lý bài tập giữa video, sau bài học và cuối khóa học."
+      actions={
+        <Link
+          href="/exercises/new"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white transition hover:bg-primary-800"
+        >
+          <Plus size={16} weight="bold" />
+          <span>Tạo bài tập mới</span>
+        </Link>
+      }
+    />
+  );
+}
+
 export default function ExercisesPage() {
+  if (!isExerciseMockEnabled()) {
+    return (
+      <div className="space-y-6">
+        <ExercisesHeader />
+        <section className="space-y-2 rounded-xl border border-neutral-200 bg-white p-6">
+          <h2 className="text-lg font-semibold text-neutral-900">Chưa hỗ trợ tra cứu bài tập</h2>
+          <p className="text-sm leading-[22px] text-neutral-600">
+            Bạn vẫn có thể tạo bài tập mới. Hãy lưu lại mã bài tập sau khi tạo để đối chiếu khi cần.
+          </p>
+        </section>
+      </div>
+    );
+  }
   return (
     <Suspense fallback={<BankListSkeleton filters={4} />}>
       <ExercisesContent />

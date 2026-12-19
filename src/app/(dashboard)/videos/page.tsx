@@ -160,15 +160,16 @@ function VideosContent() {
     [pathname, query, router]
   );
 
+  const localSearch = !isVideoMockEnabled();
   const listParams: VideoListParams = useMemo(
     () => ({
-      search: query.search || undefined,
+      search: localSearch ? undefined : query.search || undefined,
       status: query.status || undefined,
       sort: query.sort,
       page: query.page,
       limit: query.pageSize,
     }),
-    [query]
+    [localSearch, query]
   );
 
   const { data, isLoading, isError, refetch } = useVideos(listParams);
@@ -179,13 +180,14 @@ function VideosContent() {
       const s = query.search.toLowerCase().trim();
       list = list.filter(
         (it) =>
+          (localSearch && it.courseTitle?.toLowerCase().includes(s)) ||
           it.lessonTitle?.toLowerCase().includes(s) ||
           it.videoTitle?.toLowerCase().includes(s) ||
           it.videoId?.toLowerCase().includes(s)
       );
     }
     return list;
-  }, [data?.items, query.search]);
+  }, [data?.items, localSearch, query.search]);
 
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / query.pageSize) || 1;
@@ -244,15 +246,15 @@ function VideosContent() {
           <input
             type="text"
             value={query.search}
-            onChange={(e) => updateQuery({ search: e.target.value, page: 1 })}
+            onChange={(e) => updateQuery({ search: e.target.value, page: localSearch ? query.page : 1 })}
             aria-label="Tìm video hoặc bài học"
-            placeholder="Tìm tên video hoặc bài học"
+            placeholder={localSearch ? "Tìm trong trang này" : "Tìm tên video hoặc bài học"}
             className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-10 text-sm text-neutral-900 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-200"
           />
           {query.search && (
             <button
               type="button"
-              onClick={() => updateQuery({ search: "", page: 1 })}
+              onClick={() => updateQuery({ search: "", page: localSearch ? query.page : 1 })}
               className="absolute inset-y-0 right-0 grid w-10 place-items-center text-neutral-600 hover:text-primary-700"
               title="Xóa tìm kiếm"
             >
@@ -286,20 +288,23 @@ function VideosContent() {
         )}
       </div>
 
+      {localSearch && query.search.trim() && !isLoading && !isError && (
+        <p role="status" className="text-sm text-neutral-600">
+          Tìm thấy {items.length} video trên trang {query.page}. Tổng số và phân trang bên dưới chưa tính từ khóa.
+        </p>
+      )}
       {(!isError || items.length > 0) && (
         <div className="rounded-xl border border-neutral-200 bg-white">
           <div className="rounded-t-xl">
-            <table className="w-full table-fixed text-left max-lg:block" aria-label="Bảng dữ liệu kho video">
+            <table className="w-full table-fixed lg:text-center max-lg:block" aria-label="Bảng dữ liệu kho video">
               <thead className="max-lg:sr-only">
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-sm text-neutral-700 [&_th]:px-3 [&_th]:py-3 [&_th]:font-semibold">
-                  <th scope="col" className="rounded-tl-xl !pl-4">Video và bài học</th>
-                  <th scope="col" className="w-[19%] xl:w-[21%]">Khóa học</th>
-                  <th scope="col" className="w-32 text-center xl:w-36">Trạng thái</th>
-                  <th scope="col" className="w-28 text-center xl:w-32">Ngày tải lên</th>
+                  <th scope="col" className="rounded-tl-xl">Video và bài học</th>
+                  <th scope="col">Khóa học</th>
+                  <th scope="col" className="text-center">Trạng thái</th>
+                  <th scope="col" className="text-center">{localSearch ? "Bắt đầu xử lý" : "Ngày tải lên"}</th>
                   <th scope="col" className="w-52 rounded-tr-xl !px-2 xl:w-56">
-                    <div className={actionGridClass}>
-                      <span className="text-center">Thao tác</span>
-                    </div>
+                    Thao tác
                   </th>
                 </tr>
               </thead>
@@ -371,8 +376,8 @@ function VideosContent() {
                         key={row.videoId}
                         className={`transition hover:bg-primary-50/50 max-lg:grid max-lg:grid-cols-2 max-lg:items-center max-lg:gap-3 max-lg:p-4 ${isMenuOpen ? "relative z-30 bg-primary-50" : ""}`}
                       >
-                        <td className="col-span-2 min-w-0 lg:py-4 lg:pl-4 lg:pr-3">
-                          <div className="flex min-w-0 items-center gap-3">
+                        <td className="col-span-2 min-w-0 lg:px-3 lg:py-4">
+                          <div className="flex min-w-0 items-center justify-center gap-3 lg:flex-col lg:gap-2">
                             <VideoThumbnail
                               className="lg:max-xl:h-10 lg:max-xl:w-16"
                               src={row.thumbnailUrl}
@@ -380,7 +385,7 @@ function VideosContent() {
                               durationSec={row.durationSec}
                               status={row.overallStatus}
                             />
-                            <div className="min-w-0 flex-1 overflow-hidden text-left">
+                            <div className="min-w-0 max-lg:flex-1 overflow-hidden lg:w-full lg:text-center">
                               <p
                                 className="font-medium leading-[22px] text-neutral-900 [overflow-wrap:anywhere] [text-wrap:pretty]"
                                 title={row.videoTitle || row.lessonTitle}
@@ -418,7 +423,7 @@ function VideosContent() {
                         <td className="align-middle lg:px-2 lg:py-3 lg:text-center xl:px-3">
                           <PipelineStatusText
                             status={row.overallStatus}
-                            className="h-7 w-28 justify-center align-middle"
+                            className="min-w-24"
                           />
                         </td>
 
@@ -492,17 +497,14 @@ function VideosContent() {
           {total > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 p-4 text-sm text-neutral-600">
               <div className="flex flex-wrap items-center gap-3">
-                <span>
-                  Hiển thị{" "}
-                  <strong className="text-neutral-800 font-bold tabular-nums">
-                    {fromIndex} - {toIndex}
-                  </strong>{" "}
-                  trong tổng số{" "}
-                  <strong className="text-neutral-800 font-bold tabular-nums">
-                    {total}
-                  </strong>{" "}
-                  video
-                </span>
+                {localSearch && query.search.trim() ? (
+                  <span>Trang {query.page}/{totalPages} · {total} video trước khi tìm</span>
+                ) : (
+                  <span>
+                    Hiển thị <strong className="tabular-nums text-neutral-800">{fromIndex} - {toIndex}</strong>{" "}
+                    trong tổng số <strong className="tabular-nums text-neutral-800">{total}</strong> video
+                  </span>
+                )}
 
                 <div className="flex items-center gap-1.5 ml-2">
                   <span>Dòng:</span>

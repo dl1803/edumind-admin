@@ -7,7 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   ArrowsClockwise,
+  BookOpen,
+  FileVideo,
   HardDrives,
+  ListChecks,
   VideoCamera,
   CheckCircle,
   CloudArrowUp,
@@ -33,6 +36,7 @@ export default function UploadVideoPage() {
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingUpload | null>(null);
+  const [confirmResume, setConfirmResume] = useState(false);
   const [courseTouched, setCourseTouched] = useState(false);
   const [lessonTouched, setLessonTouched] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
@@ -79,6 +83,7 @@ export default function UploadVideoPage() {
     file !== null &&
     pendingForForm.fileName === file.name &&
     pendingForForm.fileSize === file.size &&
+    pendingForForm.courseId === courseId &&
     pendingForForm.lessonId === lessonId;
   const pendingMismatch = pendingForForm !== null && file !== null && !pendingMatches;
 
@@ -131,6 +136,10 @@ export default function UploadVideoPage() {
     if (!valid || dropzoneError || pendingMismatch) {
       return;
     }
+    if (pendingMatches) {
+      setConfirmResume(true);
+      return;
+    }
     void upload.start(file, courseId, lessonId);
   };
 
@@ -138,13 +147,13 @@ export default function UploadVideoPage() {
     if (upload.status === "FAILED") {
       upload.resume();
     } else if (file) {
-      void upload.start(file, courseId, lessonId);
+      void handleStart();
     }
   };
 
   const handleDiscardPending = async () => {
     await upload.cancel();
-    setPending(null);
+    setPending(loadPendingUpload());
   };
 
   const handleUploadAnother = () => {
@@ -185,11 +194,14 @@ export default function UploadVideoPage() {
         }
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-6">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-6">
         <section className="min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 text-sm leading-[22px] [overflow-wrap:anywhere] sm:p-6">
           <div>
-            <h2 className="text-base font-semibold">1. Chọn bài học</h2>
-            <p className="mt-1 text-neutral-600">Mỗi bài học chỉ gắn với một video.</p>
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              <BookOpen size={20} weight="duotone" className="text-primary-700" aria-hidden="true" />
+              Chọn bài học
+            </h2>
+            <p className="ml-7 mt-1 text-neutral-600">Mỗi bài học chỉ gắn với một video.</p>
           </div>
 
           {pendingForForm && !file && (
@@ -290,7 +302,10 @@ export default function UploadVideoPage() {
             </div>
           </div>
 
-          <h2 className="border-t border-neutral-200 pt-6 text-base font-semibold">2. Tệp video</h2>
+          <h2 className="flex items-center gap-2 border-t border-neutral-200 pt-6 text-base font-semibold">
+            <FileVideo size={20} weight="duotone" className="text-info-600" aria-hidden="true" />
+            Tệp video
+          </h2>
           {!isActive && !isCompleted && (
             <UploadDropzone
               file={file}
@@ -379,9 +394,12 @@ export default function UploadVideoPage() {
             </div>
           )}
         </section>
-        <aside className="space-y-5 rounded-xl border border-neutral-200 bg-white p-5 text-sm leading-[22px]">
-          <h2 className="text-base font-semibold">Quy tắc tải lên</h2>
-          <dl className="space-y-4 [&_dd]:ml-7 [&_dd]:mt-1 [&_dd]:text-neutral-600 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-2 [&_dt]:font-medium [&_svg]:text-primary-700">
+        <aside className="flex flex-col rounded-xl border border-neutral-200 bg-white p-4 text-sm leading-[22px] sm:p-6">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <ListChecks size={20} weight="duotone" className="text-success-700" aria-hidden="true" />
+            Quy tắc tải lên
+          </h2>
+          <dl className="grid flex-1 divide-y divide-neutral-200 [&>div]:flex [&>div]:flex-col [&>div]:justify-center [&>div]:py-4 [&_dd]:ml-7 [&_dd]:mt-1 [&_dd]:text-neutral-600 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-2 [&_dt]:font-medium [&_svg]:text-primary-700">
             <div>
               <dt><VideoCamera size={20} />Định dạng hỗ trợ</dt>
               <dd>MP4, MOV, AVI, MKV, WEBM</dd>
@@ -396,13 +414,35 @@ export default function UploadVideoPage() {
             </div>
           </dl>
           {!isCompleted && (
-            <div className="flex gap-2 rounded-lg bg-primary-50 p-3 text-primary-800">
-              <Sparkle size={20} className="shrink-0" />
+            <div className="flex gap-2 border-t border-neutral-200 pt-5 text-primary-800">
+              <Sparkle size={20} className="shrink-0" aria-hidden="true" />
               <p>Sau khi tải lên, hệ thống tự động xử lý video, tạo phụ đề và đồng bộ với Trợ giảng AI.</p>
             </div>
           )}
         </aside>
       </div>
+
+      <Modal
+        open={confirmResume}
+        onClose={() => setConfirmResume(false)}
+        title="Kiểm tra phiên tải trước"
+        size="sm"
+        footer={
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button variant="outlined" size="sm" onClick={() => setConfirmResume(false)}>Quay lại</Button>
+            <Button size="sm" onClick={() => {
+              setConfirmResume(false);
+              if (file && pendingMatches) void upload.start(file, courseId, lessonId);
+            }}>Kiểm tra và tải lên</Button>
+          </div>
+        }
+      >
+        <p className="break-words text-sm leading-[22px] text-neutral-700">
+          Hãy xác nhận <strong>{file?.name}</strong> là tệp đã chọn trước đó.
+          Hệ thống sẽ kiểm tra các phần đã tải với máy chủ. Nếu phiên cũ không còn phù hợp,
+          tệp sẽ được tải lại từ đầu.
+        </p>
+      </Modal>
 
       <Modal
         open={upload.errorKind === "CONFLICT"}
