@@ -70,22 +70,27 @@ export function AddChapterModal({
     <div className="fixed inset-0 m-0 p-4 z-50 flex items-center justify-center">
       {/* Backdrop Overlay */}
       <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] transition-opacity"
+        className="absolute inset-0 bg-black/50"
         onClick={onClose}
         data-testid="modal-backdrop"
       />
 
       {/* Centered Modal */}
-      <div className="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-purple-100 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-chapter-heading"
+        className="relative z-10 max-h-full w-full max-w-[480px] overflow-y-auto rounded-2xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.16)] motion-safe:animate-fade-in"
+      >
         {/* Modal Header */}
-        <div className="p-5 border-b border-purple-100 flex items-start justify-between bg-purple-50/20">
+        <div className="flex items-start justify-between gap-2 border-b border-neutral-200 p-4 sm:p-6">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 text-2xl shrink-0 shadow-2xs">
-              <FolderPlus size={24} weight="fill" />
+            <div className="hidden size-10 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-700 sm:grid">
+              <FolderPlus size={20} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-neutral-900">Thêm chương học mới</h3>
-              <p className="text-xs text-neutral-500 mt-0.5">
+              <h3 id="add-chapter-heading" className="text-lg font-semibold leading-[26px] text-neutral-900">Thêm chương học mới</h3>
+              <p className="mt-1 text-xs leading-[18px] text-neutral-600">
                 Thiết lập cấu trúc chương cho khóa học hiện tại
               </p>
             </div>
@@ -93,25 +98,28 @@ export function AddChapterModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl hover:bg-neutral-100 text-neutral-400 hover:text-neutral-700 flex items-center justify-center transition"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-neutral-600 hover:bg-neutral-100 focus-visible:outline-primary-700"
             title="Đóng modal"
           >
-            <X size={16} weight="bold" />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-5 p-4 text-sm leading-[22px] sm:p-6">
           {/* Field 1: Tên chương học */}
           <div>
-            <label className="font-bold text-neutral-800 block mb-1.5">
-              Tên chương học <span className="text-red-500">*</span>
+            <label htmlFor="chapter-title" className="mb-2 block text-[13px] font-medium leading-5 text-neutral-700">
+              Tên chương học <span className="text-error-600">*</span>
             </label>
-            <div className="flex rounded-xl shadow-2xs">
-              <span className="inline-flex items-center px-3.5 py-2.5 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 text-slate-500 font-medium text-xs shrink-0 select-none">
+            <div className="flex">
+              <span className="inline-flex h-10 shrink-0 items-center rounded-l-lg border border-r-0 border-neutral-300 bg-neutral-50 px-2 text-neutral-700 sm:px-3">
                 Chương {formattedOrder}
               </span>
               <input
+                id="chapter-title"
+                aria-invalid={!!error}
+                aria-describedby={error ? "chapter-title-error" : undefined}
                 type="text"
                 autoFocus
                 value={title}
@@ -120,40 +128,41 @@ export function AddChapterModal({
                   if (error) setError(null);
                 }}
                 placeholder="Ví dụ: Lập trình Hướng đối tượng (OOP) trong Python..."
-                className="flex-1 px-3.5 py-2.5 rounded-r-xl border border-slate-200 bg-white text-neutral-900 text-xs font-medium focus:outline-none focus:border-purple-600 transition"
+                className="h-10 min-w-0 flex-1 rounded-r-lg border border-neutral-300 px-3 text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-600"
               />
             </div>
-            {error && <p className="text-[11px] text-red-500 mt-1 font-medium">{error}</p>}
+            {error && <p role="alert" id="chapter-title-error" className="mt-1 text-xs leading-[18px] text-error-700">{error}</p>}
           </div>
 
           {/* Field 2: Mô tả tóm tắt chương */}
           <div>
-            <label className="font-bold text-neutral-800 block mb-1.5">
-              Mô tả tóm tắt chương <span className="text-neutral-400 font-normal">(Tùy chọn)</span>
+            <label htmlFor="chapter-description" className="mb-2 block text-[13px] font-medium leading-5 text-neutral-700">
+              Mô tả tóm tắt chương <span className="font-normal text-neutral-600">(Tùy chọn)</span>
             </label>
             <textarea
+              id="chapter-description"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Nhập tóm tắt nội dung chính và kết quả đầu ra sau khi học viên hoàn thành chương học này..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-neutral-800 text-xs leading-relaxed focus:outline-none focus:border-purple-600 transition resize-none"
+              className="w-full resize-none rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
             />
           </div>
 
           {/* Modal Footer */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200 pt-4 leading-5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-neutral-50 text-xs font-semibold transition cursor-pointer"
+              className="h-10 rounded-lg border border-neutral-300 px-4 font-medium text-neutral-700 hover:bg-neutral-50 focus-visible:outline-primary-700"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 font-medium text-white hover:bg-primary-800 focus-visible:outline-primary-700 active:bg-primary-900"
             >
-              <Plus size={14} weight="bold" />
+              <Plus size={16} aria-hidden="true" />
               <span>Thêm chương</span>
             </button>
           </div>
