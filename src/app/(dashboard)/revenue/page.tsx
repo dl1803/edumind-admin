@@ -13,7 +13,7 @@ import { RevenueSummaryCards } from '@/components/revenue/RevenueSummaryCards';
 import { TransactionsTable } from '@/components/revenue/TransactionsTable';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { TopBarContent } from '@/context/TopBarContext';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useRevenueChart, useRevenueSummary, useRevenueTransactions } from '@/hooks/useRevenue';
 import { resolveDateRange } from '@/lib/dateRange';
 import { cn } from '@/lib/utils';
@@ -125,7 +125,7 @@ function RevenueDateField({ label, value, min, max, rangeInvalid, onChange }: Re
   return (
     <div
       ref={root}
-      className="relative flex items-center gap-2"
+      className="relative flex min-w-0 flex-col gap-1"
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -143,7 +143,7 @@ function RevenueDateField({ label, value, min, max, rangeInvalid, onChange }: Re
         {label}
       </label>
       <div className={cn(
-        'flex h-10 w-36 items-center rounded-lg border bg-white transition-colors focus-within:ring-2 xl:w-44',
+        'flex h-10 w-full items-center rounded-lg border bg-white transition-colors focus-within:ring-2 sm:w-44',
         invalid ? 'border-error-600 ring-error-100' : open
           ? 'border-primary-600 ring-2 ring-primary-500/20'
           : 'border-neutral-200/80 hover:border-primary-300 focus-within:border-primary-600 focus-within:ring-primary-500/20'
@@ -193,7 +193,7 @@ function RevenueDateField({ label, value, min, max, rangeInvalid, onChange }: Re
         </button>
       </div>
       {invalidDate && (
-        <p id={id + '-error'} role="alert" className="absolute right-0 top-full mt-1 rounded-lg bg-white px-2 py-1 text-xs leading-[18px] tracking-[0.01em] text-error-700 shadow-sm">
+        <p id={id + '-error'} role="alert" className="text-xs leading-[18px] text-error-700">
           Nhập ngày hợp lệ (dd/mm/yyyy).
         </p>
       )}
@@ -203,7 +203,7 @@ function RevenueDateField({ label, value, min, max, rangeInvalid, onChange }: Re
           role="dialog"
           aria-label={`Lịch ${label.toLowerCase()}`}
           className={cn(
-            'absolute top-full z-50 mt-2 w-80 rounded-xl border border-purple-100 bg-white p-4 shadow-lg shadow-purple-950/10',
+            'absolute top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-purple-100 bg-white p-4 shadow-lg shadow-purple-950/10',
             min !== undefined ? 'right-0' : 'left-0'
           )}
         >
@@ -301,10 +301,11 @@ export default function RevenuePage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 [&_[role=alert]_button]:h-11 [&_[role=alert]_button]:py-2">
-      <h1 className="sr-only">Doanh thu & Giao dịch</h1>
-      <TopBarContent
+      <PageHeader
+        title="Doanh thu và giao dịch"
+        description="Theo dõi doanh thu và tình trạng thanh toán theo khoảng ngày."
         actions={
-          <div role="group" aria-label="Khoảng thời gian báo cáo" className="relative flex items-center gap-2 xl:gap-4">
+          <div role="group" aria-label="Khoảng thời gian báo cáo" className="grid min-w-0 grid-cols-2 items-start gap-x-3 gap-y-1">
             <RevenueDateField
               label="Từ ngày"
               value={draft.dateFrom}
@@ -320,7 +321,7 @@ export default function RevenuePage() {
               onChange={(dateTo) => updateDraft({ dateTo })}
             />
             {isRangeInvalid && (
-              <p id="revenue-range-error" role="alert" className="absolute right-0 top-full mt-1 rounded-lg bg-white px-2 py-1 text-xs leading-[18px] tracking-[0.01em] text-error-700 shadow-sm">
+              <p id="revenue-range-error" role="alert" className="col-span-full text-sm leading-[22px] text-error-700">
                 Ngày bắt đầu không được sau ngày kết thúc.
               </p>
             )}
@@ -339,7 +340,7 @@ export default function RevenuePage() {
           <button
             type="button"
             onClick={() => setDraft(range)}
-            className="rounded-lg bg-primary-50 px-3 py-2 font-medium text-primary-700 hover:bg-primary-100 focus-visible:outline-primary-600"
+            className="rounded-lg bg-primary-50 px-3 py-2 font-medium text-primary-700 max-sm:w-full hover:bg-primary-100 focus-visible:outline-primary-600"
           >
             Khôi phục khoảng ngày
           </button>
@@ -347,8 +348,8 @@ export default function RevenuePage() {
       )}
 
       {summary.isLoading || summary.isPlaceholderData ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
         </div>
       ) : summary.isError || !summary.data ? (
         <ErrorState
@@ -364,7 +365,7 @@ export default function RevenuePage() {
       )}
 
       {chart.isLoading || chart.isPlaceholderData ? (
-        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-72 rounded-xl" />
       ) : chart.isError || !chart.data ? (
         <ErrorState
           title="Không thể tải biểu đồ doanh thu"
@@ -377,6 +378,7 @@ export default function RevenuePage() {
           <RevenueLineChart
             data={chart.data}
             variant="revenue"
+            subtitle={`Từ ${format(parseISO(range.dateFrom), 'dd/MM/yyyy')} đến ${format(parseISO(range.dateTo), 'dd/MM/yyyy')}`}
             title="Biến động doanh thu"
             emptyMessage="Chưa có giao dịch phát sinh trong khoảng thời gian này."
           />

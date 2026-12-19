@@ -1,0 +1,45 @@
+.transactions table {
+  min-width: 960px;
+}
+
+@container (min-width: 960px) {
+  .transactions :is(th, td):first-child {
+    padding-left: 1rem;
+  }
+}
+
+@container (max-width: 959px) {
+  .transactions table,
+  .transactions tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .transactions thead {
+    @apply sr-only;
+  }
+
+  .transactions tbody tr {
+    @apply grid h-auto grid-cols-2 items-center gap-x-2 gap-y-2 p-4;
+  }
+
+  .transactions tbody td {
+    @apply min-w-0 p-0 text-left;
+  }
+
+  .transactions tbody td:is(:nth-child(2), :nth-child(3), :nth-child(6), [colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  .transactions tbody td:nth-child(7) {
+    @apply col-start-2 row-start-1 text-right;
+  }
+
+  .transactions tbody td:nth-child(4) {
+    @apply col-start-2 row-start-4 text-right;
+  }
+
+  .transactions tbody td:nth-child(5) {
+    @apply col-start-1 row-start-4;
+  }
+}
