@@ -11,10 +11,11 @@ jest.mock('@/services/dashboard.service', () => ({
 
 const summary = jest.mocked(dashboardService.getSummary);
 const pipeline = jest.mocked(dashboardService.getPipelineItems);
+const { mapPipelineItem } = jest.requireActual<typeof import('@/services/dashboard.service')>('@/services/dashboard.service');
 const video: PipelineItem = {
   id: 'video-1', lessonName: 'Bài giảng mẫu', fileName: '', progressPercent: 42,
   status: 'processing', stageName: 'Đang tạo phụ đề',
-  stages: { upload: true, stt: 'running', vector: 'pending' },
+  stages: { upload: 'done', transcode: 'done', stt: 'running', vector: 'pending' },
 };
 
 function stats(value: string): DashboardSummary {
@@ -114,14 +115,13 @@ it('hiển thị thống kê khi video còn tải, rồi hiển thị trạng th
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('hiển thị đúng ba bước khi có chi tiết, giữ bước đã xong và liên kết kho video khi lỗi', async () => {
+it('hiển thị đúng bốn bước theo thứ tự backend và giữ liên kết kho video khi lỗi', async () => {
   pipeline.mockResolvedValueOnce([
-    { ...video, stages: { upload: false, stt: 'pending', vector: 'pending' }, stageName: 'Tải lên' },
+    { ...video, stages: { upload: 'done', transcode: 'running', stt: 'pending', vector: 'pending' }, stageName: 'Xử lý video' },
     {
       ...video, id: 'video-2', lessonName: 'Đồng bộ bài học', status: 'error', stageName: 'Đồng bộ AI',
-      stages: { upload: true, stt: 'done', vector: 'pending' },
+      stages: { upload: 'done', transcode: 'done', stt: 'done', vector: 'error' },
     },
-    { ...video, id: 'video-3', lessonName: 'Chưa có chi tiết', hasStepDetails: false, progressPercent: null },
   ]);
   renderDashboard();
   const widget = within(screen.getByRole('region', { name: 'Tiến trình Video AI' }));
@@ -129,11 +129,87 @@ it('hiển thị đúng ba bước khi có chi tiết, giữ bước đã xong v
   expect(widget.getByRole('link', { name: 'Thử lại' })).toHaveAttribute('href', '/videos');
   const rows = widget.getAllByRole('list').filter(list => list.tagName === 'OL');
   expect(rows).toHaveLength(2);
-  expect(within(rows[0]).getAllByRole('listitem')).toHaveLength(3);
-  expect(rows[0]).toHaveTextContent('Tạo phụ đề, Chưa hoàn tất');
+  expect(within(rows[0]).getAllByRole('listitem').map(node => node.textContent)).toEqual([
+    'Tải lên, Đã xong', 'Xử lý video, Đang xử lý', 'Tạo phụ đề, Chưa hoàn tất', 'Đồng bộ AI, Chưa hoàn tất',
+  ]);
+  expect(within(rows[1]).getAllByRole('listitem')).toHaveLength(4);
   expect(rows[1]).toHaveTextContent('Tạo phụ đề, Đã xong');
+  expect(rows[1]).toHaveTextContent('Đồng bộ AI, Có lỗi');
   expect(widget.queryByText('0%')).not.toBeInTheDocument();
   expect(widget.queryByRole('table')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['pending', 'Chưa hoàn tất', 25],
+  ['processing', 'Đang xử lý', 38],
+  ['completed', 'Đã xong', 50],
+  ['failed', 'Có lỗi', 25],
+] as const)('ánh xạ transcode %s theo tên bước và giữ cách tính phần trăm', async (status, description, percent) => {
+  const metadata = { startedAt: null, completedAt: null, errorMessage: null };
+  const item = mapPipelineItem({
+    ...metadata, videoId: 'vid', lessonId: 'lesson', lessonTitle: 'Bài thực hành',
+    overallStatus: status === 'failed' ? 'failed' : 'processing',
+    steps: [
+      { ...metadata, step: 'transcode', status, progress: 50 },
+      { ...metadata, step: 'upload', status: 'completed', progress: 100 },
+      { ...metadata, step: 'transcribe', status: 'pending', progress: null },
+      { ...metadata, step: 'index', status: 'pending', progress: null },
+    ],
+  });
+  expect(item.progressPercent).toBe(percent);
+  pipeline.mockResolvedValueOnce([item]);
+  renderDashboard();
+  const widget = within(screen.getByRole('region', { name: 'Tiến trình Video AI' }));
+  await widget.findByText('Bài thực hành');
+  const steps = widget.getByRole('list', { name: 'Các bước xử lý video' });
+  expect(within(steps).getAllByRole('listitem')[1]).toHaveTextContent(`Xử lý video, ${description}`);
+});
+
+it('chỉ hiện bước lỗi và nút thử lại khi backend trả duy nhất bước chuyển mã', async () => {
+  const item = mapPipelineItem({
+    videoId: 'vid', lessonId: 'lesson', lessonTitle: 'Chuyển mã thất bại', overallStatus: 'failed',
+    startedAt: null, completedAt: null, errorMessage: null,
+    steps: [{
+      step: 'transcode', status: 'failed', progress: null, errorMessage: null, startedAt: null, completedAt: null,
+    }],
+  });
+  pipeline.mockResolvedValueOnce([item]);
+  renderDashboard();
+  const widget = within(screen.getByRole('region', { name: 'Tiến trình Video AI' }));
+  expect(await widget.findByText('Xử lý video')).toBeVisible();
+  expect(widget.getByRole('link', { name: 'Thử lại' })).toHaveAttribute('href', '/videos');
+  expect(widget.queryByRole('list', { name: 'Các bước xử lý video' })).not.toBeInTheDocument();
+  expect(widget.queryByText(/Tải lên|Tạo phụ đề|Đồng bộ AI/)).not.toBeInTheDocument();
+});
+
+it.each(['Đang xử lý', 'Đang tải lên', 'Đang chờ xử lý'])('giữ trạng thái "%s" khi thiếu dữ liệu từng bước', async (stageName) => {
+  pipeline.mockResolvedValueOnce([
+    { ...video, id: 'clip/4', stageName, hasStepDetails: false, progressPercent: null },
+  ]);
+  renderDashboard();
+  const widget = within(screen.getByRole('region', { name: 'Tiến trình Video AI' }));
+  expect(await widget.findByText('Không có dữ liệu từng bước.')).toBeVisible();
+  expect(widget.getByText(stageName)).toBeVisible();
+  expect(widget.getAllByRole('listitem')).toHaveLength(1);
+  expect(widget.queryByRole('list', { name: 'Các bước xử lý video' })).not.toBeInTheDocument();
+  expect(widget.queryByText(/chờ cập nhật/i)).not.toBeInTheDocument();
+  expect(widget.queryByText(/%/)).not.toBeInTheDocument();
+  expect(widget.getByRole('link', { name: /Kiểm tra video/ })).toHaveAttribute('href', '/videos/pipeline?videoId=clip%2F4');
+  expect(pipeline).toHaveBeenCalledTimes(1);
+});
+
+it('giữ kết quả và thao tác thử lại khi video đã kết thúc nhưng thiếu chi tiết', async () => {
+  pipeline.mockResolvedValueOnce([
+    { ...video, status: 'completed', stageName: 'Hoàn tất', hasStepDetails: false, progressPercent: 100 },
+    { ...video, id: 'video-2', status: 'error', stageName: 'Xử lý thất bại', hasStepDetails: false, progressPercent: null },
+  ]);
+  renderDashboard();
+  const widget = within(screen.getByRole('region', { name: 'Tiến trình Video AI' }));
+  expect(await widget.findByText('Hoàn tất')).toBeVisible();
+  expect(widget.getByText('100%')).toBeVisible();
+  expect(widget.getByText('Xử lý thất bại')).toBeVisible();
+  expect(widget.getByRole('link', { name: 'Thử lại' })).toHaveAttribute('href', '/videos');
+  expect(widget.getAllByRole('listitem')).toHaveLength(2);
 });
 
 it('giữ video trong khi chờ thống kê và phân biệt KPI bằng 0 với KPI bị thiếu', async () => {
