@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { useCourseDetail } from "@/hooks/useCourses";
 import type { Question } from "@/types/question.types";
 
@@ -22,5 +23,9 @@ export function QuestionLessonLabel({
     .find((item) => item.id === lessonId);
   const label = title || lesson?.title.trim() || (lessonId ? "Đã gắn bài giảng" : emptyLabel);
 
-  return <span className={className} title={label}>{label}</span>;
+  return (
+    <span className={cn("min-w-0 [overflow-wrap:anywhere]", className)} title={label}>
+      {label}
+    </span>
+  );
 }

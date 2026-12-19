@@ -1,0 +1,62 @@
+.bank table {
+  min-width: 900px;
+}
+
+@container (max-width: 899px) {
+  .bank table,
+  .bank tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .bank thead {
+    @apply sr-only;
+  }
+
+  .bank tbody tr {
+    @apply flex h-auto flex-wrap items-center gap-x-3 gap-y-2 p-4;
+  }
+
+  .bank tbody td {
+    @apply min-w-0 p-0 text-left;
+  }
+
+  .bank tbody td:first-child,
+  .bank .lesson {
+    flex-basis: 100%;
+  }
+
+  .bank .lesson {
+    @apply text-neutral-600;
+  }
+
+  .bank tbody td:last-child:not(:first-child) {
+    @apply ml-auto;
+  }
+
+  .bank .metric {
+    @apply flex flex-col gap-1;
+    flex: 1 0 22%;
+  }
+
+  .bank tbody .score {
+    text-align: right;
+  }
+
+  .bank tbody .duration {
+    flex-grow: 2;
+    text-align: center;
+  }
+
+  .bank .metric > small {
+    @apply block text-xs text-neutral-600;
+  }
+
+  .bank .status {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  .bank .date {
+    flex-basis: 50%;
+  }
+}
