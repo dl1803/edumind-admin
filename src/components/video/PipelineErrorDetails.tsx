@@ -52,17 +52,17 @@ export function PipelineErrorDetails({ pipeline }: PipelineErrorDetailsProps) {
   };
 
   return (
-    <section className="rounded-2xl border border-rose-200 bg-rose-50/70 overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-rose-200">
+    <section className="overflow-hidden rounded-xl border border-rose-200 bg-rose-50">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-200 p-4 sm:px-6">
         <div className="flex items-center gap-2 text-rose-700">
           <WarningCircle size={18} weight="fill" />
-          <h2 className="text-sm font-semibold">Chi tiết lỗi</h2>
+          <h2 className="text-base font-semibold">Chi tiết lỗi</h2>
         </div>
         <button
           type="button"
           onClick={handleCopy}
           className={cn(
-            "inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer",
+            "inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition",
             copied
               ? "border-emerald-300 bg-emerald-50 text-emerald-700"
               : "border-rose-300 bg-white text-rose-700 hover:bg-rose-50"
@@ -81,20 +81,20 @@ export function PipelineErrorDetails({ pipeline }: PipelineErrorDetailsProps) {
           )}
         </button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-xs">
+      <div role="region" aria-label="Chi tiết lỗi xử lý" tabIndex={0} className="overflow-x-auto">
+        <table className="w-full min-w-[680px] table-fixed text-left text-sm">
           <thead>
-            <tr className="border-b border-rose-200/70 text-xs font-semibold text-rose-700">
-              <th className="px-5 py-2.5 w-[25%] text-center whitespace-nowrap">Bước gặp sự cố</th>
-              <th className="px-5 py-2.5 w-[50%] text-center whitespace-nowrap">Thông báo lỗi</th>
-              <th className="px-5 py-2.5 w-[25%] text-center whitespace-nowrap">Thời điểm</th>
+            <tr className="border-b border-rose-200/70 text-sm font-semibold text-rose-700">
+              <th className="px-5 py-3 w-[25%] text-left whitespace-nowrap">Bước gặp sự cố</th>
+              <th className="px-5 py-3 w-[50%] text-left whitespace-nowrap">Thông báo lỗi</th>
+              <th className="px-5 py-3 w-[25%] text-left whitespace-nowrap">Thời điểm</th>
             </tr>
           </thead>
-          <tbody className="text-xs leading-5">
+          <tbody className="text-sm leading-[22px]">
             <tr className="text-neutral-800 align-top">
-              <td className="px-5 py-3 text-center font-semibold text-neutral-900 whitespace-nowrap">{stepLabel}</td>
-              <td className="px-5 py-3 text-center text-neutral-700 leading-relaxed">{message}</td>
-              <td className="px-5 py-3 text-center font-mono tabular-nums text-neutral-600 whitespace-nowrap">{occurredAtText}</td>
+              <td className="px-5 py-3 text-left font-semibold text-neutral-900 whitespace-nowrap">{stepLabel}</td>
+              <td className="px-5 py-3 text-neutral-800 [overflow-wrap:anywhere]">{message}</td>
+              <td className="px-5 py-3 text-left font-mono tabular-nums text-neutral-600 whitespace-nowrap">{occurredAtText}</td>
             </tr>
           </tbody>
         </table>
