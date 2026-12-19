@@ -18,7 +18,7 @@ export default function EditCoursePage() {
   const formRef = useRef<CourseFormRef>(null);
 
   const { data: course, isLoading, isError } = useCourseDetail(courseId);
-  const { save, isPending } = useSaveCourse(courseId);
+  const { save, isPending } = useSaveCourse(courseId, course);
 
   const handleUpdate = async (values: CourseFormValues) => {
     try {
