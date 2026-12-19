@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Camera, CaretRight, User } from "@phosphor-icons/react";
+import { BookOpen, CaretRight, Check, UploadSimple, User, Warning } from "@phosphor-icons/react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isAxiosError } from "axios";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { formatDate } from "@/lib/utils";
 import { TopBarContent } from "@/context/TopBarContext";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { useInstructor, useSaveInstructor } from "@/hooks/useInstructors";
@@ -30,22 +32,25 @@ const fields = [
   { key: "phone", label: "Số điện thoại", type: "tel", max: 20 },
 ] as const;
 
-const inputStyle = "mt-2 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm font-normal leading-[22px] text-neutral-900 outline-none focus:border-primary-600 focus:ring-[3px] focus:ring-primary-700/15";
-const card = "space-y-5 rounded-xl border border-neutral-200 bg-white p-6";
+const inputStyle = "mt-1 block w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm font-normal leading-[22px] text-neutral-900 outline-none focus:border-primary-700 focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-700";
+const card = "min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 text-sm leading-[22px] text-neutral-900 sm:p-6";
 const mock = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
 export function InstructorForm({ id }: { id?: string }) {
   const { data, isError, refetch } = useInstructor(id);
   if (id && !data) {
     return (
-      <div className={card}>
-        {isError ? (
-          <p role="alert">
-            Không thể tải hồ sơ giảng viên.
-            <button className="ml-2 font-medium text-primary-700" onClick={() => refetch()}>Thử lại</button>
-          </p>
-        ) : <p role="status">Đang tải hồ sơ giảng viên…</p>}
-        <Link className="block font-medium text-primary-700" href="/instructors">Về danh sách giảng viên</Link>
+      <div className="space-y-6">
+        <PageHeader title="Chỉnh sửa hồ sơ giảng viên" />
+        <div className={card}>
+          {isError ? (
+            <p role="alert" className="flex flex-wrap items-center gap-3 text-error-700">
+              Không thể tải hồ sơ giảng viên.
+              <button className="h-10 rounded-lg border border-neutral-300 px-4 font-medium text-neutral-900 hover:bg-neutral-50" onClick={() => refetch()}>Thử lại</button>
+            </p>
+          ) : <p role="status">Đang tải hồ sơ giảng viên…</p>}
+          <Link className="block font-medium text-primary-700 hover:underline" href="/instructors">Về danh sách giảng viên</Link>
+        </div>
       </div>
     );
   }
@@ -103,92 +108,132 @@ function ProfileEditor({ profile }: { profile?: InstructorDetail }) {
   const heading = profile ? "Chỉnh sửa hồ sơ" : "Thêm giảng viên mới";
 
   return (
-    <form id="instructor-profile" noValidate onSubmit={submit} className="mx-auto max-w-5xl space-y-6 text-sm leading-[22px] text-neutral-900">
+    <form id="instructor-profile" noValidate onSubmit={submit} className="mx-auto max-w-7xl space-y-4 text-sm leading-[22px] text-neutral-900 sm:space-y-6">
       <TopBarContent
         breadcrumb={
-          <>
-            <Link className="text-neutral-500 hover:text-primary-700" href="/instructors">Giảng viên</Link>
-            <CaretRight size={16} className="text-neutral-400" />
-            <h1 className="truncate text-xl font-semibold leading-7">{heading}</h1>
-          </>
-        }
-        actions={
-          <div className="flex items-center gap-3 text-sm font-medium leading-[22px]">
-            <button type="button" disabled={save.isPending} onClick={() => router.push("/instructors")}
-              className="h-10 rounded-lg border border-neutral-200 px-4 hover:bg-neutral-50">Hủy</button>
-            <button type="submit" form="instructor-profile"
-              disabled={mock || save.isPending || Boolean(avatarError) || Boolean(profile && !isDirty && !avatar)}
-              className="grad-nebula h-10 rounded-lg px-5 text-white disabled:opacity-50">
-              {save.isPending ? "Đang lưu…" : "Lưu hồ sơ"}
-            </button>
-          </div>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+            <Link className="text-neutral-600 hover:text-primary-700" href="/instructors">Giảng viên</Link>
+            <CaretRight size={16} className="text-neutral-500" aria-hidden="true" />
+            <span aria-current="page" className="font-medium">{heading}</span>
+          </nav>
         }
       />
-      {mock && <p role="status">Đang xem dữ liệu mẫu. Chức năng lưu hồ sơ chỉ khả dụng khi kết nối máy chủ.</p>}
-      {save.isError && <p role="alert" className="rounded-lg bg-error-100 p-4 text-error-700">
+      <PageHeader
+        title={profile ? "Chỉnh sửa hồ sơ giảng viên" : heading}
+        description={profile
+          ? <span className="[overflow-wrap:anywhere]">{profile.name} · Thêm ngày {formatDate(profile.created_at)}</span>
+          : "Tạo hồ sơ để phân công giảng viên cho khóa học."}
+        actions={
+          <>
+            <button type="button" disabled={save.isPending} onClick={() => router.push("/instructors")}
+              className="h-10 rounded-lg border border-neutral-300 bg-white px-4 font-medium leading-5 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50">
+              Hủy
+            </button>
+            <button type="submit" form="instructor-profile"
+              disabled={mock || save.isPending || Boolean(avatarError) || Boolean(profile && !isDirty && !avatar)}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 font-medium leading-5 text-white enabled:hover:bg-primary-800 enabled:active:bg-primary-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600">
+              <Check size={16} aria-hidden="true" />
+              {save.isPending ? "Đang lưu…" : "Lưu hồ sơ"}
+            </button>
+          </>
+        }
+      />
+      {mock && (
+        <div className="flex items-start gap-3 rounded-xl bg-warning-100 p-4" role="status">
+          <Warning className="shrink-0 text-warning-700" size={20} aria-hidden="true" />
+          <p>
+            <strong className="font-semibold">Đang xem dữ liệu mẫu.</strong>{" "}
+            Chức năng lưu hồ sơ chỉ khả dụng khi kết nối máy chủ.
+          </p>
+        </div>
+      )}
+      {save.isError && <p role="alert" className="rounded-lg bg-error-100 p-4 text-error-700 [overflow-wrap:anywhere]">
         {typeof message === "string" ? message : "Không thể lưu hồ sơ. Vui lòng kiểm tra thông tin và thử lại."}
       </p>}
-      <div className="grid items-start gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <section className={card}>
-          <h2 className="text-base font-semibold">Ảnh đại diện</h2>
-          <label className="group relative mx-auto grid size-[120px] cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-dashed border-neutral-300 bg-neutral-50 focus-within:ring-2 focus-within:ring-primary-600">
-            {photo ? <Image src={photo} unoptimized fill alt="Ảnh đại diện" className="object-cover" /> : <User size={48} className="text-neutral-400" />}
-            <span className="absolute inset-0 grid place-items-center bg-neutral-900/50 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-              <Camera size={28} />
-            </span>
-            <input type="file" aria-label="Chọn ảnh đại diện" accept="image/jpeg,image/png,image/webp" className="sr-only"
-              onChange={event => { selectPhoto(event.target.files?.[0]); event.target.value = ""; }} />
-          </label>
-          <p className="text-center text-xs leading-[18px] text-neutral-500">JPG, PNG hoặc WebP, tối đa 3 MB</p>
-          {avatarError && (
-            <div role="alert" className="text-error-700">
-              {avatarError}
-              <button type="button" className="ml-2 font-medium underline" onClick={() => setAvatarError("")}>
-                Bỏ qua ảnh này
-              </button>
-            </div>
+          <div>
+            <h2 className="text-base font-semibold">Thông tin giảng viên</h2>
+            <p className="mt-1 text-neutral-600">Thông tin hiển thị trên trang khóa học và hồ sơ giảng viên.</p>
+          </div>
+          <div className="grid gap-4 min-[769px]:grid-cols-2">
+            {fields.map(({ key, label, max, type }) => (
+              <div key={key} className="min-w-0">
+                <label className="block text-[13px] font-medium leading-5">
+                  {label}{(key === "name" || key === "title") && <span aria-hidden="true" className="text-error-700"> *</span>}
+                  <input {...register(key)} type={type} maxLength={max} aria-invalid={!!errors[key]}
+                    aria-required={key === "name" || key === "title"}
+                    aria-describedby={errors[key] ? `error-${key}` : key === "email" ? "email-hint" : undefined}
+                    className={inputStyle + " h-10"} />
+                </label>
+                {errors[key] && <span id={`error-${key}`} role="alert" className="mt-1 block text-xs leading-[18px] text-error-700">{errors[key]?.message}</span>}
+                {key === "email" && <p id="email-hint" className="mt-1 text-xs leading-[18px] text-neutral-600">Chỉ dùng để liên hệ, không tạo tài khoản đăng nhập.</p>}
+              </div>
+            ))}
+          </div>
+          <div>
+            <label className="block text-[13px] font-medium leading-5">
+              Tiểu sử
+              <textarea {...register("bio")} rows={6} maxLength={2000} className={inputStyle + " py-3"}
+                aria-invalid={!!errors.bio} aria-describedby={errors.bio ? "error-bio" : "bio-count"} />
+            </label>
+            <p id="bio-count" className="mt-1 text-xs leading-[18px] tabular-nums text-neutral-600">{watch("bio").length}/2.000 ký tự</p>
+            {errors.bio && <p id="error-bio" role="alert" className="text-error-700">{errors.bio.message}</p>}
+          </div>
+          {profile && !mock && (
+            <section className="space-y-3 border-t border-neutral-200 pt-6">
+              <h2 className="text-base font-semibold">Khóa học phụ trách</h2>
+              {profile.courses?.length ? (
+                <ul className="divide-y divide-neutral-100">
+                  {profile.courses.map(course => (
+                    <li key={course.id}>
+                      <Link href={`/courses/${course.id}`} title={course.title}
+                        className="flex items-center gap-3 rounded-lg py-3 hover:text-primary-700">
+                        <BookOpen size={16} className="shrink-0 text-neutral-600" aria-hidden="true" />
+                        <span className="[overflow-wrap:anywhere]">{course.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-neutral-600">Chưa có khóa học phụ trách.</p>}
+            </section>
           )}
-          <div className="space-y-2 border-t border-neutral-200 pt-5">
-            <p className="font-medium">Trạng thái cộng tác</p>
+        </section>
+        <section className={card}>
+          <div className="space-y-3">
+            <label htmlFor="instructor-avatar" className="relative grid size-28 cursor-pointer place-items-center overflow-hidden rounded-full bg-primary-100 text-primary-800 hover:ring-2 hover:ring-primary-300">
+              {photo ? <Image src={photo} unoptimized fill alt="Ảnh đại diện" className="object-cover" /> : <User size={48} aria-hidden="true" />}
+            </label>
+            <h2 className="text-[13px] font-medium leading-5">Ảnh đại diện</h2>
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-4 font-medium leading-5 hover:bg-neutral-50 focus-within:outline focus-within:outline-primary-700">
+              <UploadSimple size={16} aria-hidden="true" />
+              {photo ? "Đổi ảnh" : "Chọn ảnh"}
+              <input id="instructor-avatar" type="file" aria-label="Chọn ảnh đại diện" accept="image/jpeg,image/png,image/webp" className="sr-only"
+                aria-describedby="avatar-hint" aria-invalid={Boolean(avatarError)}
+                onChange={event => { selectPhoto(event.target.files?.[0]); event.target.value = ""; }} />
+            </label>
+            <p id="avatar-hint" className="text-xs leading-[18px] text-neutral-600">JPG, PNG hoặc WebP, tối đa 3 MB</p>
+            {avatarError && (
+              <div role="alert" className="text-error-700">
+                {avatarError}
+                <button type="button" className="ml-2 font-medium underline" onClick={() => setAvatarError("")}>
+                  Bỏ qua ảnh này
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2 border-t border-neutral-200 pt-6">
+            <h2 className="text-[13px] font-medium leading-5">Trạng thái cộng tác</h2>
             <SelectDropdown fullWidth size="lg" title="Trạng thái cộng tác"
+              className="h-10 !rounded-lg !border-neutral-300 !bg-white !px-3 !py-2 !text-sm focus:!border-primary-700 focus:!ring-primary-300"
+              dropdownClassName="[&_[role=option]]:text-sm"
               value={String(watch("is_active"))}
               options={[{ value: "true", label: "Đang cộng tác" }, { value: "false", label: "Tạm ngưng" }]}
               onChange={value => setValue("is_active", value === "true", { shouldDirty: true })} />
+            <p className="text-xs leading-[18px] text-neutral-600">Giảng viên tạm ngưng không được chọn cho khóa học mới.</p>
           </div>
-        </section>
-        <section className={card + " lg:col-span-2"}>
-          <h2 className="text-base font-semibold">Thông tin giảng viên</h2>
-          <div className="grid gap-5 sm:grid-cols-2">
-            {fields.map(({ key, label, max, type }) => (
-              <label key={key} className="font-medium">
-                {label}{(key === "name" || key === "title") && <span className="text-error-600"> *</span>}
-                <input {...register(key)} type={type} maxLength={max} aria-invalid={!!errors[key]} className={inputStyle + " h-11"} />
-                {errors[key] && <span role="alert" className="mt-1 block text-xs leading-[18px] text-error-700">{errors[key]?.message}</span>}
-              </label>
-            ))}
-          </div>
-          <label className="block font-medium">
-            Tiểu sử
-            <textarea {...register("bio")} rows={6} maxLength={2000} className={inputStyle + " py-3"} />
-          </label>
-          {errors.bio && <p role="alert" className="text-error-700">{errors.bio.message}</p>}
         </section>
       </div>
-      {profile && !mock && (
-        <section className={card}>
-          <h2 className="text-base font-semibold">Khóa học phụ trách</h2>
-          {profile.courses?.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {profile.courses.map(course => (
-                <Link key={course.id} href={`/courses/${course.id}`} title={course.title}
-                  className="truncate rounded-lg border border-neutral-200 bg-neutral-50 p-3 font-medium hover:text-primary-700">
-                  {course.title}
-                </Link>
-              ))}
-            </div>
-          ) : <p className="text-neutral-500">Chưa có khóa học phụ trách.</p>}
-        </section>
-      )}
     </form>
   );
 }
