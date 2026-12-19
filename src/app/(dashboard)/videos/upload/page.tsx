@@ -5,13 +5,16 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Check,
+  ArrowLeft,
+  ArrowsClockwise,
+  HardDrives,
+  VideoCamera,
   CheckCircle,
   CloudArrowUp,
   Sparkle,
   WarningCircle,
-  X,
 } from "@phosphor-icons/react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -155,228 +158,250 @@ export default function UploadVideoPage() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-4 px-2">
+    <div className="space-y-4 sm:space-y-6">
       <TopBarContent
         breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <Link href="/videos" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+          <div className="flex min-w-0 items-center gap-2 text-sm [&>a]:shrink-0">
+            <Link href="/videos" className="hidden text-neutral-600 hover:text-primary-700 sm:inline">
               Video &amp; Xử lý AI
             </Link>
-            <span className="text-neutral-300">/</span>
-            <Link href="/videos" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+            <span className="hidden sm:inline">/</span>
+            <Link href="/videos" className="text-neutral-600 hover:text-primary-700 font-medium transition">
               Kho video bài học
             </Link>
             <span className="text-neutral-300">/</span>
-            <h1 className="text-sm font-bold text-neutral-900">Tải lên video</h1>
+            <span className="truncate font-medium text-neutral-900">Tải lên video</span>
           </div>
         }
       />
 
-      <div className="w-[580px] max-w-full bg-white rounded-2xl p-6 shadow-2xl border border-purple-100 relative space-y-4 text-xs">
-        <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xl shrink-0">
-              <CloudArrowUp size={22} weight="fill" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-neutral-900">Tải lên video bài giảng mới</h3>
-              <p className="text-[11px] text-neutral-500">Mỗi video được gán trực tiếp vào một bài học và kích hoạt pipeline xử lý AI</p>
-            </div>
-          </div>
-          <Link
-            href="/videos"
-            className="text-neutral-400 hover:text-neutral-700 p-1.5 rounded-lg hover:bg-neutral-100 transition cursor-pointer"
-            title="Đóng cửa sổ"
-          >
-            <X size={18} />
+      <PageHeader
+        title="Tải video bài học"
+        description="Chọn bài học và tệp video. Bạn có thể tiếp tục tải nếu kết nối bị gián đoạn."
+        actions={
+          <Link href="/videos" className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium hover:bg-neutral-50">
+            <ArrowLeft size={16} /> Về kho video
           </Link>
-        </div>
+        }
+      />
 
-        {pendingForForm && !file && (
-          <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-200 text-xs text-neutral-700 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-semibold text-purple-900 flex items-center gap-1.5">
-                <Sparkle size={14} weight="fill" className="text-purple-600" />
-                Có phiên tải dở dang
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-6">
+        <section className="min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 text-sm leading-[22px] [overflow-wrap:anywhere] sm:p-6">
+          <div>
+            <h2 className="text-base font-semibold">1. Chọn bài học</h2>
+            <p className="mt-1 text-neutral-600">Mỗi bài học chỉ gắn với một video.</p>
+          </div>
+
+          {pendingForForm && !file && (
+            <div role="status" className="space-y-2 rounded-lg border border-primary-200 bg-primary-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-primary-900 flex items-center gap-1.5">
+                  <Sparkle size={14} weight="fill" className="text-primary-600" />
+                  Có phiên tải dở dang
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDiscardPending}
+                  className="text-xs text-primary-700 hover:text-primary-900 font-semibold underline cursor-pointer shrink-0"
+                >
+                  Bỏ phiên dở dang
+                </button>
+              </div>
+              <p className="text-sm text-neutral-700">
+                Chọn lại tệp <strong>{pendingForForm.fileName}</strong> ({formatFileSize(pendingForForm.fileSize)}) và đúng bài học để tiếp tục tải.
               </p>
-              <button
-                type="button"
-                onClick={handleDiscardPending}
-                className="text-[11px] text-purple-700 hover:text-purple-900 font-semibold underline cursor-pointer shrink-0"
-              >
-                Bỏ phiên dở dang
-              </button>
             </div>
-            <p className="text-[11px] text-neutral-600">
-              File: <strong className="text-neutral-900">{pendingForForm.fileName}</strong> ({formatFileSize(pendingForForm.fileSize)}). Hãy chọn lại đúng file này để tiếp tục tải.
-            </p>
-          </div>
-        )}
+          )}
 
-        {pendingMismatch && (
-          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
-            <div className="flex items-center justify-between gap-2 font-semibold text-[11px]">
-              <div className="flex items-center gap-1.5">
-                <WarningCircle size={15} weight="fill" className="shrink-0 text-amber-600" />
-                <span>File hoặc bài học không khớp với bản ghi dở dang</span>
+          {pendingMismatch && (
+            <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-warning-100 p-4 text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                <div className="flex items-center gap-1.5">
+                  <WarningCircle size={15} weight="fill" className="shrink-0 text-amber-600" />
+                  <span>Tệp hoặc bài học không khớp với phiên tải trước</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDiscardPending}
+                  className="text-xs text-amber-900 font-bold underline cursor-pointer shrink-0"
+                >
+                  Bỏ phiên dở dang
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleDiscardPending}
-                className="text-[11px] text-amber-900 font-bold underline cursor-pointer shrink-0"
-              >
-                Bỏ phiên dở dang
-              </button>
+              <p className="text-sm">
+                Chọn đúng tệp “{pendingForForm?.fileName}” và bài học đã lưu, hoặc bỏ phiên dở dang để bắt đầu lại.
+              </p>
             </div>
-            <p className="text-[10px] text-amber-800">
-              Vui lòng chọn đúng file ({pendingForForm?.fileName}) và bài học đã lưu, hoặc bấm bỏ phiên dở dang để bắt đầu mới.
-            </p>
-          </div>
-        )}
+          )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="font-semibold text-neutral-700 block mb-1">
-              Khóa học <span className="text-red-500">*</span>
-            </label>
-            <SelectDropdown
-              value={courseId}
-              options={courseOptions}
-              onChange={handleCourseChange}
-              placeholder={isLoadingCourses ? "Đang tải khóa học..." : "Chọn khóa học"}
-              disabled={formLocked || isLoadingCourses}
-              error={shouldShowCourseError}
-              fullWidth
+          <div className="grid gap-4 sm:grid-cols-2 [&>div]:min-w-0">
+            <div>
+              <label className="font-semibold text-neutral-700 block mb-1">
+                Khóa học <span className="text-red-500">*</span>
+              </label>
+              <SelectDropdown
+                title="Khóa học"
+                className="!h-10 !rounded-lg !bg-white !text-sm [&_span]:!text-neutral-700"
+                dropdownClassName="[&_[role=option]]:text-sm [&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:[overflow-wrap:anywhere]"
+                value={courseId}
+                options={courseOptions}
+                onChange={handleCourseChange}
+                placeholder={isLoadingCourses ? "Đang tải khóa học..." : "Chọn khóa học"}
+                disabled={formLocked || isLoadingCourses}
+                error={shouldShowCourseError}
+                fullWidth
+              />
+              {shouldShowCourseError && (
+                <div role="alert" className="flex items-center gap-1.5 mt-1.5 text-xs text-red-600 font-medium">
+                  <WarningCircle size={14} weight="fill" className="shrink-0 text-red-500" />
+                  <span>{errors.courseId?.message}</span>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="font-semibold text-neutral-700 block mb-1">
+                Bài học <span className="text-error-600">*</span>
+              </label>
+              <SelectDropdown
+                title="Bài học"
+                className="!h-10 !rounded-lg !bg-white !text-sm [&_span]:!text-neutral-700"
+                dropdownClassName="[&_[role=option]]:text-sm [&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:[overflow-wrap:anywhere]"
+                value={lessonId}
+                options={lessonOptions}
+                onChange={handleLessonChange}
+                placeholder={
+                  isLoadingLessons
+                    ? "Đang tải bài học..."
+                    : !courseId
+                    ? "Chọn khóa học trước"
+                    : "Chọn bài học"
+                }
+                disabled={formLocked || !courseId || isLoadingLessons}
+                error={shouldShowLessonError}
+                fullWidth
+              />
+              {shouldShowLessonError && (
+                <div role="alert" className="flex items-center gap-1.5 mt-1.5 text-xs text-red-600 font-medium">
+                  <WarningCircle size={14} weight="fill" className="shrink-0 text-red-500" />
+                  <span>{errors.lessonId?.message}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <h2 className="border-t border-neutral-200 pt-6 text-base font-semibold">2. Tệp video</h2>
+          {!isActive && !isCompleted && (
+            <UploadDropzone
+              file={file}
+              error={dropzoneError}
+              disabled={formLocked}
+              onFileSelect={handleFileSelect}
             />
-            {shouldShowCourseError && (
-              <div role="alert" className="flex items-center gap-1.5 mt-1.5 text-[11px] text-red-600 font-medium">
-                <WarningCircle size={14} weight="fill" className="shrink-0 text-red-500" />
-                <span>{errors.courseId?.message}</span>
-              </div>
-            )}
-          </div>
+          )}
 
-          <div>
-            <label className="font-semibold text-neutral-700 block mb-1">
-              Gán vào bài học <span className="text-red-500">*</span> <span className="text-neutral-500 font-normal">(1 bài/video)</span>
-            </label>
-            <SelectDropdown
-              value={lessonId}
-              options={lessonOptions}
-              onChange={handleLessonChange}
-              placeholder={
-                isLoadingLessons
-                  ? "Đang tải bài học..."
-                  : !courseId
-                  ? "Chọn khóa học trước"
-                  : "Chọn bài học"
-              }
-              disabled={formLocked || !courseId || isLoadingLessons}
-              error={shouldShowLessonError}
-              fullWidth
+          {isActive && file && (
+            <UploadProgressPanel
+              status={upload.status}
+              progress={upload.progress}
+              fileName={file.name}
+              errorMessage={upload.errorMessage}
+              onPause={upload.pause}
+              onResume={upload.resume}
+              onRetry={handleRetry}
+              onCancel={upload.cancel}
             />
-            {shouldShowLessonError && (
-              <div role="alert" className="flex items-center gap-1.5 mt-1.5 text-[11px] text-red-600 font-medium">
-                <WarningCircle size={14} weight="fill" className="shrink-0 text-red-500" />
-                <span>{errors.lessonId?.message}</span>
+          )}
+
+          {isCompleted && (
+            <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-3">
+              <div className="flex items-center gap-2 text-emerald-800">
+                <CheckCircle size={20} weight="fill" className="text-emerald-600 shrink-0" />
+                <span className="font-bold text-sm">Tải lên video hoàn tất!</span>
               </div>
-            )}
-          </div>
-        </div>
-
-        {!isActive && !isCompleted && (
-          <UploadDropzone
-            file={file}
-            error={dropzoneError}
-            disabled={formLocked}
-            onFileSelect={handleFileSelect}
-          />
-        )}
-
-        {isActive && file && (
-          <UploadProgressPanel
-            status={upload.status}
-            progress={upload.progress}
-            fileName={file.name}
-            errorMessage={upload.errorMessage}
-            onPause={upload.pause}
-            onResume={upload.resume}
-            onRetry={handleRetry}
-            onCancel={upload.cancel}
-          />
-        )}
-
-        {isCompleted && (
-          <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-3">
-            <div className="flex items-center gap-2 text-emerald-800">
-              <CheckCircle size={20} weight="fill" className="text-emerald-600 shrink-0" />
-              <span className="font-bold text-sm">Tải lên video hoàn tất!</span>
+              <p className="text-xs text-neutral-600">
+                Video đã được lưu trên hệ thống và bắt đầu xử lý tự động. Bạn có thể theo dõi tiến trình ngay bây giờ.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={handleUploadAnother}
+                  className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-medium hover:bg-neutral-50 transition text-sm cursor-pointer"
+                >
+                  Tải video khác
+                </button>
+                <Link
+                  href="/videos"
+                  className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-semibold hover:bg-primary-50 hover:text-primary-700 transition text-sm"
+                >
+                  Về kho video bài học
+                </Link>
+                <Link
+                  href={upload.videoId ? `/videos/pipeline?videoId=${encodeURIComponent(upload.videoId)}` : "/videos"}
+                  className="inline-flex min-h-10 items-center rounded-lg bg-primary-700 px-4 font-medium text-white hover:bg-primary-800"
+                >
+                  Theo dõi tiến trình
+                </Link>
+              </div>
             </div>
-            <p className="text-xs text-neutral-600">
-              Video đã được lưu trên hệ thống và bắt đầu xử lý tự động. Bạn có thể theo dõi tiến trình ngay bây giờ.
-            </p>
-            <div className="flex flex-wrap justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={handleUploadAnother}
-                className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-medium hover:bg-neutral-50 transition text-xs cursor-pointer"
-              >
-                Tải video khác
-              </button>
+          )}
+
+
+          {upload.errorKind === "GENERAL" && upload.status === "IDLE" && upload.errorMessage && (
+            <div role="alert" className="flex items-center gap-1.5 text-xs font-medium text-red-600">
+              <WarningCircle size={14} weight="fill" className="shrink-0 text-red-500" />
+              <span>{upload.errorMessage}</span>
+            </div>
+          )}
+
+          {!isCompleted && (
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-neutral-200 pt-4">
               <Link
                 href="/videos"
-                className="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-semibold hover:bg-purple-50 hover:text-purple-700 transition text-xs"
+                className="inline-flex h-10 items-center rounded-lg border border-neutral-300 px-4 font-medium text-neutral-700 hover:bg-neutral-50"
               >
-                Về kho video bài học
+                {isActive || upload.isStarting ? "Về kho video" : "Hủy"}
               </Link>
-              <Link
-                href={upload.videoId ? `/videos/pipeline?videoId=${encodeURIComponent(upload.videoId)}` : "/videos"}
-                className="px-4 py-2 rounded-lg text-white grad-nebula font-semibold shadow-nebula hover:opacity-95 transition text-xs"
+              <button
+                type="button"
+                onClick={handleStart}
+                disabled={isSubmitDisabled}
+                className={cn(
+                  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 font-medium",
+                  isSubmitDisabled
+                    ? "cursor-not-allowed bg-neutral-100 text-neutral-600"
+                    : "bg-primary-700 text-white hover:bg-primary-800"
+                )}
               >
-                Theo dõi tiến trình
-              </Link>
+                <CloudArrowUp size={18} weight="bold" />
+                <span>{pendingMatches ? "Tiếp tục tải lên" : "Bắt đầu tải lên"}</span>
+              </button>
             </div>
-          </div>
-        )}
-
-        {!isCompleted && (
-          <div className="p-2.5 bg-purple-50/50 rounded-lg border border-purple-100 flex items-center gap-2 text-[11px] text-purple-700 font-medium">
-            <Sparkle size={14} weight="fill" className="text-purple-600 shrink-0" />
-            <span>Hệ thống sẽ tự động xử lý video, tạo phụ đề và đồng bộ dữ liệu cho Trợ giảng AI.</span>
-          </div>
-        )}
-
-        {upload.errorKind === "GENERAL" && upload.status === "IDLE" && upload.errorMessage && (
-          <div role="alert" className="flex items-center gap-1.5 text-[11px] font-medium text-red-600">
-            <WarningCircle size={14} weight="fill" className="shrink-0 text-red-500" />
-            <span>{upload.errorMessage}</span>
-          </div>
-        )}
-
-        {!isCompleted && (
-          <div className="flex items-center justify-end pt-4 border-t border-neutral-100 gap-2.5">
-            <Link
-              href="/videos"
-              className="px-4 py-2 rounded-lg border border-neutral-200 text-neutral-600 font-medium hover:bg-neutral-50 transition text-xs cursor-pointer whitespace-nowrap"
-            >
-              Hủy
-            </Link>
-            <button
-              type="button"
-              onClick={handleStart}
-              disabled={isSubmitDisabled}
-              className={cn(
-                "px-5 py-2.5 rounded-lg text-white font-semibold transition inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0",
-                isSubmitDisabled
-                  ? "bg-neutral-300 opacity-60 cursor-not-allowed shadow-none"
-                  : "grad-nebula shadow-nebula hover:opacity-95 cursor-pointer"
-              )}
-            >
-              <Check size={14} weight="bold" />
-              <span>{pendingMatches ? "Tiếp tục upload & Chạy Pipeline" : "Bắt đầu tải lên & Chạy Pipeline"}</span>
-            </button>
-          </div>
-        )}
+          )}
+        </section>
+        <aside className="space-y-5 rounded-xl border border-neutral-200 bg-white p-5 text-sm leading-[22px]">
+          <h2 className="text-base font-semibold">Quy tắc tải lên</h2>
+          <dl className="space-y-4 [&_dd]:ml-7 [&_dd]:mt-1 [&_dd]:text-neutral-600 [&_dt]:flex [&_dt]:items-center [&_dt]:gap-2 [&_dt]:font-medium [&_svg]:text-primary-700">
+            <div>
+              <dt><VideoCamera size={20} />Định dạng hỗ trợ</dt>
+              <dd>MP4, MOV, AVI, MKV, WEBM</dd>
+            </div>
+            <div>
+              <dt><HardDrives size={20} />Dung lượng tối đa</dt>
+              <dd>5 GB mỗi video</dd>
+            </div>
+            <div>
+              <dt><ArrowsClockwise size={20} />Tiếp tục phiên tải</dt>
+              <dd>Nếu bị gián đoạn, hãy mở lại trang này trên cùng trình duyệt, chọn đúng bài học và tệp ban đầu.</dd>
+            </div>
+          </dl>
+          {!isCompleted && (
+            <div className="flex gap-2 rounded-lg bg-primary-50 p-3 text-primary-800">
+              <Sparkle size={20} className="shrink-0" />
+              <p>Sau khi tải lên, hệ thống tự động xử lý video, tạo phụ đề và đồng bộ với Trợ giảng AI.</p>
+            </div>
+          )}
+        </aside>
       </div>
 
       <Modal
@@ -385,7 +410,7 @@ export default function UploadVideoPage() {
         title="Không thể tải lên"
         size="sm"
         footer={
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-wrap justify-end gap-3">
             <Button variant="outlined" size="sm" onClick={handleDiscardPending}>
               Hủy phiên tải dở dang
             </Button>
