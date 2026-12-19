@@ -2,10 +2,10 @@ import React, { useCallback, useState } from "react";
 import { ExtendedChapter, ExtendedLesson } from "@/hooks/useCourse";
 import { CourseLessonDrawer } from "./CourseLessonDrawer";
 import { StatusText } from "@/components/ui/StatusText";
-import { CaretRight, Eye, FolderSimplePlus, Sparkle } from "@phosphor-icons/react";
+import { CaretRight, Eye, FolderSimplePlus } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
-const columns = "lg:grid lg:grid-cols-[4rem_minmax(0,1fr)_6rem_6rem_12rem_1.5rem] lg:items-center lg:gap-3";
+const columns = "lg:grid lg:grid-cols-[4rem_repeat(4,minmax(0,1fr))_1.5rem] lg:text-center lg:[overflow-wrap:anywhere] lg:items-center lg:gap-3";
 const statusLabels = {
   READY: "Vector Index Sẵn sàng",
   COMPLETED: "Hoàn tất",
@@ -142,7 +142,7 @@ export function CourseOutlineReadOnly({
                       <span>
                         {preview ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-primary-100 px-2 py-1 text-xs font-medium leading-[18px] text-primary-800">
-                            <Sparkle size={16} aria-hidden="true" /> Học thử
+                            Học thử
                           </span>
                         ) : (
                           <span className="text-xs leading-[18px] text-neutral-600">
@@ -157,12 +157,7 @@ export function CourseOutlineReadOnly({
                           <StatusText
                             status={status}
                             labelOverride={statusLabels[status]}
-                            className={cn(
-                              "gap-1 whitespace-normal rounded-md px-2 py-1 leading-[18px] [&_svg]:shrink-0 [&_svg]:text-current",
-                              status === "FAILED" ? "bg-error-100 text-error-700"
-                                : status === "PROCESSING" ? "bg-warning-100 text-warning-700"
-                                : "bg-success-100 text-success-700"
-                            )}
+                            list
                           />
                         ) : (
                           <span className="text-xs leading-[18px] text-neutral-600">Chưa có trạng thái</span>

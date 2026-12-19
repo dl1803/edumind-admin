@@ -43,7 +43,7 @@ export function DeleteInstructorModal({
 
   if (!isOpen || !instructor) return null;
 
-  const hasCourses = instructor.courseCount > 0;
+  const hasCourses = instructor.hasCourseCount === false || instructor.courseCount !== 0;
 
   return (
     <dialog
@@ -74,7 +74,9 @@ export function DeleteInstructorModal({
           </button>
         </div>
 
-        {hasCourses ? (
+        {instructor.hasCourseCount === false ? (
+          <p>Chưa xác định được số khóa học giảng viên đang phụ trách.</p>
+        ) : hasCourses ? (
           <div className="space-y-3">
             <p className="rounded-lg bg-warning-100 p-3 text-neutral-900">
               Giảng viên <strong className="font-semibold [overflow-wrap:anywhere]">{instructor.fullName}</strong>{" "}

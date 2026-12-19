@@ -83,7 +83,9 @@ export function PauseInstructorModal({
         <div className="space-y-4">
           <p>
             Giảng viên <strong className="font-semibold text-neutral-900 [overflow-wrap:anywhere]">{instructor.fullName}</strong>{" "}
-            đang phụ trách <strong className="font-semibold tabular-nums">{instructor.courseCount}</strong> khóa học.
+            {instructor.hasCourseCount === false ? "chưa có thông tin về số khóa học phụ trách." : (
+              <>đang phụ trách <strong className="font-semibold tabular-nums">{instructor.courseCount}</strong> khóa học.</>
+            )}
           </p>
           <p className="rounded-lg bg-warning-100 p-3 text-neutral-900">
             Khi tạm dừng cộng tác, bạn không thể phân công giảng viên này cho khóa học mới.

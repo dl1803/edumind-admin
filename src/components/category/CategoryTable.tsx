@@ -103,24 +103,26 @@ export function CategoryTable({
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[640px] text-sm leading-[22px]">
+        <table className="w-full table-fixed text-center border-collapse min-w-[640px] text-sm leading-[22px]">
           <thead>
             <tr className="bg-neutral-50 text-[13px] leading-5 text-neutral-700 border-b border-neutral-200 whitespace-nowrap">
               {/* Tên danh mục */}
-              <th className="py-3 px-4 min-w-56 text-left">
+              <th
+                className="py-3 px-4 text-center"
+                aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
+              >
                 <button
                   type="button"
                   onClick={() => onSort?.("name")}
-                  className="group/th inline-flex items-center gap-2 font-semibold cursor-pointer hover:text-primary-700 transition"
+                  className="inline-flex font-semibold cursor-pointer hover:text-primary-700 transition"
                   title="Sắp xếp theo tên danh mục"
                 >
-                  <span>Tên danh mục</span>
-                  {renderSortIcon("name")}
+                  Tên danh mục
                 </button>
               </th>
 
               {/* Số khóa học */}
-              <th className="py-3 px-4 w-44 min-w-[140px] text-center">
+              <th className="py-3 px-4 text-center">
                 <button
                   type="button"
                   onClick={() => onSort?.("courseCount")}
@@ -133,7 +135,7 @@ export function CategoryTable({
               </th>
 
               {showDates && (
-              <th className="py-3 px-4 w-44 min-w-[140px] text-center">
+              <th className="py-3 px-4 text-center">
                 <button
                   type="button"
                   onClick={() => onSort?.("createdAt")}
@@ -147,7 +149,7 @@ export function CategoryTable({
               )}
 
               {/* Hành động */}
-              <th className="py-3 px-4 w-36 min-w-[120px] text-center font-semibold">Hành động</th>
+              <th className="py-3 px-4 w-52 text-center font-semibold">Hành động</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200 text-sm text-neutral-800">
@@ -157,16 +159,16 @@ export function CategoryTable({
                 className="hover:bg-primary-50/30 transition group"
               >
                 {/* Tên danh mục & Mô tả */}
-                <td className="py-3 px-4 text-left">
-                  <div className="max-w-lg [overflow-wrap:anywhere]">
+                <td className="py-3 px-4 text-center">
+                  <div className="mx-auto max-w-lg [overflow-wrap:anywhere]">
                     <button
                       type="button"
                       onClick={() => onEdit(category)}
-                      className="break-words font-medium text-neutral-900 text-sm hover:text-primary-700 transition-colors block text-left cursor-pointer"
+                      className="break-words font-medium text-neutral-900 text-sm hover:text-primary-700 transition-colors mx-auto block text-center cursor-pointer"
                     >
                       {category.name}
                     </button>
-                    <span className="mt-1 block max-w-md truncate text-xs leading-[18px] text-neutral-600">
+                    <span className="mx-auto mt-1 block max-w-md truncate text-xs leading-[18px] text-neutral-600">
                       {category.description || category.slug}
                     </span>
                   </div>

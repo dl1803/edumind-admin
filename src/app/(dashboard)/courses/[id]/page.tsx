@@ -45,10 +45,14 @@ export default function CourseDetailPage() {
       <div role="status" aria-busy="true" className="space-y-6">
         <TopBarContent breadcrumb={breadcrumb} />
         <Skeleton className="h-8 w-2/3 max-w-lg" />
-        <Skeleton className="h-10 w-full max-w-md" />
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex justify-between gap-2">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-10 w-48" />
+        </div>
+        <Skeleton className="h-12 w-full" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
           <Skeleton className="h-96 rounded-xl" />
-          <Skeleton className="h-80 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
         </div>
         <span className="sr-only">Đang tải thông tin khóa học...</span>
       </div>
@@ -91,19 +95,18 @@ export default function CourseDetailPage() {
           course.instructorName || "Chưa phân công",
           course.createdAt && `Tạo ngày ${new Date(course.createdAt).toLocaleDateString("vi-VN")}`,
         ].filter(Boolean).join(" · ")}
-        actions={
-          <>
-            <Link href="/courses" className={secondary}>
-              <ArrowLeft size={16} aria-hidden="true" /> Danh sách khóa học
-            </Link>
-            <Link href={`/courses/${courseId}/edit`} className={primary}>
-              <PencilSimple size={16} aria-hidden="true" /> Chỉnh sửa thông tin
-            </Link>
-          </>
-        }
       />
 
-      <div role="group" aria-label="Thông tin khóa học" className="flex gap-2 border-b border-neutral-200 sm:gap-6">
+      <div className="grid grid-cols-2 justify-between gap-2 sm:flex max-sm:[&_a]:gap-1 max-sm:[&_a]:px-2 max-sm:[&_a]:text-center">
+        <Link href="/courses" className={secondary}>
+          <ArrowLeft size={16} className="shrink-0" aria-hidden="true" /> Danh sách khóa học
+        </Link>
+        <Link href={`/courses/${courseId}/edit`} className={primary}>
+          <PencilSimple size={16} className="shrink-0" aria-hidden="true" /> Chỉnh sửa thông tin
+        </Link>
+      </div>
+
+      <div role="group" aria-label="Thông tin khóa học" className="grid grid-cols-3 overflow-hidden rounded-t-xl border-b border-neutral-200 bg-white">
         {tabs.map(({ key, label }) => (
           <button
             key={key}
@@ -112,10 +115,10 @@ export default function CourseDetailPage() {
             aria-controls="course-detail-panel"
             onClick={() => setActiveTab(key)}
             className={cn(
-              "min-h-12 flex-1 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline-primary-700 sm:flex-none",
+              "min-h-12 border-b-2 px-1 py-2 text-balance text-sm font-medium focus-visible:outline-offset-[-4px] focus-visible:outline-primary-700",
               activeTab === key
-                ? "border-primary-700 text-primary-700"
-                : "border-transparent text-neutral-600 hover:text-primary-700"
+                ? "border-primary-700 bg-primary-100/60 text-primary-800"
+                : "border-transparent text-neutral-600 hover:bg-primary-50 hover:text-primary-700"
             )}
           >
             {label}

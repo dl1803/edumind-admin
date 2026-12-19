@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useEffect, Suspense } from "react";
+import { ListBadge } from "@/components/ui/Badge";
+import { useState, useMemo, useCallback, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Plus,
   PencilSimple,
   Trash,
-  CheckCircle,
-  Circle,
   CaretRight,
   PauseCircle,
   PlayCircle,
@@ -20,6 +19,7 @@ import {
 } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { TableEmail } from "@/components/data-table/TableEmail";
 import { DataTable } from "@/components/data-table/DataTable";
 import { DataTableColumn } from "@/components/data-table/types";
 import { TopBarContent } from "@/context/TopBarContext";
@@ -104,7 +104,7 @@ function InstructorsContent() {
   }, [searchInput, params.search, updateParams]);
 
   const { data: instructorsData, isLoading, isError, refetch } = useInstructors(params);
-  const { data: statsData } = useInstructorStats();
+  const { data: statsData, isError: statsFailed } = useInstructorStats();
   const deleteMutation = useDeleteInstructor();
   const updateStatusMutation = useUpdateInstructorStatus();
 
@@ -130,18 +130,8 @@ function InstructorsContent() {
     );
   };
 
-  const currentStats = useMemo(() => {
-    if (statsData) return statsData;
-    const items = instructorsData?.items || [];
-    return {
-      total: instructorsData?.total || 0,
-      activeCount: items.filter((i) => i.isActive).length,
-      suspendedCount: items.filter((i) => !i.isActive).length,
-      totalCourses: items.reduce((sum, i) => sum + i.courseCount, 0),
-    };
-  }, [statsData, instructorsData]);
-
   const handleConfirmDelete = (instructor: Instructor) => {
+    if (instructor.hasCourseCount === false || instructor.courseCount !== 0) return;
     deleteMutation.mutate(instructor.id, {
       onSuccess: () => {
         setInstructorToDelete(null);
@@ -181,8 +171,6 @@ function InstructorsContent() {
           />
         </div>
       ),
-      align: "center",
-      headerAlign: "center",
       width: "44px",
       cell: (row) => (
         <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
@@ -199,11 +187,8 @@ function InstructorsContent() {
     {
       key: "fullName",
       header: "Giảng viên",
-      width: "17%",
-      align: "left",
-      headerAlign: "left",
       cell: (row) => (
-        <div className="flex items-center gap-3" title={`Mã định danh: ${row.id}`}>
+        <div className="flex items-center justify-center gap-2" title={`Mã định danh: ${row.id}`}>
           <span aria-hidden="true" className="hidden size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-xs font-medium text-primary-800 min-[1440px]:grid">
             {row.fullName.trim().split(/\s+/).slice(-2).map(word => word.charAt(0)).join("").toUpperCase()}
           </span>
@@ -214,9 +199,6 @@ function InstructorsContent() {
     {
       key: "degree",
       header: "Chuyên môn / Học vị",
-      width: "17%",
-      align: "left",
-      headerAlign: "left",
       cell: (row) => (
         <div className="[overflow-wrap:anywhere]">
           <p>{row.degree}</p>
@@ -227,58 +209,38 @@ function InstructorsContent() {
     {
       key: "email",
       header: "Email liên hệ",
-      align: "left",
-      headerAlign: "left",
-      cell: (row) => (
-        <span className="text-neutral-700 [overflow-wrap:anywhere]">{row.email || "—"}</span>
-      ),
+      cell: (row) => <TableEmail email={row.email} />,
     },
     {
       key: "courseCount",
       header: "Khóa dạy",
-      width: "84px",
-      align: "right",
-      headerAlign: "right",
-      cell: (row) => <span className="tabular-nums">{row.courseCount}</span>,
+      cell: (row) => <span className="tabular-nums">{row.hasCourseCount === false ? "—" : row.courseCount}</span>,
     },
     {
       key: "createdAt",
       header: "Ngày thêm",
-      width: "104px",
-      align: "center",
-      headerAlign: "center",
       cell: (row) => (
         <span className="whitespace-nowrap text-xs leading-[18px] tabular-nums text-neutral-700">
-          {formatDate(row.createdAt)}
+          {row.createdAt ? formatDate(row.createdAt) : "—"}
         </span>
       ),
     },
     {
       key: "isActive",
       header: "Trạng thái",
-      width: "144px",
-      align: "left",
-      headerAlign: "left",
-      cell: (row) => (
-        <span
-          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium leading-[18px] ${
-            row.isActive ? "bg-success-100 text-success-700" : "bg-neutral-100 text-neutral-700"
-          }`}
-        >
-          {row.isActive ? <CheckCircle size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
+      cell: (row) => row.hasStatus === false ? "—" : (
+        <ListBadge tone={row.isActive ? "success" : "neutral"}>
           {row.isActive ? "Đang cộng tác" : "Tạm ngưng"}
-        </span>
+        </ListBadge>
       ),
     },
     {
       key: "actions",
       header: "Thao tác",
       width: "124px",
-      align: "center",
-      headerAlign: "center",
       cell: (row) => {
-        const canDelete = row.courseCount === 0;
-        const blockedReason = `Không thể xóa khi đang phụ trách ${row.courseCount} khóa học`;
+        const canDelete = row.hasCourseCount !== false && row.courseCount === 0;
+        const blockedReason = row.hasCourseCount === false ? "Chưa xác định số khóa học phụ trách" : `Không thể xóa khi đang phụ trách ${row.courseCount} khóa học`;
 
         return (
           <div className="flex items-center justify-center gap-1">
@@ -291,7 +253,7 @@ function InstructorsContent() {
               <PencilSimple size={16} />
             </Link>
 
-            {row.isActive ? (
+            {row.hasStatus === false ? null : row.isActive ? (
               <button
                 type="button"
                 onClick={() => setInstructorToPause(row)}
@@ -371,8 +333,9 @@ function InstructorsContent() {
         }
       />
 
+      {statsFailed && <p role="status" className="text-sm text-neutral-600">Chưa đủ dữ liệu để tính thống kê toàn bộ giảng viên.</p>}
       <InstructorKPICards
-        stats={currentStats}
+        stats={statsFailed ? undefined : statsData}
         currentStatusFilter={params.status}
         onSelectStatusFilter={(status) => {
           updateParams((prev) => ({
@@ -438,7 +401,7 @@ function InstructorsContent() {
               aria-label="Chuyên môn"
               value={params.specialty || ""}
               onChange={(e) => {
-                updateParams((prev) => ({ ...prev, specialty: e.target.value, page: 1 }));
+                updateParams((prev) => ({ ...prev, specialty: e.target.value, page: process.env.NEXT_PUBLIC_USE_MOCK === "true" ? 1 : prev.page }));
               }}
               className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-neutral-300 bg-white pl-3 pr-8 text-sm leading-[22px] text-neutral-900 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
             >
@@ -479,6 +442,11 @@ function InstructorsContent() {
           </div>
         </div>
 
+        {params.specialty && process.env.NEXT_PUBLIC_USE_MOCK !== "true" && (
+          <p role="status" className="px-4 py-2 text-sm text-neutral-600">
+            Chuyên môn chỉ lọc trên trang hiện tại. Tổng số giảng viên chưa tính bộ lọc này.
+          </p>
+        )}
         <DataTable<Instructor>
           integrated
           className="border-0"
@@ -590,11 +558,11 @@ export default function InstructorsPage() {
       fallback={
         <div className="space-y-6">
           <Skeleton className="h-8 w-48 rounded-xl" />
-          <div className="grid grid-cols-2 gap-1 xl:grid-cols-4">
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-xl" />
           </div>
           <Skeleton className="h-96 rounded-xl" />
         </div>

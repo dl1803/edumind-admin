@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import Image from "next/image";
-import { Check, Image as ImageIcon, User } from "@phosphor-icons/react";
+import { BookOpen, Check, Image as ImageIcon, Tag, User } from "@phosphor-icons/react";
 import { CourseDetailExtended } from "@/hooks/useCourse";
 import { EnrollmentStats } from "./EnrollmentStats";
 import { StatusText } from "@/components/ui/StatusText";
@@ -37,26 +37,43 @@ export function CourseInfoCard({ course, heading = course.title }: CourseInfoCar
     : "—";
 
   return (
-    <div className="grid items-start gap-4 text-sm leading-[22px] text-neutral-900 [overflow-wrap:anywhere] sm:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section className="min-w-0 space-y-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
-        <h2 className="text-lg font-semibold leading-[26px]">{heading}</h2>
-        <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:gap-6">
-          <div className="relative flex aspect-video w-full max-w-80 items-center justify-center overflow-hidden rounded-lg bg-primary-100 text-primary-700">
-            {course.thumbnailUrl && failedImage !== course.thumbnailUrl ? (
-              <Image
-                src={course.thumbnailUrl}
-                alt={course.title}
-                fill
-                sizes="320px"
-                className="object-cover"
-                unoptimized
-                onError={() => setFailedImage(course.thumbnailUrl)}
-              />
-            ) : (
-              <ImageIcon size={32} aria-label={course.thumbnailUrl ? "Không tải được ảnh bìa" : "Chưa có ảnh bìa"} role="img" />
-            )}
+    <div className="grid gap-4 text-sm leading-[22px] text-neutral-900 [overflow-wrap:anywhere] sm:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+      <section className="min-w-0 space-y-5 rounded-xl border border-primary-200 bg-white bg-gradient-to-b from-primary-50 to-white to-30% p-4 sm:p-6">
+        <h2 className="flex items-center gap-3 text-lg font-semibold leading-[26px]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-700 text-white">
+            <BookOpen size={24} weight="duotone" aria-hidden="true" />
+          </span>
+          {heading}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:gap-6">
+          <div className="min-w-0 space-y-3">
+            <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-primary-100 via-primary-200 to-info-100 text-primary-800">
+              {course.thumbnailUrl && failedImage !== course.thumbnailUrl ? (
+                <Image
+                  src={course.thumbnailUrl}
+                  alt={course.title}
+                  fill
+                  sizes="(min-width: 640px) 30vw, 100vw"
+                  className="object-cover"
+                  unoptimized
+                  onError={() => setFailedImage(course.thumbnailUrl)}
+                />
+              ) : (
+                <span className="flex flex-col items-center gap-2 text-xs font-medium leading-[18px]">
+                  <ImageIcon size={40} weight="duotone" aria-hidden="true" />
+                  {course.thumbnailUrl ? "Không tải được ảnh bìa" : "Chưa có ảnh bìa"}
+                </span>
+              )}
+            </div>
+            <dl className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-50 px-3 py-3 text-primary-900">
+              <dt className="flex items-center gap-2 font-medium">
+                <Tag size={20} weight="duotone" aria-hidden="true" />
+                Giá bán
+              </dt>
+              <dd className="ml-auto text-lg font-semibold leading-[26px] tabular-nums">{formatPrice(course.priceVnd)}</dd>
+            </dl>
           </div>
-          <dl className="divide-y divide-neutral-200 border-b border-neutral-200 font-medium tabular-nums [&>div]:grid [&>div]:grid-cols-[minmax(0,32%)_minmax(0,1fr)] [&>div]:items-center [&>div]:gap-3 [&>div]:py-3 [&_dt]:font-normal [&_dt]:text-neutral-600">
+          <dl className="grid divide-y divide-neutral-200 font-medium tabular-nums [&>div]:grid [&>div]:grid-cols-[minmax(0,32%)_minmax(0,1fr)] [&>div]:items-center [&>div]:gap-3 [&>div]:py-2 [&_dt]:font-normal [&_dt]:text-neutral-600">
             <div>
               <dt>Danh mục</dt>
               <dd>{course.categoryName || "Chưa có danh mục"}</dd>
@@ -74,10 +91,6 @@ export function CourseInfoCard({ course, heading = course.title }: CourseInfoCar
                   )}
                 </span>
               </dd>
-            </div>
-            <div>
-              <dt>Giá bán</dt>
-              <dd>{formatPrice(course.priceVnd)}</dd>
             </div>
             {course.hasPublicationStatus !== false && (
               <div>

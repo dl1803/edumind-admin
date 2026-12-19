@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowClockwise, Eye, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
 import { AccountStatusBadge, EmailVerificationBadge } from "./StudentBadges";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { TableEmail } from "@/components/data-table/TableEmail";
 import { DataTable } from "@/components/data-table/DataTable";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -29,7 +30,7 @@ const STATUS_OPTIONS = [
 ] satisfies { label: string; value: StudentStatusFilter }[];
 
 const ACTION_BUTTON_CLASS =
-  "inline-flex h-8 items-center justify-center gap-1 rounded-lg px-2 text-sm font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-primary-700";
+  "inline-flex h-8 items-center justify-start gap-1 rounded-lg px-2 text-sm font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-primary-700";
 
 function parseStatus(value: string | null): StudentStatusFilter | "" {
   const matched = STATUS_OPTIONS.find((option) => option.value === value);
@@ -119,18 +120,15 @@ function StudentsContent() {
     {
       key: "fullName",
       header: "Học viên",
-      width: "27%",
-      align: "left",
-      headerAlign: "left",
-      className: "pl-4",
+      width: "232px",
       cell: (row) => (
-        <div className="flex items-center gap-3">
+        <div className={`mx-auto grid max-w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 text-left ${data?.items.length === 1 ? "w-fit" : "w-48"}`}>
           <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 font-semibold text-primary-800">
             {row.fullName.trim().charAt(0).toUpperCase() || "?"}
           </span>
           <div className="min-w-0 select-text [overflow-wrap:anywhere]">
             <p className="font-medium text-neutral-900">{row.fullName || "—"}</p>
-            <p className="text-xs leading-[18px] text-neutral-600">{row.email || "—"}</p>
+            <TableEmail email={row.email} />
           </div>
         </div>
       ),
@@ -138,16 +136,13 @@ function StudentsContent() {
     {
       key: "emailVerified",
       header: "Xác thực email",
-      width: "14%",
-      align: "center",
+      className: "px-1 [&>span]:w-28",
       cell: (row) => <EmailVerificationBadge verified={row.emailVerified} />,
     },
     {
       key: "enrolledCourses",
       header: "Khóa đã đăng ký",
-      width: "14%",
-      align: "center",
-      headerAlign: "center",
+      className: "px-1",
       cell: (row) => (
         <span className="tabular-nums">{row.enrolledCourses}</span>
       ),
@@ -155,17 +150,12 @@ function StudentsContent() {
     {
       key: "status",
       header: "Tài khoản",
-      width: "12%",
-      align: "center",
-      headerAlign: "center",
+      className: "[&>span]:w-24",
       cell: (row) => <AccountStatusBadge status={row.status} />,
     },
     {
       key: "createdAt",
       header: "Ngày đăng ký",
-      width: "14%",
-      align: "center",
-      headerAlign: "center",
       cell: (row) => (
         <span className="tabular-nums">{formatDate(row.createdAt)}</span>
       ),
@@ -173,12 +163,10 @@ function StudentsContent() {
     {
       key: "actions",
       header: "Thao tác",
-      width: "19%",
-      align: "center",
-      headerAlign: "center",
+      width: "184px",
       cell: (row) => (
         <div
-          className="inline-flex items-center justify-center gap-1 whitespace-nowrap align-middle"
+          className="grid grid-cols-[4rem_6rem] items-center justify-center gap-1 whitespace-nowrap"
           onClick={(event) => event.stopPropagation()}
         >
           <button
@@ -233,6 +221,7 @@ function StudentsContent() {
 
       <DataTable<Student>
         integrated
+        className="[&_table]:min-w-[896px]"
         data={data?.items ?? []}
         columns={columns}
         rowKey={(row) => row.id}
@@ -272,6 +261,8 @@ function StudentsContent() {
         open={studentToToggle !== null}
         cancelLabel="Hủy"
         title={isLocking ? "Khóa tài khoản?" : "Mở khóa tài khoản?"}
+        subject={studentToToggle?.fullName || studentToToggle?.id}
+        detail={studentToToggle?.email || undefined}
         description={
           isLocking
             ? "Học viên sẽ không đăng nhập được vào hệ thống."

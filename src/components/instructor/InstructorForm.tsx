@@ -200,12 +200,12 @@ function ProfileEditor({ profile }: { profile?: InstructorDetail }) {
           )}
         </section>
         <section className={card}>
-          <div className="space-y-3">
-            <label htmlFor="instructor-avatar" className="relative grid size-28 cursor-pointer place-items-center overflow-hidden rounded-full bg-primary-100 text-primary-800 hover:ring-2 hover:ring-primary-300">
-              {photo ? <Image src={photo} unoptimized fill alt="Ảnh đại diện" className="object-cover" /> : <User size={48} aria-hidden="true" />}
+          <div className="flex flex-col items-center gap-3 text-center">
+            <h2 className="text-base font-semibold">Ảnh đại diện</h2>
+            <label htmlFor="instructor-avatar" className="relative grid size-20 cursor-pointer place-items-center overflow-hidden rounded-full bg-primary-100 text-primary-700 ring-1 ring-primary-200 ring-offset-2 hover:ring-primary-400">
+              {photo ? <Image src={photo} unoptimized fill alt="Ảnh đại diện" className="object-cover" /> : <User size={40} weight="duotone" aria-hidden="true" />}
             </label>
-            <h2 className="text-[13px] font-medium leading-5">Ảnh đại diện</h2>
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-4 font-medium leading-5 hover:bg-neutral-50 focus-within:outline focus-within:outline-primary-700">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-primary-200 px-4 font-medium leading-5 text-primary-700 hover:bg-primary-50 focus-within:outline focus-within:outline-primary-700">
               <UploadSimple size={16} aria-hidden="true" />
               {photo ? "Đổi ảnh" : "Chọn ảnh"}
               <input id="instructor-avatar" type="file" aria-label="Chọn ảnh đại diện" accept="image/jpeg,image/png,image/webp" className="sr-only"
@@ -214,15 +214,15 @@ function ProfileEditor({ profile }: { profile?: InstructorDetail }) {
             </label>
             <p id="avatar-hint" className="text-xs leading-[18px] text-neutral-600">JPG, PNG hoặc WebP, tối đa 3 MB</p>
             {avatarError && (
-              <div role="alert" className="text-error-700">
+              <div role="alert" className="flex flex-col items-center gap-1 text-error-700">
                 {avatarError}
-                <button type="button" className="ml-2 font-medium underline" onClick={() => setAvatarError("")}>
+                <button type="button" className="font-medium underline" onClick={() => setAvatarError("")}>
                   Bỏ qua ảnh này
                 </button>
               </div>
             )}
           </div>
-          <div className="space-y-2 border-t border-neutral-200 pt-6">
+          <div className="space-y-2 border-t border-neutral-200 pt-4">
             <h2 className="text-[13px] font-medium leading-5">Trạng thái cộng tác</h2>
             <SelectDropdown fullWidth size="lg" title="Trạng thái cộng tác"
               className="h-10 !rounded-lg !border-neutral-300 !bg-white !px-3 !py-2 !text-sm focus:!border-primary-700 focus:!ring-primary-300"

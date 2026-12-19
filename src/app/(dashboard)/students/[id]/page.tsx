@@ -18,7 +18,8 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { AccountStatusBadge, EmailVerificationBadge } from "../StudentBadges";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { MetricCard } from "@/components/charts/MetricCard";
+import { ListBadge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -136,25 +137,6 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function Metric({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col justify-between gap-1 bg-white p-4 sm:px-6">
-      <dt className="flex items-center gap-2 text-[13px] font-medium leading-5 text-neutral-600">
-        <span aria-hidden="true" className="shrink-0 text-primary-700">{icon}</span>
-        {label}
-      </dt>
-      <dd className="text-lg font-semibold tabular-nums text-neutral-950 [overflow-wrap:anywhere] sm:text-xl">{value}</dd>
-    </div>
-  );
-}
 
 function EmptyBlock({ message }: { message: string }) {
   return (
@@ -268,31 +250,31 @@ function EnrollmentsTab({ studentId }: { studentId: string }) {
   return (
     <div className="space-y-4">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[42rem] border-collapse text-left [overflow-wrap:anywhere]">
+        <table className="w-full min-w-[42rem] table-fixed border-collapse text-center [overflow-wrap:anywhere]">
           <thead>
             <tr className="border-b border-neutral-200 text-[13px] font-semibold text-neutral-600">
-              <th className="py-3 pr-4">Khóa học</th>
-              <th className="py-3 px-4">Nguồn</th>
-              <th className="py-3 px-4">Tiến độ</th>
-              <th className="py-3 px-4">Bài học</th>
-              <th className="py-3 pl-4">Gần nhất</th>
+              <th className="py-3 px-2">Khóa học</th>
+              <th className="py-3 px-2">Nguồn</th>
+              <th className="py-3 px-2">Tiến độ</th>
+              <th className="py-3 px-2">Bài học</th>
+              <th className="py-3 px-2">Gần nhất</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 text-sm text-neutral-800">
             {items.map((item) => {
               const progress = Math.max(0, Math.min(100, Math.round(item.progressPercent)));
               return (
-                <tr key={item.courseId} className="align-top">
-                  <td className="py-3.5 pr-4">
+                <tr key={item.courseId} className="align-middle">
+                  <td className="py-3.5 px-2">
                     <p className="font-medium text-neutral-950">{item.courseTitle || "—"}</p>
                     <p className="text-xs text-neutral-500 mt-0.5">
                       Đăng ký: {formatDate(item.enrolledAt)}
                     </p>
                   </td>
-                  <td className="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-neutral-600">
+                  <td className="py-3.5 px-2 text-xs font-medium text-neutral-600">
                     {ENROLLMENT_SOURCE_LABEL[item.source] ?? (item.source || "—")}
                   </td>
-                  <td className="py-3.5 px-4 min-w-[140px]">
+                  <td className="py-3.5 px-2">
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-2 rounded-full bg-neutral-100 overflow-hidden">
                         <div
@@ -300,15 +282,15 @@ function EnrollmentsTab({ studentId }: { studentId: string }) {
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <span className="text-xs font-medium tabular-nums text-neutral-700 w-9 text-right">
+                      <span className="text-xs font-medium tabular-nums text-neutral-700 w-9 text-center">
                         {progress}%
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-neutral-700">
+                  <td className="py-3.5 px-2 text-xs tabular-nums text-neutral-700">
                     {item.completedLessons}/{item.totalLessons} bài
                   </td>
-                  <td className="py-3.5 pl-4 text-xs text-neutral-600">
+                  <td className="py-3.5 px-2 text-xs text-neutral-600">
                     <p className="font-medium text-neutral-800">{item.lastLessonTitle || "—"}</p>
                     {item.lastWatchedAt && (
                       <p className="text-neutral-500 mt-0.5">{formatDateTime(item.lastWatchedAt)}</p>
@@ -380,15 +362,15 @@ function AttemptsTab({ studentId }: { studentId: string }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[42rem] border-collapse text-left [overflow-wrap:anywhere]">
+            <table className="w-full min-w-[42rem] table-fixed border-collapse text-center [overflow-wrap:anywhere]">
               <thead>
                 <tr className="border-b border-neutral-200 text-xs font-medium text-neutral-500">
-                  <th className="py-3 pr-4">Đề kiểm tra</th>
-                  <th className="py-3 px-4">Khóa / Bài học</th>
-                  <th className="py-3 px-4">Lần</th>
-                  <th className="py-3 px-4">Điểm</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 pl-4">Thời gian</th>
+                  <th className="py-3 px-2">Đề kiểm tra</th>
+                  <th className="py-3 px-2">Khóa / Bài học</th>
+                  <th className="py-3 px-2">Lần</th>
+                  <th className="py-3 px-2">Điểm</th>
+                  <th className="py-3 px-2">Trạng thái</th>
+                  <th className="py-3 px-2">Thời gian</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 text-sm text-neutral-800">
@@ -398,26 +380,26 @@ function AttemptsTab({ studentId }: { studentId: string }) {
                     tone: "neutral" as BadgeTone,
                   };
                   return (
-                    <tr key={item.attemptId} className="align-top">
-                      <td className="py-3.5 pr-4">
+                    <tr key={item.attemptId} className="align-middle">
+                      <td className="py-3.5 px-2">
                         <p className="font-medium text-neutral-950">{item.examTitle || "—"}</p>
                         <p className="text-xs text-neutral-500 mt-0.5 uppercase">{item.examType || "—"}</p>
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-neutral-600">
+                      <td className="py-3.5 px-2 text-xs text-neutral-600">
                         <p className="font-medium text-neutral-800">{item.courseTitle || "—"}</p>
                         {item.lessonTitle && <p className="text-neutral-500 mt-0.5">{item.lessonTitle}</p>}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-neutral-700">
+                      <td className="py-3.5 px-2 text-xs tabular-nums text-neutral-700">
                         #{item.attemptNumber}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums">
+                      <td className="py-3.5 px-2 text-xs tabular-nums">
                         <span className="font-semibold text-neutral-900">
                           {item.score !== null ? `${item.score}/${item.maxScore}` : "—"}
                         </span>
                         {item.isPassed !== null && (
                           <span
                             className={cn(
-                              "ml-2 font-medium",
+                              "block font-medium",
                               item.isPassed ? "text-emerald-700" : "text-rose-700"
                             )}
                           >
@@ -425,10 +407,10 @@ function AttemptsTab({ studentId }: { studentId: string }) {
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                      <td className="py-3.5 px-2">
+                        <ListBadge tone={statusMeta.tone}>{statusMeta.label}</ListBadge>
                       </td>
-                      <td className="py-3.5 pl-4 whitespace-nowrap text-xs text-neutral-600">
+                      <td className="py-3.5 px-2 text-xs text-neutral-600">
                         {formatDateTime(item.submittedAt ?? item.startedAt)}
                       </td>
                     </tr>
@@ -499,14 +481,14 @@ function OrdersTab({ studentId }: { studentId: string }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[42rem] border-collapse text-left [overflow-wrap:anywhere]">
+            <table className="w-full min-w-[42rem] table-fixed border-collapse text-center [overflow-wrap:anywhere]">
               <thead>
                 <tr className="border-b border-neutral-200 text-xs font-medium text-neutral-500">
-                  <th className="py-3 pr-4">Mã đơn</th>
-                  <th className="py-3 px-4">Khóa học</th>
-                  <th className="py-3 px-4">Số tiền</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 pl-4">Thời gian</th>
+                  <th className="py-3 px-2">Mã đơn</th>
+                  <th className="py-3 px-2">Khóa học</th>
+                  <th className="py-3 px-2">Số tiền</th>
+                  <th className="py-3 px-2">Trạng thái</th>
+                  <th className="py-3 px-2">Thời gian</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 text-sm text-neutral-800">
@@ -516,8 +498,8 @@ function OrdersTab({ studentId }: { studentId: string }) {
                     tone: "neutral" as BadgeTone,
                   };
                   return (
-                    <tr key={item.orderId} className="align-top">
-                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                    <tr key={item.orderId} className="align-middle">
+                      <td className="py-3.5 px-2">
                         <p className="font-mono text-xs font-semibold text-neutral-900">
                           {item.orderCode || "—"}
                         </p>
@@ -527,19 +509,19 @@ function OrdersTab({ studentId }: { studentId: string }) {
                           </p>
                         )}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-2">
                         <p className="font-medium text-neutral-950">{item.courseTitle || "—"}</p>
                         {item.failureReason && (
                           <p className="text-xs text-rose-700 mt-0.5">{item.failureReason}</p>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap font-medium tabular-nums text-neutral-900">
+                      <td className="py-3.5 px-2 font-medium tabular-nums text-neutral-900">
                         {formatCurrency(item.amount)}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                      <td className="py-3.5 px-2">
+                        <ListBadge tone={statusMeta.tone}>{statusMeta.label}</ListBadge>
                       </td>
-                      <td className="py-3.5 pl-4 whitespace-nowrap text-xs text-neutral-600">
+                      <td className="py-3.5 px-2 text-xs text-neutral-600">
                         {formatDateTime(item.paidAt ?? item.createdAt)}
                       </td>
                     </tr>
@@ -619,16 +601,17 @@ function StudentDetailContent({ student }: { student: StudentDetail }) {
             )}
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-b-xl border-t border-neutral-200 bg-neutral-200 lg:grid-cols-4">
-          <Metric label="Khóa học hoàn thành" value={formatNumber(student.completedCoursesCount)} icon={<GraduationCap size={20} />} />
-          <Metric label="Tổng giờ học" value={`${formatNumber(student.totalStudyHours)} giờ`} icon={<Clock size={20} />} />
-          <Metric label="Tổng lượt làm bài" value={formatNumber(student.totalAttemptsCount)} icon={<ClipboardText size={20} />} />
-          <Metric label="Tổng chi tiêu" value={formatCurrency(student.totalSpentAmount)} icon={<CurrencyCircleDollar size={20} />} />
-        </dl>
+      </section>
+
+      <section aria-label="Thống kê học viên" className="grid auto-rows-fr grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Khóa học hoàn thành" value={formatNumber(student.completedCoursesCount)} icon={GraduationCap} tone="purple" />
+        <MetricCard label="Tổng giờ học" value={`${formatNumber(student.totalStudyHours)} giờ`} icon={Clock} tone="blue" />
+        <MetricCard label="Tổng lượt làm bài" value={formatNumber(student.totalAttemptsCount)} icon={ClipboardText} tone="amber" />
+        <MetricCard label="Tổng chi tiêu" value={formatCurrency(student.totalSpentAmount)} icon={CurrencyCircleDollar} tone="green" />
       </section>
 
       <section className="rounded-xl border border-neutral-200 bg-white">
-        <div role="tablist" aria-label="Chi tiết học viên" className="grid grid-cols-2 gap-x-2 border-b border-neutral-200 px-2 md:flex md:gap-6 md:px-6">
+        <div role="tablist" aria-label="Chi tiết học viên" className="grid grid-cols-4 border-b border-neutral-200">
           {DETAIL_TAB_OPTIONS.map((tab) => (
             <button
               key={tab.value}
@@ -638,7 +621,7 @@ function StudentDetailContent({ student }: { student: StudentDetail }) {
               aria-selected={activeTab === tab.value}
               aria-controls="student-panel"
               onClick={() => setActiveTab(tab.value)}
-              className="min-h-12 border-b-2 border-transparent text-[13px] sm:text-sm font-medium text-neutral-600 hover:text-primary-700 focus-visible:-outline-offset-2 aria-selected:border-primary-700 aria-selected:text-primary-700"
+              className="min-h-12 min-w-0 border-b-2 border-transparent px-1 py-2 text-balance text-[13px] font-medium leading-5 text-neutral-600 hover:text-primary-700 focus-visible:-outline-offset-2 aria-selected:border-primary-700 aria-selected:text-primary-700 sm:px-3 sm:text-sm"
             >
               {tab.label}
             </button>
@@ -664,6 +647,8 @@ function StudentDetailContent({ student }: { student: StudentDetail }) {
         open={canToggleLock && confirmOpen}
         cancelLabel="Hủy"
         title={isLocking ? "Khóa tài khoản?" : "Mở khóa tài khoản?"}
+        subject={student.fullName || student.id}
+        detail={student.email || undefined}
         description={
           isLocking
             ? "Học viên sẽ không đăng nhập được vào hệ thống."
