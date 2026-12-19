@@ -19,7 +19,7 @@ export default function UIDemoPage() {
 
   return (
     <div className="max-w-4xl mx-auto p-8 space-y-8">
-      <h1 className="text-2xl font-bold">EduMind Admin — Shared UI Components Showcase</h1>
+      <h1 className="text-2xl font-bold">EduMind Portal — Shared UI Components Showcase</h1>
 
       {/* Button */}
       <Card title="1. Buttons">

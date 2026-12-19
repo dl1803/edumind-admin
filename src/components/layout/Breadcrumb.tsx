@@ -45,7 +45,7 @@ export function Breadcrumb() {
   }
 
   if (segments.length === 0) {
-    return <span className="text-sm font-bold text-neutral-900">EduMind Admin</span>;
+    return <span className="text-sm font-bold text-neutral-900">EduMind Portal</span>;
   }
 
   return (
@@ -54,7 +54,7 @@ export function Breadcrumb() {
         href="/dashboard"
         className="text-neutral-600 hover:text-primary-700 font-medium transition"
       >
-        Admin
+        Portal
       </Link>
 
       {segments.map((segment, index) => {

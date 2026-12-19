@@ -119,7 +119,7 @@ function DataTableDemoContent() {
       width: "10%",
       cell: (row) => (
         <span className="font-medium text-slate-700 tabular-nums whitespace-nowrap">
-          {row.studentCount.toLocaleString("vi-VN")}
+          {row.studentCount?.toLocaleString("vi-VN") ?? "—"}
         </span>
       ),
     },

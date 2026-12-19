@@ -1,4 +1,5 @@
 import React from "react";
+import { ListBadge } from "@/components/ui/Badge";
 import { CheckCircle, Clock, WarningCircle, Info } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -94,14 +95,23 @@ const toneColorMap: Record<StatusTone, string> = {
 export interface StatusTextProps {
   status: string;
   labelOverride?: string;
+  list?: boolean;
   className?: string;
 }
 
-export function StatusText({ status, labelOverride, className }: StatusTextProps) {
+export function StatusText({ status, labelOverride, className, list }: StatusTextProps) {
   const config = STATUS_MAP[status.toUpperCase()] || {
     label: labelOverride || status,
     tone: "neutral" as StatusTone,
   };
+
+  if (list) {
+    return (
+      <ListBadge tone={config.tone === "danger" ? "error" : config.tone} className={className}>
+        {labelOverride || config.label}
+      </ListBadge>
+    );
+  }
 
   return (
     <span

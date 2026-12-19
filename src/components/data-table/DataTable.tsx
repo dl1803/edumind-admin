@@ -156,7 +156,7 @@ export function DataTable<T>({
       <div className={integrated ? undefined : cn("bg-white rounded-xl border border-purple-100/80 shadow-xs", standard && "rounded-2xl border-primary-100")}>
         <div className={integrated ? "w-full overflow-x-auto custom-scrollbar [container-type:inline-size]" : cn("w-full overflow-x-auto custom-scrollbar rounded-t-xl", standard && "rounded-2xl")}>
           <table
-            className="w-full table-fixed text-left border-collapse min-w-[960px]"
+            className={cn("w-full min-w-[960px] table-fixed border-collapse", integrated ? "text-center" : "text-left")}
             aria-busy={isLoading}
           >
             <thead>
@@ -256,7 +256,7 @@ export function DataTable<T>({
                           className={cn(
                             "h-4 rounded",
                             cIdx === 0 ? "w-4/5" : cIdx % 2 === 0 ? "w-2/3" : "w-1/2",
-                            col.align === "center" && "mx-auto",
+                            (col.align === "center" || (integrated && !col.align)) && "mx-auto",
                             col.align === "right" && "ml-auto"
                           )}
                         />
@@ -307,7 +307,7 @@ export function DataTable<T>({
                             className={cn(
                               "py-3.5 px-4 text-xs font-normal",
                               standard && "px-2 py-2 text-sm leading-[22px]",
-                              col.align === "center" && "text-center",
+                              (col.align === "center" || (integrated && !col.align)) && "text-center",
                               col.align === "right" && "text-right",
                               col.className
                             )}

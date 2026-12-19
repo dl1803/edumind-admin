@@ -32,3 +32,22 @@ export function Badge({
     </span>
   );
 }
+
+const listTones = {
+  success: "bg-success-100 text-success-700",
+  warning: "bg-warning-100 text-amber-800",
+  error: "bg-error-100 text-error-700",
+  info: "bg-info-100 text-blue-800",
+  neutral: "bg-neutral-100 text-neutral-700",
+};
+
+export function ListBadge({ tone = "neutral", children, className, ...props }: BadgeProps) {
+  return (
+    <span {...props} className={cn(
+      "inline-flex max-w-full items-center justify-center rounded-md px-2 py-1 text-center align-middle text-xs font-medium leading-[18px] [overflow-wrap:anywhere]",
+      listTones[tone], className
+    )}>
+      {children}
+    </span>
+  );
+}

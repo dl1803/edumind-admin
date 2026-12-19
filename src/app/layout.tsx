@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EduMind Admin — Hệ thống Quản trị & Điều hành",
+  title: "EduMind Portal — Quản trị hệ thống",
   description: "Bảng điều khiển quản trị nền tảng học trực tuyến thông minh EduMind",
 };
 
