@@ -65,7 +65,13 @@ export function useDeleteCourse() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => courseService.deleteCourse(id),
+    mutationFn: async (id: string) => {
+      const latest = await courseService.getCourseById(id);
+      if (latest.id !== id || latest.studentCount !== 0) {
+        throw new Error("Chưa xác nhận được khóa học không có học viên. Chưa gửi lệnh xóa.");
+      }
+      return courseService.deleteCourse(id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["courses-stats"] });
