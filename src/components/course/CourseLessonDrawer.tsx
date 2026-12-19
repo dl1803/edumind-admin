@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ExtendedLesson } from "@/hooks/useCourse";
-import { X, FilmStrip, Check } from "@phosphor-icons/react";
+import { X, ArrowSquareOut, Check } from "@phosphor-icons/react";
 
 interface CourseLessonDrawerProps {
   lesson: ExtendedLesson | null;
@@ -27,103 +27,130 @@ export function CourseLessonDrawer({
     setMounted(true);
   }, []);
 
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const doneButton = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    if (!open) return;
+    if (!mounted || !open || !lesson) return;
+    const previousFocus = document.activeElement;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      if (e.shiftKey && document.activeElement === closeButton.current) {
+        e.preventDefault();
+        doneButton.current?.focus();
+      } else if (!e.shiftKey && document.activeElement === doneButton.current) {
+        e.preventDefault();
+        closeButton.current?.focus();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [mounted, open, lesson, onClose]);
 
   if (!mounted || !open || !lesson) return null;
 
+  const preview = lesson.isPreview ?? lesson.isFreeTrial;
   return createPortal(
-    <div className="fixed inset-0 m-0 p-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden">
+      <div className="absolute inset-0 bg-black/30" aria-hidden="true" onClick={onClose} />
       <div
-        className="absolute inset-0 bg-neutral-900/40 backdrop-blur-[1px] transition-opacity"
-        onClick={onClose}
-      />
-
-      <div className="absolute right-0 top-0 bottom-0 w-full max-w-[520px] bg-white shadow-2xl z-40 flex flex-col">
-        {/* Header */}
-        <div className="p-5 border-b border-neutral-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center text-xs font-bold font-mono shadow-2xs">
-              {chapterOrder}.{lessonOrder ?? 1}
-            </span>
-            <div>
-              <h3 className="text-sm font-bold text-neutral-900">Chi tiết Bài học</h3>
-              <p className="text-[11px] text-neutral-500">
-                {chapterTitle || `Chương ${chapterOrder}`}
-              </p>
-            </div>
-          </div>
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="course-lesson-title"
+        className="absolute inset-y-0 right-0 flex w-full max-w-[480px] flex-col bg-white text-neutral-900 shadow-[0_12px_32px_rgba(0,0,0,.16)] motion-safe:animate-slide-in-right"
+      >
+        <div className="flex shrink-0 items-center gap-2 border-b border-neutral-200 px-4 py-3 sm:px-6">
+          <h2 id="course-lesson-title" className="mr-auto text-lg font-semibold leading-[26px]">Chi tiết Bài học</h2>
+          <span className="rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium leading-[18px]">Chỉ xem</span>
           <button
+            ref={closeButton}
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-neutral-100 text-neutral-400 hover:text-neutral-700 flex items-center justify-center transition"
-            title="Đóng Drawer"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-neutral-600 hover:bg-neutral-100 focus-visible:outline-primary-700"
+            aria-label="Đóng chi tiết bài học"
           >
-            <X size={16} weight="bold" />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs text-neutral-800">
-          {/* Tên bài học */}
-          <div>
-            <label className="font-bold text-neutral-800 block mb-1.5">
-              Tên bài học <span className="text-red-500">*</span>
-            </label>
-            <div className="p-3 bg-neutral-50 rounded-xl font-semibold text-neutral-900">
-              {lesson.title}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] sm:px-6">
+          <dl className="divide-y divide-neutral-200 border-b border-neutral-200 [&>div]:grid [&>div]:grid-cols-[minmax(0,32%)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:py-4 [&_dt]:text-neutral-600">
+            <div>
+              <dt>Tên bài học</dt>
+              <dd className="font-medium">{chapterOrder}.{lessonOrder ?? 1} · {lesson.title}</dd>
             </div>
-          </div>
-
-          {lesson.learningObjective && <p>{lesson.learningObjective}</p>}
-          <div className="space-y-3 rounded-xl bg-neutral-50 p-4 text-sm leading-[22px]">
-            <h4 className="flex items-center gap-2 text-base font-semibold text-neutral-900">
-              <FilmStrip size={20} className="text-primary-700" />
-              Video bài giảng
-            </h4>
-            {lesson.videoFileName && <p className="break-all">{lesson.videoFileName}</p>}
-            {lesson.durationSeconds != null && (
-              <p>Thời lượng {Math.floor(lesson.durationSeconds / 60)}:{String(lesson.durationSeconds % 60).padStart(2, "0")}</p>
+            <div>
+              <dt>Chương</dt>
+              <dd className="font-medium">{chapterTitle || `Chương ${chapterOrder}`}</dd>
+            </div>
+            {lesson.learningObjective && (
+              <div>
+                <dt>Mục tiêu</dt>
+                <dd className="whitespace-pre-line">{lesson.learningObjective}</dd>
+              </div>
             )}
-            <p>{lesson.pipelineStatus === "READY" || lesson.pipelineStatus === "COMPLETED"
-              ? "Đã đồng bộ AI"
-              : lesson.pipelineStatus === "FAILED" ? "Xử lý thất bại"
-              : lesson.pipelineStatus === "PROCESSING" ? "Đang xử lý"
-              : "Chưa có thông tin xử lý video"}</p>
-            <Link href="/videos" className="block font-medium text-primary-700 hover:underline">
-              Xem kho video
-            </Link>
-          </div>
-          {lesson.quizTitle && <p>{lesson.quizTitle}</p>}
+            {lesson.videoFileName && (
+              <div>
+                <dt>Video bài giảng</dt>
+                <dd className="font-mono text-[13px] leading-5">{lesson.videoFileName}</dd>
+              </div>
+            )}
+            {lesson.durationSeconds != null && (
+              <div>
+                <dt>Thời lượng</dt>
+                <dd className="font-mono text-[13px] leading-5">
+                  {Math.floor(lesson.durationSeconds / 60)}:{String(lesson.durationSeconds % 60).padStart(2, "0")}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Học thử</dt>
+              <dd>{preview == null ? "—" : preview ? "Có" : "Không"}</dd>
+            </div>
+            <div>
+              <dt>Đồng bộ AI</dt>
+              <dd>{lesson.pipelineStatus === "READY" || lesson.pipelineStatus === "COMPLETED"
+                ? "Đã đồng bộ AI"
+                : lesson.pipelineStatus === "FAILED" ? "Xử lý thất bại"
+                : lesson.pipelineStatus === "PROCESSING" ? "Đang xử lý"
+                : "Chưa có thông tin xử lý video"}</dd>
+            </div>
+            {lesson.quizTitle && (
+              <div>
+                <dt>Bài kiểm tra</dt>
+                <dd>{lesson.quizTitle}</dd>
+              </div>
+            )}
+          </dl>
+          <Link href="/videos" className="my-2 inline-flex min-h-10 items-center gap-2 font-medium text-primary-700 hover:underline focus-visible:outline-primary-700">
+            Xem kho video <ArrowSquareOut size={16} aria-hidden="true" />
+          </Link>
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-neutral-100 flex items-center justify-between shrink-0">
+        <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-neutral-200 p-4 sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl border border-neutral-200 text-neutral-700 text-xs font-semibold hover:bg-neutral-50 transition cursor-pointer"
+            className="h-10 rounded-lg border border-neutral-300 px-4 text-sm font-medium hover:bg-neutral-50 focus-visible:outline-primary-700"
           >
             Đóng
           </button>
           <button
+            ref={doneButton}
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl text-white grad-nebula shadow-nebula text-xs font-bold hover:opacity-95 transition flex items-center gap-1.5 cursor-pointer"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 focus-visible:outline-primary-700 active:bg-primary-900"
           >
-            <Check size={14} weight="bold" />
+            <Check size={16} aria-hidden="true" />
             <span>Hoàn tất xem</span>
           </button>
         </div>

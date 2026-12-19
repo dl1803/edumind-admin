@@ -1,5 +1,4 @@
 import React from "react";
-import { Users, Folders, FilmStrip, Clock } from "@phosphor-icons/react";
 
 interface EnrollmentStatsProps {
   studentCount?: number;
@@ -19,55 +18,25 @@ export function EnrollmentStats({
     return `${num.toLocaleString("vi-VN")}${suffix}`;
   };
 
+  const stats = [
+    ["Số chương", formatNumber(chapterCount, " chương")],
+    ["Số bài học", formatNumber(lessonCount, " bài")],
+    ["Học viên ghi danh", formatNumber(studentCount)],
+    ["Tổng thời lượng", typeof totalDurationHours === "number" ? `${totalDurationHours} giờ` : "—"],
+  ];
+
   return (
-    <div className="bg-white p-4 rounded-2xl shadow-xs grid grid-cols-2 gap-3">
-      <div className="p-3 rounded-xl bg-purple-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg shrink-0">
-          <Users size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {formatNumber(studentCount)}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Học viên ghi danh</p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-xl bg-indigo-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0">
-          <Folders size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {formatNumber(chapterCount, " chương")}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Cấu trúc bài giảng</p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-xl bg-blue-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">
-          <FilmStrip size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {formatNumber(lessonCount, " bài")}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Bài giảng video</p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-xl bg-emerald-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
-          <Clock size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {typeof totalDurationHours === "number" ? `${totalDurationHours} giờ` : "—"}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Tổng thời lượng</p>
-        </div>
-      </div>
-    </div>
+    <section className="rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 sm:p-6">
+      <h2 className="text-lg font-semibold leading-[26px]">Số liệu khóa học</h2>
+      <dl className="mt-2 divide-y divide-neutral-200 border-b border-neutral-200">
+        {stats.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap items-center justify-between gap-2 py-4">
+            <dt className="text-sm leading-[22px] text-neutral-600">{label}</dt>
+            <dd className="ml-auto text-right text-xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 text-xs leading-[18px] text-neutral-600">Số liệu hiện có, chỉ xem.</p>
+    </section>
   );
 }
