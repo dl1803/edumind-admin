@@ -40,6 +40,16 @@ function toBackendExamBody(payload: ExercisePayload): BackendExamBody {
   };
 }
 
+export type ExamReceipt = { id: string | null; title: string };
+
+function readReceipt(data: { id?: unknown; title?: unknown } | null, title: string, expectedId?: string): ExamReceipt {
+  const id = typeof data?.id === "string" ? data.id.trim() : "";
+  return {
+    id: id && (!expectedId || id === expectedId) ? id : null,
+    title: typeof data?.title === "string" && data.title.trim() ? data.title : title,
+  };
+}
+
 export const exerciseService = {
   getExercises(params?: ExerciseListParams): Promise<PaginatedResponse<Exercise>> {
     if (isExerciseMockEnabled()) return mockGetExercises(params);
@@ -51,19 +61,21 @@ export const exerciseService = {
     return Promise.reject(new Error(NOT_CONNECTED_MESSAGE));
   },
 
-  async createExercise(payload: ExercisePayload): Promise<void> {
+  async createExercise(payload: ExercisePayload): Promise<ExamReceipt | undefined> {
     if (isExerciseMockEnabled()) {
       await mockCreateExercise(payload);
       return;
     }
-    await apiClient.post("/admin/exams", toBackendExamBody(payload));
+    const { data } = await apiClient.post("/admin/exams", toBackendExamBody(payload));
+    return readReceipt(data, payload.title);
   },
 
-  async updateExercise(id: string, payload: ExercisePayload): Promise<void> {
+  async updateExercise(id: string, payload: ExercisePayload): Promise<ExamReceipt | undefined> {
     if (isExerciseMockEnabled()) {
       await mockUpdateExercise(id, payload);
       return;
     }
-    await apiClient.put(`/admin/exams/${encodeURIComponent(id)}`, toBackendExamBody(payload));
+    const { data } = await apiClient.put(`/admin/exams/${encodeURIComponent(id)}`, toBackendExamBody(payload));
+    return readReceipt(data, payload.title, id);
   },
 };

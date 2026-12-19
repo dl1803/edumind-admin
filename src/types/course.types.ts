@@ -44,8 +44,8 @@ export interface Course {
   instructorTitle?: string;
   priceVnd: number;
   status: CourseStatus;
-  studentCount: number;
-  lessonCount: number;
+  studentCount?: number;
+  lessonCount?: number;
   chapterCount?: number;
   totalDurationSeconds?: number;
   hasPublicationStatus?: boolean;

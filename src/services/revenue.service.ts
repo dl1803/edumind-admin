@@ -18,7 +18,10 @@ const DEFAULT_PAGE_SIZE = 10;
 const STATUSES: TransactionStatus[] = ['paid', 'pending', 'failed', 'cancelled', 'expired'];
 
 function toNumber(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('Số liệu doanh thu bị thiếu hoặc không hợp lệ.');
+  }
+  return value;
 }
 
 function toRangeParams(range: RevenueRange) {

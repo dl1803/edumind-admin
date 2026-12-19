@@ -7,7 +7,7 @@ import {
   mockRestoreTranscriptVersion,
   mockSaveTranscript,
 } from "./mock/transcript.mock";
-import { TranscriptConflictError } from "@/lib/transcript";
+import { collectSegmentErrors, validateSegmentText, TranscriptConflictError } from "@/lib/transcript";
 import type {
   BackendTranscriptResponse,
   BackendUpdateTranscriptResponse,
@@ -72,16 +72,32 @@ export function mapTranscriptResponse(
     throw new Error("Phản hồi transcript không hợp lệ hoặc rỗng.");
   }
   const payload = unwrapResponse<BackendTranscriptResponse>(raw, "segments");
-  const segments: TranscriptSegment[] = (Array.isArray(payload.segments) ? payload.segments : [])
-    .filter(isValidRawSegment)
-    .map((item, index) => ({
-      id: buildSegmentId(index),
-      startMs: Math.round(item.start * 1000),
-      endMs: Math.round(item.end * 1000),
-      text: item.text,
-      edited: false,
-    }));
+  if (!payload || typeof payload !== "object" || (payload.lesson_id && payload.lesson_id !== context.lessonId)) {
+    throw new Error("Phụ đề không khớp với bài giảng.");
+  }
+  const segments: TranscriptSegment[] = [];
+  const invalid: number[] = [];
+  const rows = Array.isArray(payload.segments) ? payload.segments : [];
+  rows.forEach((item, index) => {
+    if (!isValidRawSegment(item) || validateSegmentText(item.text)) {
+      invalid.push(index + 1);
+      return;
+    }
+    const startMs = Math.round(item.start * 1000);
+    const endMs = Math.round(item.end * 1000);
+    if (startMs >= endMs || startMs < (segments[segments.length - 1]?.endMs ?? 0)) {
+      invalid.push(index + 1);
+      return;
+    }
+    segments.push({ id: buildSegmentId(index), startMs, endMs, text: item.text, edited: false });
+  });
+  const readOnlyReason = !Array.isArray(payload.segments)
+    ? "Không nhận được danh sách đoạn phụ đề."
+    : invalid.length
+      ? `Có ${invalid.length} đoạn không hợp lệ, bắt đầu từ đoạn ${invalid[0]}. Chỉ hiển thị các đoạn đọc được.`
+      : rows.length && !payload.transcript_id ? "Thiếu mã phụ đề để lưu thay đổi." : undefined;
   return {
+    ...(readOnlyReason && { readOnlyReason, rejectedSource: payload }),
     videoId: context.videoId,
     lessonId: payload.lesson_id ?? context.lessonId,
     transcriptId: payload.transcript_id ?? undefined,
@@ -120,7 +136,9 @@ async function fetchRealTranscript(videoId: string): Promise<Transcript | null> 
     return mapTranscriptResponse(response.data, context);
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 404) {
-      return mapTranscriptResponse({ segments: [] }, context);
+      const pending = ["uploading", "uploaded", "processing"].includes(pipeline.overallStatus);
+      const empty = mapTranscriptResponse({ segments: [] }, context);
+      return pending ? empty : { ...empty, readOnlyReason: "Không tìm thấy phụ đề của bài giảng trên máy chủ." };
     }
     throw error;
   }
@@ -133,6 +151,9 @@ async function saveRealTranscript(
 ): Promise<SaveTranscriptResult> {
   if (!transcriptId) {
     throw new Error("Thiếu mã transcript để lưu thay đổi.");
+  }
+  if (!segments.length || Object.keys(collectSegmentErrors(segments)).length) {
+    throw new Error("Không thể lưu khi phụ đề trống hoặc còn đoạn không hợp lệ.");
   }
   const normalized = normalizeSegmentsForSave(segments);
   try {
@@ -156,7 +177,7 @@ async function saveRealTranscript(
       segments: normalized,
     };
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 409) {
+    if (axios.isAxiosError(error) && [409, 412].includes(error.response?.status ?? 0)) {
       throw new TranscriptConflictError();
     }
     throw error;

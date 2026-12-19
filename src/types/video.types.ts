@@ -95,6 +95,7 @@ export interface PendingUpload {
   lessonId: string;
   fileName: string;
   fileSize: number;
+  lastModified?: number;
   partSize?: number;
   totalParts?: number;
   parts: UploadedPart[];

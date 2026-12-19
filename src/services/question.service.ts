@@ -102,9 +102,10 @@ export function mapQuestionToBackendBody(payload: QuestionPayload): BackendQuest
   return { ...base, options: payload.options, correct_answer: payload.correctAnswer };
 }
 
-async function fetchQuestionPage(params: QuestionListParams): Promise<PaginatedResponse<Question>> {
+async function fetchQuestionPage(params: QuestionListParams, signal?: AbortSignal): Promise<PaginatedResponse<Question>> {
   const search = params.search?.trim();
   const response = await apiClient.get<BackendQuestionListResponse>("/admin/questions", {
+    ...(signal && { signal }),
     params: {
       page: params.page ?? 1,
       page_size: params.pageSize ?? APP_CONFIG.DEFAULT_PAGE_SIZE,
@@ -133,12 +134,13 @@ export const questionService = {
     return fetchQuestionPage(params ?? {});
   },
 
-  async getQuestionById(id: string): Promise<Question> {
+  async getQuestionById(id: string, signal?: AbortSignal): Promise<Question> {
     if (isQuestionMockEnabled()) return mockGetQuestionById(id);
     let page = 1;
     let totalPages = 1;
     while (page <= totalPages) {
-      const result = await fetchQuestionPage({ page, pageSize: LOOKUP_PAGE_SIZE });
+      signal?.throwIfAborted();
+      const result = await fetchQuestionPage({ page, pageSize: LOOKUP_PAGE_SIZE }, signal);
       const found = result.items.find((item) => item.id === id);
       if (found) return found;
       totalPages = result.totalPages;

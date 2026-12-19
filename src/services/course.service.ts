@@ -42,6 +42,10 @@ const lessonStatus: Record<string, Lesson["pipelineStatus"]> = {
   uploaded: "PROCESSING",
 };
 
+function readCount(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
 function mapBackendCourseToCourse(item: any): Course {
   let status: Course["status"] = "DRAFT";
   const rawStatus = (item.status || "").toUpperCase();
@@ -51,11 +55,7 @@ function mapBackendCourseToCourse(item: any): Course {
     status = "ARCHIVED";
   }
 
-  // Chuẩn hóa giá VND từ BE Staging (loại bỏ sai số làm tròn tỷ giá USD -> VND do BE)
-  let price = Number(item.price ?? item.price_vnd ?? item.priceVnd ?? 0);
-  if (price > 1000 && Math.abs(price - Math.round(price / 1000) * 1000) < 100) {
-    price = Math.round(price / 1000) * 1000;
-  }
+  const price = Number(item.price ?? item.price_vnd ?? item.priceVnd ?? 0);
 
   const rawChapters = Array.isArray(item.chapters) ? item.chapters : [];
   const mappedChapters: Chapter[] | undefined =
@@ -98,9 +98,9 @@ function mapBackendCourseToCourse(item: any): Course {
     status,
     hasPublicationStatus: ["PUBLISHED", "DRAFT", "HIDDEN", "ARCHIVED"].includes(rawStatus),
     totalDurationSeconds: item.total_duration ?? undefined,
-    studentCount: item.enrolled_count ?? item.student_count ?? item.studentCount ?? 0,
-    lessonCount: item.lesson_count ?? item.total_lessons ?? item.lessonCount ?? 0,
-    chapterCount: item.chapter_count ?? rawChapters.length ?? item.chapterCount ?? 0,
+    studentCount: readCount(item.enrolled_count ?? item.student_count ?? item.studentCount),
+    lessonCount: readCount(item.lesson_count ?? item.total_lessons ?? item.lessonCount),
+    chapterCount: readCount(item.chapter_count ?? item.chapterCount ?? mappedChapters?.length),
     thumbnailUrl: item.thumbnail_url || item.thumbnailUrl,
     createdAt: item.created_at || item.createdAt || "",
     updatedAt: item.updated_at || item.updatedAt || "",
@@ -310,15 +310,20 @@ export const courseService = {
       if (!session) throw new Error("Thiếu bản gốc để đối chiếu đề cương.");
       return saveOutlineForm(id, payload, session);
     }
-    return writeCourse(id, courseFields(payload));
+    const saved = await writeCourse(id, courseFields(payload));
+    if (saved.id !== id || (payload.status && (!saved.hasPublicationStatus || saved.status !== payload.status))) {
+      throw new Error("Chưa xác minh được trạng thái khóa học sau khi cập nhật.");
+    }
+    return saved;
   },
 
   async deleteCourse(id: string): Promise<{ success: boolean }> {
     if (isMockEnabled()) {
       return mockDeleteCourse(id);
     }
-    const response = await apiClient.delete<{ success: boolean }>(`/admin/courses/${id}`);
-    return response.data;
+    const { data } = await apiClient.delete<{ message: string; course_id: string }>(`/admin/courses/${id}`);
+    if (data?.course_id !== id) throw new Error("Chưa xác minh được khóa học đã xóa.");
+    return { success: true };
   },
 
   async getCategories(): Promise<Category[]> {

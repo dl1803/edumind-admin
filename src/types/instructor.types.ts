@@ -33,6 +33,8 @@ export interface Instructor {
   email?: string;
   phone?: string;
   courseCount: number;
+  hasCourseCount?: boolean;
+  hasStatus?: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;
@@ -147,6 +149,8 @@ export function inferSpecialtyAndDegree(
 export function mapBackendInstructorToInstructor(raw: any): Instructor {
   const fullName = raw.name || raw.fullName || "Chưa đặt tên";
   const rawTitle = raw.title || "";
+  const count = raw.courses_count ?? raw.courseCount;
+  const hasCourseCount = Number.isSafeInteger(count) && count >= 0;
   return {
     id: raw.id || "",
     fullName,
@@ -156,15 +160,14 @@ export function mapBackendInstructorToInstructor(raw: any): Instructor {
     workplace: raw.workplace,
     email: raw.email || undefined,
     phone: raw.phone || undefined,
-    courseCount:
-      typeof raw.courses_count === "number"
-        ? raw.courses_count
-        : raw.courseCount || 0,
+    courseCount: hasCourseCount ? count : 0,
+    hasCourseCount,
+    hasStatus: typeof (raw.is_active ?? raw.isActive) === "boolean",
     isActive:
       typeof raw.is_active === "boolean"
         ? raw.is_active
         : raw.isActive ?? true,
-    createdAt: raw.created_at || raw.createdAt || new Date().toISOString(),
+    createdAt: raw.created_at || raw.createdAt || "",
     updatedAt: raw.updated_at || raw.updatedAt,
   };
 }

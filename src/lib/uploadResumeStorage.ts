@@ -7,7 +7,9 @@ export function loadPendingUpload(): PendingUpload | null {
     const raw = window.localStorage.getItem(STORAGE_KEYS.PENDING_VIDEO_UPLOAD);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as PendingUpload;
-    if (!parsed.videoId || !parsed.uploadId || !Array.isArray(parsed.parts)) return null;
+    if (!parsed?.videoId || !parsed.uploadId || !Array.isArray(parsed.parts)) return null;
+    parsed.parts = parsed.parts.filter(part => Number.isSafeInteger(part?.partNumber) &&
+      part.partNumber > 0 && typeof part.etag === "string" && part.etag.trim());
     return parsed;
   } catch {
     return null;
