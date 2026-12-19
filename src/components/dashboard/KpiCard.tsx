@@ -3,116 +3,59 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  CurrencyCircleDollar,
-  Users,
-  Sparkle,
-  FilmStrip,
-  ArrowUpRight,
-  ArrowDownRight,
-  WarningCircle,
-  HourglassSimple,
+  CurrencyCircleDollar, Users, Sparkle, FilmStrip, ArrowUpRight, ArrowDownRight, WarningCircle,
 } from '@phosphor-icons/react';
-import { KpiStat } from '@/types/dashboard.types';
+import type { KpiStat } from '@/types/dashboard.types';
 
-interface KpiCardProps {
-  stat: KpiStat;
-}
+const icons = {
+  revenue: CurrencyCircleDollar,
+  students: Users,
+  ai_questions: Sparkle,
+  videos: FilmStrip,
+};
 
-export function KpiCard({ stat }: KpiCardProps) {
-  const config = {
-    revenue: {
-      borderColor: 'border-l-[#059669]',
-      iconBg: 'bg-emerald-50 text-[#059669]',
-      icon: <CurrencyCircleDollar size={20} weight="fill" />,
-    },
-    students: {
-      borderColor: 'border-l-[#7C3AED]',
-      iconBg: 'bg-purple-50 text-[#7C3AED]',
-      icon: <Users size={20} weight="fill" />,
-    },
-    ai_questions: {
-      borderColor: 'border-l-[#8B5CF6]',
-      iconBg: 'bg-purple-100 text-[#7C3AED]',
-      icon: <Sparkle size={20} weight="fill" />,
-    },
-    videos: {
-      borderColor: 'border-l-[#D97706]',
-      iconBg: 'bg-amber-50 text-[#D97706]',
-      icon: <FilmStrip size={20} weight="fill" />,
-    },
-  }[stat.type];
-
+export function KpiCard({ stat }: { stat: KpiStat }) {
+  const Icon = icons[stat.type];
   const content = (
-    <div
-      className={`bg-white rounded-xl border border-purple-100/90 border-l-4 ${config.borderColor} shadow-xs p-5 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer group h-full`}
-    >
-      <div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
-              {stat.label}
-            </span>
-            {stat.type === 'ai_questions' && (
-              <span className="px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[9px] font-bold flex items-center gap-0.5">
-                <Sparkle size={10} weight="bold" /> AI
-              </span>
-            )}
-          </div>
-          <div
-            className={`w-9 h-9 rounded-lg ${config.iconBg} flex items-center justify-center text-lg group-hover:scale-105 transition`}
-          >
-            {config.icon}
-          </div>
-        </div>
-
-        {stat.type === 'videos' ? (
-          <div className="flex items-baseline gap-2 mt-1.5">
-            <p className="text-[22px] font-bold text-neutral-900 font-mono tracking-tight">
-              {stat.value}
-            </p>
-            {stat.errorCount ? (
-              <span className="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold flex items-center gap-0.5">
-                <WarningCircle size={12} weight="bold" /> {stat.errorCount} lỗi
-              </span>
-            ) : null}
-          </div>
-        ) : (
-          <p className="text-[22px] font-bold text-neutral-900 font-mono mt-1.5 tracking-tight">
-            {stat.value}
-          </p>
-        )}
+    <div className="flex h-full min-w-0 flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-4 transition-colors group-hover:border-primary-300 2xl:p-5">
+      <div className="flex items-center gap-2 text-sm leading-[22px] text-neutral-700">
+        <Icon size={20} aria-hidden="true" />
+        {stat.label}
       </div>
-
-      <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-neutral-100">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[32px] font-bold leading-10 text-neutral-900 tabular-nums [overflow-wrap:anywhere]">
+          {stat.value}
+        </p>
+        {stat.type === 'videos' && stat.errorCount ? (
+          <span className="flex items-center gap-1 rounded-full bg-error-100 px-2 py-1 text-xs font-medium leading-[18px] text-error-700">
+            <WarningCircle size={16} aria-hidden="true" /> {stat.errorCount} lỗi
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center gap-2 text-xs leading-[18px]">
         {stat.type === 'videos' ? (
           <>
-            <span className="text-amber-700 font-medium flex items-center gap-1.5">
-              <HourglassSimple size={14} weight="fill" /> {stat.statusText}
-            </span>
-            <span className="text-purple-700 font-semibold text-[11px] group-hover:underline">
-              Chi tiết →
+            <span className="text-neutral-600">{stat.statusText}</span>
+            <span className="ml-auto flex items-center gap-1 font-medium text-primary-700 group-hover:underline">
+              Chi tiết <ArrowUpRight size={16} aria-hidden="true" />
             </span>
           </>
         ) : (
           <>
-            <span
-              className={`font-bold flex items-center gap-1 ${
-                stat.isPositive ? 'text-emerald-700' : 'text-rose-700'
-              }`}
-            >
-              {stat.isPositive ? (
-                <ArrowUpRight size={14} weight="bold" />
-              ) : (
-                <ArrowDownRight size={14} weight="bold" />
-              )}
+            <span className={`flex items-center gap-1 font-semibold tabular-nums ${stat.isPositive ? 'text-success-700' : 'text-error-700'}`}>
+              {stat.isPositive ? <ArrowUpRight size={16} aria-hidden="true" /> : <ArrowDownRight size={16} aria-hidden="true" />}
               {stat.isPositive ? `+${stat.deltaPercent}%` : `-${stat.deltaPercent}%`}
             </span>
-            <span className="text-neutral-400 text-[11px]">{stat.deltaLabel}</span>
+            <span className="text-neutral-600">{stat.deltaLabel}</span>
           </>
         )}
       </div>
     </div>
   );
 
-  return stat.linkHref ? <Link href={stat.linkHref}>{content}</Link> : content;
+  return stat.linkHref ? (
+    <Link href={stat.linkHref} className="group min-w-0 rounded-xl focus-visible:outline-primary-700">
+      {content}
+    </Link>
+  ) : content;
 }
