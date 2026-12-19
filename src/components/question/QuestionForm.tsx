@@ -162,23 +162,17 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
   const hasExplanation = (explanation ?? "").trim().length > 0;
 
   return (
-    <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="space-y-5 rounded-2xl border border-purple-100 bg-white p-7 shadow-xs">
-        <div className="space-y-1.5 pb-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-1.5 text-xs font-bold text-neutral-800">
-              <span>Loại câu hỏi</span>
-              <span className="text-error-600">*</span>
-            </label>
-            <span className="text-[11px] text-neutral-400">
-              Chọn loại câu hỏi để hiển thị phần nhập nội dung tương ứng
-            </span>
-          </div>
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]">
+      <div className="min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+        <div className="space-y-3 border-b border-neutral-200 pb-6">
+          <h2 className="text-base font-semibold text-neutral-900">
+            Loại câu hỏi <span className="text-error-600">*</span>
+          </h2>
 
           <div
             role="radiogroup"
             aria-label="Loại câu hỏi"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl border border-neutral-200/80 bg-neutral-100/90 p-1"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1 sm:grid-cols-4"
           >
             {QUESTION_TYPES.map((value) => {
               const isSelected = type === value;
@@ -190,10 +184,10 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
                   aria-checked={isSelected}
                   onClick={() => requestTypeChange(value)}
                   className={cn(
-                    "flex cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs transition",
+                    "flex min-h-10 cursor-pointer items-center justify-center gap-1 rounded-lg border px-1 text-sm transition [&>svg]:shrink-0",
                     isSelected
-                      ? "border border-purple-200 bg-white font-bold text-purple-700 shadow-xs"
-                      : "font-medium text-neutral-600 hover:bg-white/60 hover:text-purple-700"
+                      ? "border-primary-300 bg-white font-semibold text-primary-700 shadow-sm"
+                      : "border-transparent font-medium text-neutral-700 hover:bg-white hover:text-primary-700"
                   )}
                 >
                   {TYPE_ICONS[value]}
@@ -209,16 +203,12 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
           )}
         </div>
 
-        <div className="border-b border-purple-100 pb-3 pt-1">
-          <h2 className="text-sm font-bold text-neutral-900">{QUESTION_TYPE_LABELS[type]}</h2>
-        </div>
-
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="question-content" className="text-xs font-bold text-neutral-800">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="question-content" className="text-base font-semibold text-neutral-900">
               {CONTENT_LABELS[type]} <span className="text-error-600">*</span>
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-neutral-400">
+            <span className="font-mono text-xs tabular-nums text-neutral-600">
               {(content ?? "").length}/{QUESTION_CONTENT_MAX} ký tự
             </span>
           </div>
@@ -229,10 +219,10 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
             aria-invalid={Boolean(errors.content)}
             placeholder={CONTENT_PLACEHOLDERS[type]}
             className={cn(
-              "block w-full resize-none rounded-xl border bg-neutral-50 p-3.5 text-xs font-medium leading-relaxed text-neutral-900 placeholder:text-neutral-400 transition focus:bg-white focus:outline-none focus:ring-1",
+              "block w-full resize-y rounded-lg border p-3 text-sm leading-[22px] text-neutral-900 placeholder:text-neutral-500 transition focus:bg-white focus:outline-none focus:ring-1",
               errors.content
                 ? "border-error-600 focus:border-error-600 focus:ring-error-600"
-                : "border-neutral-200 focus:border-purple-500 focus:ring-purple-500"
+                : "border-neutral-300 focus:border-primary-600 focus:ring-purple-500"
             )}
             {...register("content")}
           />
@@ -262,11 +252,11 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
           />
         )}
 
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2 border-t border-neutral-200 pt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="question-explanation"
-              className="flex items-center gap-1.5 text-xs font-bold text-neutral-800"
+              className="flex items-center gap-1.5 text-base font-semibold text-neutral-900"
             >
               <Info
                 size={15}
@@ -275,7 +265,7 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
               />
               <span>{EXPLANATION_LABELS[type]}</span>
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-neutral-400">
+            <span className="font-mono text-xs tabular-nums text-neutral-600">
               {(explanation ?? "").length}/{QUESTION_EXPLANATION_MAX} ký tự
             </span>
           </div>
@@ -285,14 +275,14 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
               rows={3}
               aria-label="Giải thích chi tiết"
               aria-invalid={Boolean(errors.explanation)}
-              placeholder="Nhập giải thích kiến thức tại sao đáp án này chính xác (tùy chọn)..."
+              placeholder="Nhập lời giải thích hoặc gợi ý cho học viên (tùy chọn)"
               className={cn(
-                "block w-full resize-none rounded-xl border p-3.5 text-xs font-medium leading-relaxed placeholder:text-neutral-400 transition focus:bg-white focus:outline-none focus:ring-1",
+                "block w-full resize-y rounded-lg border p-3 text-sm leading-[22px] placeholder:text-neutral-500 transition focus:bg-white focus:outline-none focus:ring-1",
                 errors.explanation
                   ? "border-error-600 bg-neutral-50 text-neutral-900 focus:border-error-600 focus:ring-error-600"
                   : hasExplanation
                   ? "border-blue-200 bg-blue-50/50 text-blue-950 focus:border-blue-500 focus:ring-blue-500"
-                  : "border-neutral-200 bg-neutral-50 text-neutral-800 focus:border-purple-500 focus:ring-purple-500"
+                  : "border-neutral-300 text-neutral-800 focus:border-purple-500 focus:ring-purple-500"
               )}
               {...register("explanation")}
             />
@@ -304,34 +294,44 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
                   </p>
                 )}
               </div>
-              <p className="text-right text-[11px] font-medium text-neutral-400">
+              <p className="text-right text-xs font-medium text-neutral-600">
                 Hiển thị cho học viên sau khi hoàn thành bài tập
               </p>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 border-t border-purple-100 pt-3 md:grid-cols-3">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-neutral-800">
+      </div>
+
+      <aside className="min-w-0 space-y-4">
+        <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+          <h2 className="text-base font-semibold text-neutral-900">Thông tin chung</h2>
+          <div className="min-w-0 space-y-2">
+            <label className="block text-sm font-medium text-neutral-800">
               Độ khó câu hỏi <span className="text-error-600">*</span>
             </label>
             <Controller
               name="difficulty"
               control={control}
               render={({ field }) => (
-                <SelectDropdown
-                  value={field.value}
-                  options={DIFFICULTIES.map((value) => ({
-                    label: DIFFICULTY_LABELS[value],
-                    value,
-                  }))}
-                  onChange={field.onChange}
-                  placeholder="Chọn độ khó"
-                  placement="top"
-                  fullWidth
-                  error={Boolean(errors.difficulty)}
-                />
+                <div role="group" aria-label="Độ khó câu hỏi" className="grid grid-cols-[1fr_1.5fr_1fr] gap-1 rounded-lg bg-neutral-100 p-1">
+                  {DIFFICULTIES.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={field.value === value}
+                      onClick={() => field.onChange(value)}
+                      className={cn(
+                        "min-h-9 rounded-md border text-sm font-medium transition",
+                        field.value === value
+                          ? "border-primary-300 bg-white text-primary-700"
+                          : "border-transparent text-neutral-700 hover:bg-white"
+                      )}
+                    >
+                      {DIFFICULTY_LABELS[value]}
+                    </button>
+                  ))}
+                </div>
               )}
             />
             {errors.difficulty && (
@@ -341,11 +341,12 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-neutral-800">
+          <div className="min-w-0 space-y-2">
+            <label className="block text-sm font-medium text-neutral-800">
               Khóa học (tùy chọn)
             </label>
             <SelectDropdown
+              title="Khóa học"
               value={courseId}
               options={[{ label: "Không gắn khóa học", value: "" }, ...courseOptions]}
               onChange={(value) => {
@@ -353,14 +354,15 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
                 setValue("lessonId", "", { shouldDirty: true });
               }}
               placeholder="Chọn khóa học"
-              placement="top"
+              className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+              dropdownClassName="[&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
               fullWidth
               disabled={isLoadingCourses}
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-neutral-800">
+          <div className="min-w-0 space-y-2">
+            <label className="block text-sm font-medium text-neutral-800">
               Bài giảng liên quan (tùy chọn)
             </label>
             <Controller
@@ -368,19 +370,28 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
               control={control}
               render={({ field }) => (
                 <SelectDropdown
+                  title="Bài giảng liên quan"
                   value={field.value}
                   options={[{ label: "Không gắn bài giảng", value: "" }, ...lessonOptions]}
                   onChange={field.onChange}
                   placeholder="Không gắn bài giảng"
-                  placement="top"
+                  className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+                  dropdownClassName="[&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
                   fullWidth
                   disabled={!courseId || isLoadingLessons}
                 />
               )}
             />
+            <p className="text-xs leading-5 text-neutral-600">Chọn khóa học để xem các bài giảng tương ứng.</p>
           </div>
         </div>
-      </div>
+        {isDirty && (
+          <p role="status" className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-900">
+            <Info size={18} className="shrink-0" />
+            Bạn có thay đổi chưa lưu.
+          </p>
+        )}
+      </aside>
 
       <ConfirmDialog
         open={pendingType !== null}
