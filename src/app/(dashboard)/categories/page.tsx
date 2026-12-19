@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   Plus,
   MagnifyingGlass,
-  CaretRight,
 } from "@phosphor-icons/react";
 import { useCategoriesList, useSaveCategory, useDeleteCategory } from "@/hooks/useCategories";
 import {
@@ -19,7 +18,7 @@ import { CategoryFormModal } from "@/components/category/CategoryFormModal";
 import { DeleteCategoryModal } from "@/components/category/DeleteCategoryModal";
 import { Category, CategoryFormValues } from "@/types/category.types";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { TopBarContent } from "@/context/TopBarContext";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 export default function CategoriesPage() {
   const { data: categories = [], isLoading, isError, refetch } = useCategoriesList();
@@ -114,60 +113,44 @@ export default function CategoriesPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <TopBarContent
-        breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <Link
-              href="/courses"
-              className="text-neutral-500 hover:text-purple-700 font-medium transition"
-            >
-              Khóa học
-            </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <span className="font-bold text-neutral-900">Quản lý danh mục</span>
-          </div>
-        }
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader
+        title="Quản lý danh mục"
+        description="Phân loại khóa học để học viên dễ tìm theo chủ đề."
         actions={
-          <div className="flex items-center gap-3">
+          <>
             <Link
               href="/courses"
-              className="px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:text-neutral-900 bg-white border border-neutral-200 rounded-xl shadow-2xs flex items-center gap-1.5 transition hover:bg-neutral-50"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
             >
-              <ArrowLeft size={14} weight="bold" />
-              <span>Về danh sách khóa học</span>
+              <ArrowLeft size={16} aria-hidden="true" />
+              Danh sách khóa học
             </Link>
-
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 font-bold text-xs transition cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800"
             >
-              <Plus size={14} weight="bold" />
-              <span>Thêm danh mục</span>
+              <Plus size={16} weight="bold" aria-hidden="true" />
+              Thêm danh mục
             </button>
-          </div>
+          </>
         }
       />
 
-      {/* Filter / Search Bar & Sort Tools */}
-      <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-neutral-100 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm">
-              <MagnifyingGlass size={16} />
-            </span>
+      <section aria-label="Danh sách danh mục" className="rounded-xl border border-neutral-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 p-4">
+          <div className="relative w-full sm:max-w-sm sm:flex-1">
+            <MagnifyingGlass size={20} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
             <input
-              type="text"
+              type="search"
+              aria-label="Tìm kiếm danh mục"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm kiếm danh mục theo tên..."
-              className="w-full pl-9 pr-3.5 py-2 text-xs bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-none focus:border-purple-600 text-neutral-800 transition"
+              className="h-10 w-full rounded-lg border border-neutral-200 pl-10 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-100"
             />
           </div>
-
-          {/* Sort Tool Dropdown */}
           <CategorySortDropdown
             showDates={showDates}
             sortKey={sortKey}
@@ -179,40 +162,31 @@ export default function CategoriesPage() {
           />
         </div>
 
-        <span className="text-xs text-neutral-400 font-medium whitespace-nowrap">
-          Tổng cộng:{" "}
-          <strong className="text-neutral-800">
-            {filteredAndSortedCategories.length}
-          </strong>{" "}
-          danh mục
-        </span>
-      </div>
-
-      {/* Main Table or Loading Skeleton */}
-      {isError ? (
-        <div role="alert" className="rounded-xl border border-neutral-200 bg-white p-6 text-center">
-          Không thể tải danh mục.
-          <button onClick={() => refetch()} className="ml-2 font-medium text-primary-700">Thử lại</button>
-        </div>
-      ) : isLoading ? (
-        <div className="bg-white rounded-2xl shadow-xs border border-neutral-100 p-6 space-y-4">
-          <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
-        </div>
-      ) : (
-        <CategoryTable
-          categories={filteredAndSortedCategories}
-          onEdit={handleOpenEdit}
-          onDelete={handleOpenDelete}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={handleSortChange}
-          isSearching={Boolean(searchTerm.trim())}
-          onResetSearch={() => setSearchTerm("")}
-        />
-      )}
+        {isError ? (
+          <div role="alert" className="p-6 text-center">
+            Không thể tải danh mục.
+            <button onClick={() => refetch()} className="ml-2 font-medium text-primary-700">Thử lại</button>
+          </div>
+        ) : isLoading ? (
+          <div className="p-4 space-y-4">
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+          </div>
+        ) : (
+          <CategoryTable
+            categories={filteredAndSortedCategories}
+            onEdit={handleOpenEdit}
+            onDelete={handleOpenDelete}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={handleSortChange}
+            isSearching={Boolean(searchTerm.trim())}
+            onResetSearch={() => setSearchTerm("")}
+          />
+        )}
+      </section>
 
       {/* Form Modal (Create / Edit) */}
       <CategoryFormModal

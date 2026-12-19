@@ -61,11 +61,11 @@ export function CategoryTable({
 
   if (categories.length === 0) {
     return (
-      <div className="bg-white rounded-2xl shadow-xs border border-neutral-100 p-12 text-center space-y-2">
+      <div className="p-8 sm:p-12 text-center space-y-2">
         <p className="text-sm font-semibold text-neutral-800">
           {isSearching ? "Không tìm thấy danh mục nào phù hợp" : "Chưa có danh mục nào"}
         </p>
-        <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+        <p className="text-sm text-neutral-600 max-w-sm mx-auto">
           {isSearching
             ? "Không có kết quả nào khớp với từ khóa tìm kiếm của bạn. Hãy thử tìm với từ khóa khác."
             : "Hãy bấm vào nút \"Thêm danh mục\" ở trên để tạo danh mục đầu tiên cho hệ thống."}
@@ -74,7 +74,7 @@ export function CategoryTable({
           <button
             type="button"
             onClick={onResetSearch}
-            className="mt-2 px-3.5 py-1.5 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-xl transition cursor-pointer"
+            className="mt-2 px-4 py-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-xl transition cursor-pointer"
           >
             Xóa tìm kiếm
           </button>
@@ -88,30 +88,30 @@ export function CategoryTable({
     if (sortKey !== key) {
       return (
         <CaretUpDown
-          size={13}
-          className="text-neutral-400 opacity-60 group-hover/th:opacity-100 transition"
+          size={16}
+          className="text-neutral-500 opacity-60 group-hover/th:opacity-100 transition"
         />
       );
     }
     return sortDir === "asc" ? (
-      <CaretUp size={13} weight="bold" className="text-purple-600" />
+      <CaretUp size={16} weight="bold" className="text-primary-600" />
     ) : (
-      <CaretDown size={13} weight="bold" className="text-purple-600" />
+      <CaretDown size={16} weight="bold" className="text-primary-600" />
     );
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-xs border border-neutral-100">
-      <div className="overflow-x-auto rounded-t-2xl">
-        <table className="w-full text-left border-collapse min-w-[760px]">
+    <div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[640px] text-sm leading-[22px]">
           <thead>
-            <tr className="bg-purple-50/40 text-[11px] font-bold text-neutral-600 uppercase tracking-wider border-b border-purple-100/80 whitespace-nowrap">
+            <tr className="bg-neutral-50 text-[13px] leading-5 text-neutral-700 border-b border-neutral-200 whitespace-nowrap">
               {/* Tên danh mục */}
-              <th className="py-3.5 px-6 min-w-[280px] text-left">
+              <th className="py-3 px-4 min-w-56 text-left">
                 <button
                   type="button"
                   onClick={() => onSort?.("name")}
-                  className="group/th inline-flex items-center gap-1.5 font-bold uppercase cursor-pointer hover:text-purple-700 transition"
+                  className="group/th inline-flex items-center gap-2 font-semibold cursor-pointer hover:text-primary-700 transition"
                   title="Sắp xếp theo tên danh mục"
                 >
                   <span>Tên danh mục</span>
@@ -120,11 +120,11 @@ export function CategoryTable({
               </th>
 
               {/* Số khóa học */}
-              <th className="py-3.5 px-6 w-44 min-w-[140px] text-center">
+              <th className="py-3 px-4 w-44 min-w-[140px] text-center">
                 <button
                   type="button"
                   onClick={() => onSort?.("courseCount")}
-                  className="group/th inline-flex items-center justify-center gap-1.5 font-bold uppercase cursor-pointer hover:text-purple-700 transition"
+                  className="group/th inline-flex items-center justify-center gap-2 font-semibold cursor-pointer hover:text-primary-700 transition"
                   title="Sắp xếp theo số khóa học"
                 >
                   <span>Số khóa học</span>
@@ -133,11 +133,11 @@ export function CategoryTable({
               </th>
 
               {showDates && (
-              <th className="py-3.5 px-6 w-44 min-w-[140px] text-center">
+              <th className="py-3 px-4 w-44 min-w-[140px] text-center">
                 <button
                   type="button"
                   onClick={() => onSort?.("createdAt")}
-                  className="group/th inline-flex items-center justify-center gap-1.5 font-bold uppercase cursor-pointer hover:text-purple-700 transition"
+                  className="group/th inline-flex items-center justify-center gap-2 font-semibold cursor-pointer hover:text-primary-700 transition"
                   title="Sắp xếp theo ngày tạo"
                 >
                   <span>Ngày tạo</span>
@@ -147,65 +147,65 @@ export function CategoryTable({
               )}
 
               {/* Hành động */}
-              <th className="py-3.5 px-6 w-36 min-w-[120px] text-center">Hành động</th>
+              <th className="py-3 px-4 w-36 min-w-[120px] text-center font-semibold">Hành động</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100 text-xs text-neutral-800">
+          <tbody className="divide-y divide-neutral-200 text-sm text-neutral-800">
             {paginatedCategories.map((category) => (
               <tr
                 key={category.id}
-                className="hover:bg-purple-50/30 transition group"
+                className="hover:bg-primary-50/30 transition group"
               >
                 {/* Tên danh mục & Mô tả */}
-                <td className="py-3.5 px-6 text-left">
-                  <div className="text-left">
+                <td className="py-3 px-4 text-left">
+                  <div className="max-w-lg [overflow-wrap:anywhere]">
                     <button
                       type="button"
                       onClick={() => onEdit(category)}
-                      className="font-semibold text-neutral-900 text-sm hover:text-purple-700 transition-colors block text-left cursor-pointer"
+                      className="break-words font-medium text-neutral-900 text-sm hover:text-primary-700 transition-colors block text-left cursor-pointer"
                     >
                       {category.name}
                     </button>
-                    <span className="text-xs text-neutral-400 mt-0.5 block truncate max-w-md">
+                    <span className="mt-1 block max-w-md truncate text-xs leading-[18px] text-neutral-600">
                       {category.description || category.slug}
                     </span>
                   </div>
                 </td>
 
                 {/* Số khóa học (Flat Text) */}
-                <td className="py-3.5 px-6 text-center font-sans tabular-nums text-neutral-700 text-xs font-medium whitespace-nowrap">
+                <td className="py-3 px-4 text-center font-sans tabular-nums text-neutral-700 text-sm font-medium whitespace-nowrap">
                   {category.courseCount > 0 ? (
                     <span>{category.courseCount} khóa học</span>
                   ) : (
-                    <span className="text-neutral-400">0 khóa học</span>
+                    <span className="text-neutral-500">0 khóa học</span>
                   )}
                 </td>
 
                 {showDates && (
-                <td className="py-3.5 px-6 text-center font-sans tabular-nums text-neutral-600 text-xs whitespace-nowrap">
+                <td className="py-3 px-4 text-center font-sans tabular-nums text-neutral-600 text-sm whitespace-nowrap">
                   {formatDate(category.createdAt)}
                 </td>
                 )}
 
                 {/* Thao tác Sửa / Xóa */}
-                <td className="py-3.5 px-6 text-center whitespace-nowrap">
+                <td className="py-3 px-4 text-center whitespace-nowrap">
                   <div className="inline-flex items-center justify-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => onEdit(category)}
-                      className="px-2.5 py-1 text-purple-700 hover:bg-purple-50 rounded-lg transition font-medium text-xs inline-flex items-center gap-1 border border-purple-200 cursor-pointer"
+                      className="px-3 h-8 text-primary-700 hover:bg-primary-50 rounded-lg transition font-medium text-sm inline-flex items-center gap-1 border border-primary-200 cursor-pointer"
                       title="Chỉnh sửa danh mục"
                     >
-                      <PencilSimple size={14} weight="bold" />
+                      <PencilSimple size={16} weight="bold" />
                       <span>Sửa</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onDelete(category)}
-                      className="px-2.5 py-1 text-red-600 hover:bg-red-50 rounded-lg transition font-medium text-xs inline-flex items-center gap-1 border border-red-200 cursor-pointer"
+                      className="px-3 h-8 text-error-600 hover:bg-error-50 rounded-lg transition font-medium text-sm inline-flex items-center gap-1 border border-error-200 cursor-pointer"
                       title="Xóa danh mục"
                     >
-                      <Trash size={14} weight="bold" />
+                      <Trash size={16} weight="bold" />
                       <span>Xóa</span>
                     </button>
                   </div>
@@ -217,8 +217,8 @@ export function CategoryTable({
       </div>
 
       {/* Table Footer with dynamic pagination */}
-      <div className="p-4 border-t border-purple-100 bg-white flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-500 rounded-b-2xl">
-        <div className="flex items-center gap-3">
+      <div className="p-4 border-t border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-600 rounded-b-xl">
+        <div className="flex flex-wrap items-center gap-3">
           <span>
             Hiển thị{" "}
             <strong className="text-neutral-800 font-bold tabular-nums">

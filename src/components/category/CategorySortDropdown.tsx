@@ -32,9 +32,11 @@ export function CategorySortDropdown({
   onSelect,
 }: CategorySortDropdownProps) {
   return (
-    <div className="flex items-center gap-2 text-xs font-medium select-none">
-      <span className="text-neutral-500">Sắp xếp:</span>
+    <div className="flex w-full items-center gap-2 text-sm font-medium sm:w-auto">
+      <span className="shrink-0 text-neutral-600">Sắp xếp:</span>
       <SelectDropdown
+        fullWidth
+        className="h-10 !rounded-lg !bg-white !text-sm sm:min-w-56"
         title="Công cụ sắp xếp danh mục"
         value={`${sortKey}-${sortDir}`}
         options={SORT_OPTIONS.filter(opt => showDates || opt.key !== "createdAt").map((opt) => ({
