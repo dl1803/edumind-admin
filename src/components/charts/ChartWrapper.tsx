@@ -7,6 +7,7 @@ interface ChartWrapperProps {
   subtitle?: string;
   actions?: React.ReactNode;
   footer?: React.ReactNode;
+  stretch?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -16,6 +17,7 @@ export function ChartWrapper({
   subtitle,
   actions,
   footer,
+  stretch = false,
   children,
   className = '',
 }: ChartWrapperProps) {
@@ -23,7 +25,7 @@ export function ChartWrapper({
     <div
       className={`bg-white p-6 rounded-xl border border-purple-100/80 shadow-xs flex flex-col justify-between ${className}`}
     >
-      <div>
+      <div className={stretch ? 'flex flex-1 flex-col' : undefined}>
         <div className="flex items-center justify-between mb-2">
           <div>
             <h3 className="text-sm font-bold text-neutral-900">{title}</h3>
@@ -32,7 +34,7 @@ export function ChartWrapper({
           {actions && <div>{actions}</div>}
         </div>
 
-        <div className="w-full relative pt-2 min-h-[220px]">
+        <div className={`w-full relative pt-2 min-h-[220px] ${stretch ? 'flex flex-1 flex-col' : ''}`}>
           {children}
         </div>
       </div>

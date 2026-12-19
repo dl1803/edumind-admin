@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CaretRight, Eye, EyeSlash, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { Eye, EyeSlash, Lightbulb, Sparkle, WarningCircle } from '@phosphor-icons/react';
 import { useLogin } from '@/hooks/useAuth';
 import { loginSchema, type LoginFormData } from '@/lib/validators';
 
@@ -104,7 +104,7 @@ function LoginFormContent() {
             Từ bài giảng số<br />đến trợ giảng AI
           </h2>
           <p className="text-base leading-6 text-primary-100">
-            Tổ chức khóa học, theo dõi xử lý video và duyệt phụ đề trước khi đồng bộ nội dung cho trợ giảng AI.
+            Quản lý khóa học, theo dõi tiến độ xử lý video và tìm hiểu những chủ đề học viên thường hỏi.
           </p>
         </div>
         <Image
@@ -115,17 +115,14 @@ function LoginFormContent() {
           sizes="(min-width: 1600px) 640px, 44vw"
           className="mx-auto h-auto max-h-[min(100vh-448px,480px)] w-auto max-w-full rounded-xl object-contain"
         />
-        <div className="mx-auto w-full max-w-[640px] border-t border-primary-800 pt-4">
-          <p className="text-xs leading-[18px] text-primary-200">Quy trình xử lý bài giảng</p>
-          <ol className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium xl:gap-3">
-            {['Video bài giảng', 'Duyệt phụ đề', 'Đồng bộ AI'].map((step, index) => (
-              <li key={step} className="flex items-center gap-2">
-                {index > 0 && <CaretRight size={16} aria-hidden="true" className="text-primary-300" />}
-                <span className="text-xs leading-[18px] text-primary-300">0{index + 1}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
+        <div className="mx-auto flex w-full max-w-[640px] items-start gap-3 border-t border-primary-800 pt-4">
+          <Lightbulb size={24} weight="duotone" aria-hidden="true" className="shrink-0 text-warning-100" />
+          <div>
+            <h3 className="font-semibold leading-6">Mẹo duyệt phụ đề</h3>
+            <p className="mt-1 text-sm leading-[22px] text-primary-100">
+              Đối chiếu tên riêng, thuật ngữ và số liệu với video gốc trước khi đồng bộ nội dung cho trợ giảng AI.
+            </p>
+          </div>
         </div>
       </aside>
 

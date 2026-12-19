@@ -72,8 +72,8 @@ export default function AdminDashboardPage() {
         </section>
       )}
 
-      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(352px,1fr)]">
-        <section aria-label="Biểu đồ xu hướng" className="min-w-0">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,14fr)_minmax(0,11fr)]">
+        <section aria-label="Biểu đồ xu hướng" className="grid min-w-0">
           {loading ? (
             <DashboardChartSkeleton />
           ) : summary.isError || !summary.data ? (
@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
           )}
         </section>
 
-        <section aria-label="Tiến trình Video AI" className="min-w-0">
+        <section aria-label="Tiến trình Video AI" className="grid min-w-0">
           {pipeline.isLoading ? (
             <DashboardPipelineSkeleton />
           ) : pipeline.isError || !pipeline.data ? (

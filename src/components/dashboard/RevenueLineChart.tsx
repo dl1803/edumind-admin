@@ -69,6 +69,7 @@ export function RevenueLineChart({
 
   return (
     <ChartWrapper
+      stretch={!isRevenue}
       title={title}
       subtitle={subtitle}
       actions={isRevenue && data.length > 1 ? (
@@ -97,12 +98,12 @@ export function RevenueLineChart({
         </div>
       )}
       {data.length === 0 ? (
-        <p className="h-52 flex items-center justify-center text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
+        <p className="flex h-52 flex-1 items-center justify-center text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
           {emptyMessage}
         </p>
       ) : (
-        <div className={singlePoint ? 'h-24 w-full' : isRevenue ? 'h-52 w-full' : 'h-56 w-full sm:h-72'}>
-          <ResponsiveContainer width="100%" height="100%">
+        <div className={singlePoint ? 'h-24 w-full' : isRevenue ? 'h-52 w-full' : 'relative min-h-56 w-full flex-1 sm:min-h-72'}>
+          <ResponsiveContainer width="100%" height="100%" style={isRevenue ? undefined : { position: 'absolute', inset: 0 }}>
             <AreaChart data={data} margin={singlePoint
               ? { top: 40, right: 32, left: 32, bottom: 0 }
               : isRevenue

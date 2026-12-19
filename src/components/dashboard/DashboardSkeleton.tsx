@@ -6,9 +6,12 @@ export function DashboardKpiSkeleton() {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(272px,1fr)_repeat(3,minmax(0,1fr))]" role="status" aria-label="Đang tải thống kê" aria-busy="true">
       {[1, 2, 3, 4].map((key) => (
         <div key={key} className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4 2xl:p-5">
-          <Skeleton className="h-5 w-24" />
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="size-10 rounded-xl" />
+          </div>
           <Skeleton className="h-10 w-3/4" />
-          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-6 w-32" />
         </div>
       ))}
     </div>
