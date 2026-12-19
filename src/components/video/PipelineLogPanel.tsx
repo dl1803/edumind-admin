@@ -182,32 +182,29 @@ export function PipelineLogPanel({ pipeline, updatedAt = 0 }: PipelineLogPanelPr
         </p>
       ) : (
         <div tabIndex={0} role="region" aria-label="Nhật ký xử lý video" className="max-h-96 overflow-auto">
-          <table className="w-full min-w-[640px] table-fixed border-collapse text-sm" aria-label="Bảng các mốc xử lý">
+          <table
+            className="w-full table-fixed border-collapse text-sm [&_tr>*]:px-1 [&_tr>*]:py-3 [&_tr>*]:text-center sm:[&_tr>*]:px-4"
+            aria-label="Bảng các mốc xử lý"
+          >
             <thead>
-              <tr className="sticky top-0 border-b border-neutral-200 bg-neutral-50 text-left text-sm font-semibold text-neutral-700">
-                <th className="py-3 px-6 w-[28%] text-left align-middle whitespace-nowrap">
-                  Thời gian
-                </th>
-                <th className="py-3 px-6 w-[27%] text-left align-middle whitespace-nowrap">
-                  Giai đoạn
-                </th>
-                <th className="py-3 px-6 w-[45%] text-left align-middle whitespace-nowrap">
-                  Trạng thái
-                </th>
+              <tr className="sticky top-0 border-b border-neutral-200 bg-neutral-50 text-neutral-700 [&>th]:font-semibold">
+                <th scope="col">Thời gian</th>
+                <th scope="col">Giai đoạn</th>
+                <th scope="col">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-sm leading-[22px]">
               {events.map((event) => (
                 <tr key={event.key} className="hover:bg-primary-50/30 transition">
-                  <td className="py-3 px-4 sm:px-6 text-left align-middle font-mono text-neutral-600 tabular-nums whitespace-nowrap">
+                  <td className="font-mono text-neutral-600 tabular-nums whitespace-nowrap">
                     {event.timestamp !== null ? formatClockTime(event.timestamp) : "—"}
                   </td>
-                  <td className="py-3 px-4 sm:px-6 text-left align-middle font-semibold text-neutral-900 whitespace-nowrap">
+                  <td className="font-semibold text-neutral-900">
                     {event.stage}
                   </td>
                   <td
                     className={cn(
-                      "py-3 px-4 sm:px-6 text-left align-middle [overflow-wrap:anywhere]",
+                      "[overflow-wrap:anywhere]",
                       event.tone === "error"
                         ? "text-rose-700 font-medium"
                         : event.tone === "success"
