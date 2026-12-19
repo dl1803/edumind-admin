@@ -7,6 +7,7 @@ import { CourseForm, CourseFormRef } from "@/components/course/CourseForm";
 import { useCourseDetail, useSaveCourse } from "@/hooks/useCourses";
 import { CourseFormValues } from "@/types/course.types";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
 import { ArrowLeft, CaretRight, WarningCircle } from "@phosphor-icons/react";
 
@@ -17,40 +18,43 @@ export default function EditCoursePage() {
   const formRef = useRef<CourseFormRef>(null);
 
   const { data: course, isLoading, isError } = useCourseDetail(courseId);
-  const { save, isPending } = useSaveCourse(courseId);
+  const { save, isPending, error, savedDraftId } = useSaveCourse(courseId, course);
 
   const handleUpdate = async (values: CourseFormValues) => {
     try {
       await save(values);
       router.push("/courses");
     } catch {
-      // Error is handled by mutation onError toast
+      // Form giữ bản nhập và hiển thị lỗi từ mutation.
     }
   };
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
         <TopBarContent
           breadcrumb={
-            <div className="flex items-center gap-2 text-xs">
-              <Link href="/courses" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <Link href="/courses" className="shrink-0 text-neutral-600 hover:text-primary-700">
                 Khóa học
               </Link>
-              <CaretRight size={10} className="text-neutral-400" />
-              <Link href="/courses" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+              <CaretRight size={16} aria-hidden="true" className="hidden shrink-0 text-neutral-500 sm:block" />
+              <Link href="/courses" className="hidden shrink-0 text-neutral-600 hover:text-primary-700 sm:block">
                 Danh sách khóa học
               </Link>
-              <CaretRight size={10} className="text-neutral-400" />
+              <CaretRight size={16} aria-hidden="true" className="shrink-0 text-neutral-500" />
               <Skeleton className="h-4 w-32" />
             </div>
           }
+        />
+        <PageHeader
+          title="Chỉnh sửa khóa học"
           actions={
             <Link
               href="/courses"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula font-bold text-xs"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-primary-700"
             >
-              <ArrowLeft size={14} weight="bold" />
+              <ArrowLeft size={16} aria-hidden="true" />
               <span>Về danh sách</span>
             </Link>
           }
@@ -58,17 +62,17 @@ export default function EditCoursePage() {
 
         <div className="space-y-2">
           <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-8 w-80" />
+          <Skeleton className="h-8 w-full max-w-xs" />
         </div>
-        <div className="grid grid-cols-12 gap-6">
-          <div className="col-span-8 space-y-6">
-            <Skeleton className="h-96 w-full rounded-2xl" />
-            <Skeleton className="h-64 w-full rounded-2xl" />
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            <Skeleton className="h-96 w-full rounded-xl" />
+            <Skeleton className="h-64 w-full rounded-xl" />
           </div>
-          <div className="col-span-4 space-y-6">
-            <Skeleton className="h-48 w-full rounded-2xl" />
-            <Skeleton className="h-48 w-full rounded-2xl" />
-            <Skeleton className="h-48 w-full rounded-2xl" />
+          <div className="space-y-6 lg:col-span-4">
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-xl" />
           </div>
         </div>
       </div>
@@ -77,21 +81,19 @@ export default function EditCoursePage() {
 
   if (isError || !course) {
     return (
-      <div className="min-h-[calc(100vh-220px)] flex flex-col items-center justify-center p-6">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center">
         <div className="max-w-md w-full text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto text-2xl font-bold">
-            <WarningCircle size={32} />
+          <div className="mx-auto grid size-12 place-items-center rounded-xl bg-error-100 text-error-700">
+            <WarningCircle size={24} aria-hidden="true" />
           </div>
-          <h2 className="text-base font-bold text-neutral-800">
-            Không tìm thấy thông tin khóa học yêu cầu hoặc khóa học đã bị xóa.
-          </h2>
-          <p className="text-xs text-neutral-500">
-            Mã định danh khóa học không tồn tại hoặc đã bị xóa khỏi hệ thống.
-          </p>
+          <PageHeader
+            title="Không tìm thấy khóa học"
+            description="Khóa học có thể đã bị xóa hoặc thông tin chưa tải được."
+          />
           <div className="pt-2">
             <Link
               href="/courses"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-white grad-nebula rounded-xl hover:opacity-95 transition shadow-nebula"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 active:bg-primary-900"
             >
               Quay lại danh sách khóa học
             </Link>
@@ -102,30 +104,32 @@ export default function EditCoursePage() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
       <TopBarContent
         breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <Link href="/courses" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            <Link href="/courses" className="shrink-0 text-neutral-600 hover:text-primary-700">
               Khóa học
             </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <Link href="/courses" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+            <CaretRight size={16} aria-hidden="true" className="hidden shrink-0 text-neutral-500 sm:block" />
+            <Link href="/courses" className="hidden shrink-0 text-neutral-600 hover:text-primary-700 sm:block">
               Danh sách khóa học
             </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <h1 className="text-sm font-bold text-neutral-900 truncate max-w-md">
-              {course.title}
-            </h1>
+            <CaretRight size={16} aria-hidden="true" className="shrink-0 text-neutral-500" />
+            <span className="truncate font-medium text-neutral-900">Chỉnh sửa khóa học</span>
           </div>
         }
+      />
+      <PageHeader
+        title="Chỉnh sửa khóa học"
+        description={<span className="[overflow-wrap:anywhere]">{course.title}</span>}
         actions={
           <button
             type="button"
             onClick={() => formRef.current?.requestCancel()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 font-bold text-xs transition"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-primary-700"
           >
-            <ArrowLeft size={14} weight="bold" />
+            <ArrowLeft size={16} aria-hidden="true" />
             <span>Về danh sách</span>
           </button>
         }
@@ -136,6 +140,8 @@ export default function EditCoursePage() {
         initialValues={course}
         onSubmit={handleUpdate}
         isSubmitting={isPending}
+        saveError={error}
+        savedDraftId={savedDraftId}
         isEditMode={true}
       />
     </div>

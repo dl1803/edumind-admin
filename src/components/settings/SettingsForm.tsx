@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowsClockwise, Clock, Cloud, CloudArrowUp, Cpu, CreditCard, FileVideo, FloppyDisk,
-  LinkSimple, ShieldCheck, Sliders, Sparkle, SquaresFour, Warning,
+  LinkSimple, Gear, ShieldCheck, Sliders, Sparkle, SquaresFour, Warning,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -35,16 +35,24 @@ const sections = [
     keys: ['storage_public_base_url', 'upload_max_part_bytes', 'upload_max_total_bytes'],
   },
   {
-    tab: 'ai', title: 'AI trả lời câu hỏi của học viên', icon: Cpu,
+    tab: 'ai', title: 'Mô hình AI', icon: Cpu,
     description: 'Chỉ đổi tên AI khi có hướng dẫn từ đội kỹ thuật.',
     keys: ['llm_primary_model', 'llm_fallback_model'],
   },
   {
     tab: 'ai', title: 'Cách AI tìm nội dung bài giảng', icon: Sliders,
     description: 'AI tìm các đoạn bài giảng liên quan đến câu hỏi để soạn câu trả lời.',
-    keys: ['retrieval_similarity_threshold', 'retrieval_top_k', 'chunk_size_tokens', 'chunk_overlap_tokens',
-      'retrieval_time_window_seconds', 'retrieval_time_weight', 'embedding_active_version',
-      'embedding_dim', 'chunk_config_version'],
+    keys: ['retrieval_similarity_threshold', 'retrieval_top_k', 'chunk_size_tokens', 'chunk_overlap_tokens'],
+  },
+  {
+    tab: 'ai', title: 'Ưu tiên nội dung đang xem', icon: FileVideo,
+    description: 'Khi học viên đặt câu hỏi trong video, AI ưu tiên các đoạn gần thời điểm đang phát.',
+    keys: ['retrieval_time_window_seconds', 'retrieval_time_weight'],
+  },
+  {
+    tab: 'ai', title: 'Thông số kỹ thuật', icon: Gear,
+    description: 'Chỉ thay đổi các giá trị này theo hướng dẫn của đội kỹ thuật.',
+    keys: ['embedding_active_version', 'embedding_dim', 'chunk_config_version'],
   },
   {
     tab: 'ai', title: 'Số lượt dùng AI mỗi ngày', icon: ShieldCheck,
@@ -82,7 +90,7 @@ const fieldInfo: Record<SettingKey, { label: string; unit?: string; hint?: strin
   },
   embedding_active_version: {
     label: 'Phiên bản công cụ tìm kiếm',
-    hint: 'Công cụ này giúp AI tìm các đoạn có cùng ý với câu hỏi. Chỉ đổi theo hướng dẫn của đội kỹ thuật.',
+    hint: 'Công cụ này giúp AI tìm các đoạn có cùng ý với câu hỏi.',
   },
   embedding_dim: {
     label: 'Độ dài dãy số mô tả bài giảng',
@@ -122,11 +130,11 @@ function displayUnit(key: SettingKey, original: SettingValue | undefined) {
   return { unit, factor: 1 };
 }
 
-const caption = 'text-xs leading-[18px] tracking-[0.01em] text-neutral-500';
-const labelStyle = 'text-xs font-medium leading-[18px] tracking-[0.02em] text-neutral-700';
+const caption = 'text-xs leading-[18px] text-neutral-600';
+const labelStyle = 'text-sm font-medium leading-[22px] text-neutral-800';
 const pill = 'rounded-md bg-primary-100 px-2 text-xs font-medium leading-[18px] tracking-[0.02em] text-primary-800';
 
-function RetrievalControl({ field, pending }: { field: SettingField; pending: boolean }) {
+function RetrievalControl({ field, pending, changed }: { field: SettingField; pending: boolean; changed: React.ReactNode }) {
   const { register, setValue, formState: { errors } } = useFormContext<FormValues>();
   const { key } = field;
   const { label, hint } = fieldInfo[key];
@@ -140,12 +148,12 @@ function RetrievalControl({ field, pending }: { field: SettingField; pending: bo
   return (
     <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label className={labelStyle} htmlFor={key}>{label}</label>
+        <label className={labelStyle} htmlFor={key}>{label}{changed}</label>
         <input
           id={key} type="number" step={threshold ? 'any' : 1}
           readOnly={pending} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? key + '-error' : key + '-hint'}
           className={cn(
-            'h-7 w-16 shrink-0 scroll-my-40 rounded-md border border-primary-200 bg-primary-50 px-1 text-center font-mono text-xs font-medium leading-[18px] text-primary-700 focus:outline-primary-600 [&::-webkit-inner-spin-button]:appearance-none',
+            'h-10 w-20 shrink-0 scroll-my-40 rounded-md border border-primary-200 bg-primary-50 px-1 text-center font-mono text-xs font-medium leading-[18px] text-primary-700 focus:outline-primary-600 [&::-webkit-inner-spin-button]:appearance-none',
             errors[key] && 'border-error-600 text-error-700'
           )}
           {...register(key, { valueAsNumber: true })}
@@ -179,8 +187,9 @@ function RetrievalControl({ field, pending }: { field: SettingField; pending: bo
 }
 
 function SettingsField({ field, pending }: { field: SettingField; pending: boolean }) {
-  const { control, formState: { errors, defaultValues } } = useFormContext<FormValues>();
+  const { control, formState: { errors, defaultValues, dirtyFields } } = useFormContext<FormValues>();
   const { key, kind } = field;
+  const general = field.group === 'storage' || field.group === 'payment';
   const primary = key === 'llm_primary_model';
   const model = primary || key === 'llm_fallback_model';
   const ModelIcon = primary ? Sparkle : ArrowsClockwise;
@@ -195,17 +204,24 @@ function SettingsField({ field, pending }: { field: SettingField; pending: boole
   } else if (factor > 1 && errors[key]?.type === 'invalid_type' && error === 'Phải là số nguyên') {
     message = `Giá trị này quá lẻ. Hãy thử nhập 1 ${unit} hoặc 1,5 ${unit}.`;
   }
+  const changed = dirtyFields[key] && (
+    <span aria-hidden="true" className="ml-2 inline-block rounded-md bg-primary-100 px-2 text-xs font-medium leading-[18px] text-primary-800">
+      Đã thay đổi
+    </span>
+  );
   const retrieval = key === 'retrieval_similarity_threshold' || key === 'retrieval_top_k';
 
   return (
     <div className={cn(
-      'min-w-0 focus-within:[&_label]:text-primary-700',
+      'relative min-w-0 focus-within:[&_label]:text-primary-700',
+      general && 'md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-x-6 md:py-4',
+      dirtyFields[key] && '[&_label]:text-primary-700 [&_input:not([type=range])]:border-primary-500',
       kind === 'url' && 'col-span-full',
       model && 'flex flex-col justify-between rounded-xl border border-neutral-200 p-4',
-      primary && 'border-primary-600 bg-primary-50/50 ring-1 ring-inset ring-primary-600'
+      primary && 'border-primary-200 bg-primary-50/50'
     )}>
       {retrieval ? (
-        <RetrievalControl field={field} pending={pending} />
+        <RetrievalControl field={field} pending={pending} changed={changed} />
       ) : (
         <>
           {model ? (
@@ -216,18 +232,18 @@ function SettingsField({ field, pending }: { field: SettingField; pending: boole
                   <ModelIcon size={20} weight="bold" aria-hidden="true" />
                 </span>
                 <label htmlFor={key} className="text-base font-semibold leading-6 text-neutral-900">
-                  {info.label}
+                  {info.label}{changed}
                 </label>
-                {primary && <span className={cn(pill, 'ml-auto hidden lg:inline')}>Mặc định</span>}
+                {primary && !changed && <span className={cn(pill, 'ml-auto hidden lg:inline')}>Mặc định</span>}
               </div>
               <p id={key + '-hint'} className={cn(caption, 'mt-2', primary && 'text-primary-900')}>
                 {info.hint}
               </p>
             </div>
           ) : (
-            <label htmlFor={key} className={cn(labelStyle, 'mb-2 block')}>{info.label}</label>
+            <label htmlFor={key} className={cn(labelStyle, 'mb-2 block', general && 'md:mb-0')}>{info.label}{changed}</label>
           )}
-          <div className="group relative">
+          <div className={cn("group relative min-w-0", general && numeric && "md:max-w-64")}>
             {FieldIcon && (
               <FieldIcon
                 size={20} aria-hidden="true"
@@ -268,11 +284,11 @@ function SettingsField({ field, pending }: { field: SettingField; pending: boole
               </span>
             )}
           </div>
-          {!model && info.hint && <p id={key + '-hint'} className={cn(caption, 'mt-1')}>{info.hint}</p>}
+          {!model && info.hint && <p id={key + '-hint'} className={cn(caption, 'mt-1', general && 'md:col-start-2')}>{info.hint}</p>}
         </>
       )}
       {error && (
-        <p id={key + '-error'} role="alert" className={cn(caption, 'mt-1 flex items-center gap-1 text-error-700')}>
+        <p id={key + '-error'} role="alert" className={cn(caption, 'mt-1 flex items-center gap-1 text-error-700', general && 'md:col-start-2')}>
           <Warning size={16} aria-hidden="true" />{message}
         </p>
       )}
@@ -280,7 +296,9 @@ function SettingsField({ field, pending }: { field: SettingField; pending: boole
   );
 }
 
-export function SettingsForm({ settings }: { settings: SystemSettings }) {
+export function SettingsForm({ settings: initial, readFailed = false }: { settings: SystemSettings; readFailed?: boolean }) {
+  const [settings, setSettings] = useState(initial);
+  const saving = useRef(false);
   const fields = useMemo(() => SETTING_FIELDS.filter(({ key }) => key in settings), [settings]);
   const resolver = useMemo(
     () => zodResolver(buildSettingsSchema(fields.map(({ key }) => key))),
@@ -320,6 +338,27 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [isDirty]);
 
+  const previousReadFailed = useRef(readFailed);
+  useEffect(() => {
+    const recovered = previousReadFailed.current && !readFailed;
+    previousReadFailed.current = readFailed;
+    if (!recovered) return;
+    const draft = form.getValues();
+    const dirty = Object.keys(dirtyFields) as SettingKey[];
+    const baseline = { ...initial };
+    for (const key of dirty) {
+      if (!(key in baseline)) baseline[key] = settings[key];
+    }
+    setSettings(baseline);
+    reset(baseline);
+    for (const key of dirty) {
+      if (draft[key] !== baseline[key]) {
+        form.setValue(key, draft[key], { shouldDirty: true });
+      }
+    }
+    setFormError('');
+  }, [initial, readFailed, dirtyFields, form, reset, settings]);
+
   function switchTab(id: TabId) {
     setSelected(id);
     window.scrollTo(0, 0);
@@ -332,14 +371,14 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
       setSelected(section.tab);
       requestAnimationFrame(() => {
         setFocus(field.key);
-        document.getElementById(field.key)?.scrollIntoView({ block: 'center' });
+        document.getElementById(field.key)?.scrollIntoView?.({ block: 'center' });
       });
       break;
     }
   }
 
   function onSubmit(values: FormValues) {
-    if (!isDirty || mutation.isPending) return;
+    if (readFailed || !isDirty || saving.current || mutation.isPending) return;
     const changed: SystemSettings = {};
     for (const { key } of fields) {
       if (dirtyFields[key] && values[key] !== settings[key]) changed[key] = values[key];
@@ -350,10 +389,34 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
     }
 
     setFormError('');
+    saving.current = true;
     mutation.mutate(changed, {
-      onSuccess: () => {
-        reset(values);
-        toast.success('Đã lưu cài đặt hệ thống.');
+      onSettled: () => { saving.current = false; },
+      onSuccess: ({ updatedKeys, current }) => {
+        if (!current) {
+          setFormError('Chưa đọc lại được cấu hình. Hãy kiểm tra trước khi lưu lại.');
+          return;
+        }
+        const keys = Object.keys(changed) as SettingKey[];
+        const unverified = keys.filter(key => current[key] !== changed[key]);
+        const confirmed = keys.filter(key => updatedKeys.includes(key) && current[key] === changed[key]);
+        const baseline = { ...current };
+        for (const key of unverified) {
+          if (!(key in current)) baseline[key] = settings[key];
+        }
+        setSettings(baseline);
+        reset(baseline);
+        for (const key of unverified) {
+          form.setValue(key, values[key], { shouldDirty: true });
+        }
+        if (unverified.length) {
+          setFormError(`Chưa xác nhận được ${unverified.length}/${keys.length} thay đổi. Đã giữ nội dung chưa lưu.`);
+          focusError(Object.fromEntries(unverified.map(key => [key, true])));
+        } else if (confirmed.length !== keys.length) {
+          toast.info('Giá trị hiện tại đã khớp. Máy chủ không xác nhận cập nhật tất cả các mục.');
+        } else {
+          toast.success('Đã lưu cài đặt hệ thống.');
+        }
       },
       onError: (error) => {
         const { status, code, details } = parseSettingsApiError(error);
@@ -380,10 +443,10 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={handleSubmit(onSubmit, focusError)} onChange={() => setFormError('')} className="pb-16 pt-14">
+      <form noValidate onSubmit={handleSubmit(onSubmit, focusError)} onChange={() => setFormError('')} className="space-y-5 pb-40 sm:pb-28">
         <div
           role="tablist" aria-label="Nhóm cài đặt"
-          className="fixed left-[var(--sidebar-width)] right-0 top-16 z-10 flex h-14 items-center gap-2 overflow-x-auto border-b border-neutral-200 bg-white px-8"
+          className="flex min-h-12 border-b border-neutral-200"
         >
           {available.map(({ id, title, icon: Icon }, index) => (
             <button
@@ -400,11 +463,11 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
                 document.getElementById('tab-' + target)?.focus();
               }}
               className={cn(
-                labelStyle, 'flex h-9 shrink-0 items-center gap-2 rounded-xl border border-transparent px-4 focus-visible:outline-primary-600',
-                active === id ? 'border-primary-200 bg-primary-100/70 text-primary-800' : 'text-neutral-600 hover:bg-primary-50 hover:text-primary-700'
+                labelStyle, 'flex min-w-0 flex-1 items-center justify-center gap-2 border-b-2 px-2 py-2 text-center focus-visible:outline-primary-600 sm:px-4',
+                active === id ? 'border-primary-700 text-primary-700' : 'border-transparent text-neutral-600 hover:bg-primary-50 hover:text-primary-700'
               )}
             >
-              <Icon size={16} weight={active === id ? 'fill' : 'bold'} aria-hidden="true" />
+              <Icon className="hidden shrink-0 sm:block" size={20} weight={active === id ? 'fill' : 'bold'} aria-hidden="true" />
               {title}
             </button>
           ))}
@@ -412,27 +475,23 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
         {available.map(({ id }) => (
           <div
             key={id} role="tabpanel" id={'panel-' + id} aria-labelledby={'tab-' + id} hidden={id !== active}
-            className={cn('mx-auto max-w-[800px] space-y-6', id === 'general' && '[@media(max-height:768px)]:space-y-4')}
+            className="space-y-5"
           >
             {visibleSections.filter(({ tab }) => tab === id).map(({ title, icon: Icon, description, fields: group }) => (
-              <Card key={title} padding="lg" className={cn('rounded-xl border-neutral-200', id === 'general' && '[@media(max-height:768px)]:py-4')}>
-                <div className={cn('mb-5 border-b border-neutral-100 pb-4',
-                  id === 'general' && 'grid grid-cols-[auto_1fr] gap-x-3 [@media(max-height:768px)]:mb-3 [@media(max-height:768px)]:pb-3')}>
-                  {id === 'general' && (
-                    <span className={cn('row-span-2 grid size-12 place-items-center rounded-xl',
-                      Icon === CreditCard ? 'bg-primary-100 text-primary-700' : 'bg-info-100 text-info-600')}>
-                      <Icon size={24} weight="duotone" aria-hidden="true" />
-                    </span>
-                  )}
-                  <h2 className="flex items-center gap-2 text-xl font-semibold leading-7 text-neutral-900">
-                    {id === 'ai' && <Icon size={20} weight="fill" className="shrink-0 text-primary-600" aria-hidden="true" />}
-                    {title}
-                  </h2>
-                  <p className="mt-1 text-sm leading-[22px] text-neutral-500">{description}</p>
+              <Card key={title} className="rounded-xl border-neutral-200 shadow-none sm:p-6">
+                <div className="mb-4 grid grid-cols-[auto_1fr] items-start gap-x-3 border-b border-neutral-100 pb-4">
+                  <span className={cn('row-span-2 grid size-10 place-items-center rounded-xl',
+                    Icon === Cloud || Icon === FileVideo ? 'bg-info-100 text-info-600' : 'bg-primary-100 text-primary-700')}>
+                    <Icon size={24} weight="duotone" aria-hidden="true" />
+                  </span>
+                  <h2 className="text-lg font-semibold leading-[26px] text-neutral-900">{title}</h2>
+                  <p className="text-sm leading-[22px] text-neutral-600">{description}</p>
                 </div>
                 <div className={cn(
-                  'grid grid-cols-1 gap-4 md:grid-cols-2',
-                  group.filter(({ kind }) => kind !== 'url').length % 2 === 1 && 'md:[&>*:last-child]:col-span-full'
+                  'grid grid-cols-1 gap-5',
+                  id === 'general' ? 'md:-my-3 md:divide-y md:divide-neutral-100 md:gap-0' : 'md:grid-cols-2',
+                  Icon === Gear && 'xl:grid-cols-3',
+                  group.length === 1 && 'md:[&>*]:col-span-full'
                 )}>
                   {group.map((field) => <SettingsField key={field.key} field={field} pending={mutation.isPending} />)}
                 </div>
@@ -440,7 +499,14 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
             ))}
           </div>
         ))}
-        <footer className="fixed bottom-0 left-[var(--sidebar-width)] right-0 z-10 flex min-h-16 items-center justify-between gap-4 border-t border-neutral-200 bg-white px-8 py-3">
+        <footer className="fixed bottom-0 left-[var(--sidebar-width)] right-0 z-10 flex min-h-16 flex-wrap items-center justify-end gap-2 border-t border-neutral-200 bg-white px-[var(--page-pad)] py-3 max-sm:[&_button]:grow max-sm:[&_button]:px-2 sm:gap-3">
+          {formError ? (
+            <p role="alert" className="mr-auto text-sm leading-[22px] text-error-700 max-sm:basis-full">{formError}</p>
+          ) : (
+            <p role="status" className="mr-auto hidden text-sm leading-[22px] text-neutral-600 sm:block">
+              {isDirty ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi'}
+            </p>
+          )}
           <Button
             variant="outlined" disabled={!isDirty || mutation.isPending}
             onClick={() => { reset(settings); setFormError(''); }}
@@ -448,12 +514,11 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
           >
             Hoàn tác thay đổi
           </Button>
-          {formError && <p role="alert" className="text-sm leading-[22px] text-error-700">{formError}</p>}
           <Button
-            type="submit" disabled={!isDirty} loading={mutation.isPending}
+            type="submit" disabled={!isDirty || readFailed} loading={mutation.isPending}
             leftIcon={<FloppyDisk size={20} weight="bold" aria-hidden="true" />}
             className={cn(
-              'h-10 shrink-0 rounded-lg leading-[22px] disabled:opacity-100',
+              'h-10 shrink-0 rounded-lg leading-[22px] disabled:opacity-100 max-sm:[&_span:has(svg)]:hidden',
               isDirty ? 'grad-nebula grad-nebula-hover shadow-nebula' : 'bg-neutral-200 bg-none text-neutral-400 hover:brightness-100',
               mutation.isPending && 'pointer-events-none [&_svg]:m-0 [&_svg]:size-5'
             )}

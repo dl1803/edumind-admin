@@ -1,4 +1,16 @@
-import { parseSettingsApiError, pickSettings } from "../settings.service";
+import { apiClient } from "../api-client";
+import { parseSettingsApiError, pickSettings, settingsService } from "../settings.service";
+
+it("chấp nhận phản hồi không có thông báo tùy chọn", async () => {
+  const request = jest.spyOn(apiClient, "put").mockResolvedValueOnce({ data: { data: { updated_keys: ["order_ttl_seconds"] } } });
+  try {
+    await expect(settingsService.updateSettings({ order_ttl_seconds: 1200 })).resolves.toMatchObject({
+      updatedKeys: ["order_ttl_seconds"],
+    });
+  } finally {
+    request.mockRestore();
+  }
+});
 
 describe("Lọc cài đặt hệ thống", () => {
   it("giữ đủ 17 mục hợp lệ và loại mục ngoài danh sách", () => {

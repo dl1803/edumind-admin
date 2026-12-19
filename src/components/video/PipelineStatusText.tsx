@@ -1,25 +1,15 @@
-import { cn } from "@/lib/utils";
+import { ListBadge, type BadgeTone } from "@/components/ui/Badge";
 import type { VideoOverallStatus } from "@/types/video.types";
 
-export const PIPELINE_STATUS_DISPLAY: Record<VideoOverallStatus, { label: string; textClassName: string }> = {
-  uploading: { label: "Đang tải lên", textClassName: "text-amber-700" },
-  uploaded: { label: "Chờ xử lý", textClassName: "text-slate-500" },
-  processing: { label: "Đang xử lý", textClassName: "text-amber-700" },
-  completed: { label: "Hoàn tất", textClassName: "text-emerald-700" },
-  failed: { label: "Lỗi", textClassName: "text-rose-700" },
+export const PIPELINE_STATUS_DISPLAY: Record<VideoOverallStatus, { label: string; tone: BadgeTone }> = {
+  uploading: { label: "Đang tải lên", tone: "info" },
+  uploaded: { label: "Chờ xử lý", tone: "neutral" },
+  processing: { label: "Đang xử lý", tone: "warning" },
+  completed: { label: "Hoàn tất", tone: "success" },
+  failed: { label: "Lỗi", tone: "error" },
 };
 
-interface PipelineStatusTextProps {
-  status: VideoOverallStatus;
-  className?: string;
+export function PipelineStatusText({ status, className }: { status: VideoOverallStatus; className?: string }) {
+  const display = PIPELINE_STATUS_DISPLAY[status];
+  return <ListBadge tone={display?.tone} className={className}>{display?.label ?? "Không xác định"}</ListBadge>;
 }
-
-export function PipelineStatusText({ status, className }: PipelineStatusTextProps) {
-  const display = PIPELINE_STATUS_DISPLAY[status] ?? {
-    label: status || "Không xác định",
-    textClassName: "text-slate-500",
-  };
-
-  return <span className={cn("text-xs font-medium whitespace-nowrap", display.textClassName, className)}>{display.label}</span>;
-}
-

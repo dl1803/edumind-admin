@@ -15,24 +15,28 @@ export function QuestionLessonFilter({ courseId, lessonId, onChange }: QuestionL
     useLessonOptions(courseId);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
       <SelectDropdown
+        title="Khóa học"
         value={courseId}
         options={[{ label: "Chọn khóa để lọc bài", value: "" }, ...courseOptions]}
         onChange={(value) => onChange({ courseId: value, lessonId: "" })}
         placeholder="Chọn khóa để lọc bài"
         disabled={isLoadingCourses}
-        className="min-w-[205px] max-w-[280px]"
-        dropdownClassName="overflow-x-hidden"
+        fullWidth
+        className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+        dropdownClassName="overflow-x-hidden [&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
       />
       <SelectDropdown
+        title="Bài giảng"
         value={lessonId}
         options={[{ label: "Tất cả bài giảng", value: "" }, ...lessonOptions]}
         onChange={(value) => onChange({ courseId, lessonId: value })}
         placeholder="Tất cả bài giảng"
         disabled={!courseId || isLoadingLessons}
-        className="min-w-[175px] max-w-[260px]"
-        dropdownClassName="!left-auto right-0 overflow-x-hidden"
+        fullWidth
+        className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+        dropdownClassName="!left-auto right-0 overflow-x-hidden [&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
       />
     </div>
   );

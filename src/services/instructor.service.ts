@@ -124,14 +124,28 @@ export const instructorService = {
       return mockGetInstructorStats();
     }
 
-    const res = await this.getInstructors({ page: 1, pageSize: 100 });
-    const items = res.items;
-
+    const first = await this.getInstructors({ page: 1, pageSize: 100 });
+    const { total } = first;
+    const items = [...first.items];
+    const seen = new Set(items.map((item) => item.id));
+    for (let page = 2; items.length < total; page++) {
+      const next = await this.getInstructors({ page, pageSize: 100 });
+      if (next.total !== total || !next.items.length || next.items.some((item) => seen.has(item.id))) {
+        throw new Error("Danh sách giảng viên đã thay đổi.");
+      }
+      next.items.forEach((item) => seen.add(item.id));
+      items.push(...next.items);
+    }
+    if (seen.size !== total || items.length !== total ||
+        items.some((item) => !item.id || item.hasCourseCount === false || item.hasStatus === false)) {
+      throw new Error("Chưa đủ dữ liệu để tính thống kê giảng viên.");
+    }
+    const activeCount = items.filter((item) => item.isActive).length;
     return {
-      total: res.total,
-      activeCount: items.filter((i) => i.isActive).length,
-      suspendedCount: items.filter((i) => !i.isActive).length,
-      totalCourses: items.reduce((sum, i) => sum + i.courseCount, 0),
+      total,
+      activeCount,
+      suspendedCount: total - activeCount,
+      totalCourses: items.reduce((sum, item) => sum + item.courseCount, 0),
     };
   },
 

@@ -19,22 +19,24 @@ const TopBarContext = createContext<TopBarContextType>({
   resetTopBar: () => {},
 });
 
-export function TopBarProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<TopBarState>({
+export function TopBarProvider({ children, route }: { children: React.ReactNode; route?: string }) {
+  const [state, setState] = useState<TopBarState & { route?: string }>({
+    route,
     breadcrumb: null,
     actions: null,
   });
 
   const setTopBar = useCallback((newState: Partial<TopBarState>) => {
-    setState((prev) => ({ ...prev, ...newState }));
-  }, []);
+    setState((prev) => ({ ...prev, ...newState, route }));
+  }, [route]);
 
   const resetTopBar = useCallback(() => {
     setState({ breadcrumb: null, actions: null });
   }, []);
 
+  const visible = state.route === route ? state : { breadcrumb: null, actions: null };
   return (
-    <TopBarContext.Provider value={{ ...state, setTopBar, resetTopBar }}>
+    <TopBarContext.Provider value={{ ...visible, setTopBar, resetTopBar }}>
       {children}
     </TopBarContext.Provider>
   );

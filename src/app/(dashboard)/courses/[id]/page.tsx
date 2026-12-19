@@ -3,23 +3,34 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ArrowClockwise, ArrowLeft, CaretRight, PencilSimple, WarningCircle } from "@phosphor-icons/react";
 import { useCourse } from "@/hooks/useCourse";
-import { CourseInfoCard } from "@/components/course/CourseInfoCard";
+import { CourseInfoCard, CourseStatusBadge } from "@/components/course/CourseInfoCard";
 import { CourseOutlineReadOnly } from "@/components/course/CourseOutlineReadOnly";
 import { CoursePublishChecklist } from "@/components/course/CoursePublishChecklist";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
 import { Skeleton } from "@/components/ui/Skeleton";
-import {
-  CaretRight,
-  PencilSimple,
-  Info,
-  TreeStructure,
-  RocketLaunch,
-  WarningCircle,
-  ArrowClockwise,
-} from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
 
-type TabKey = "tab1" | "tab2" | "tab3";
+const tabs = [
+  { key: "tab1", label: "Tổng quan" },
+  { key: "tab2", label: "Cấu trúc bài giảng" },
+  { key: "tab3", label: "Xuất bản & Điều kiện" },
+] as const;
+type TabKey = (typeof tabs)[number]["key"];
+
+const breadcrumb = (
+  <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+    <Link href="/courses" className="text-neutral-600 hover:text-primary-700">Khóa học</Link>
+    <CaretRight size={16} aria-hidden="true" className="text-neutral-500" />
+    <span aria-current="page" className="font-medium text-neutral-900">Chi tiết khóa học</span>
+  </nav>
+);
+
+const actionStyle = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium focus-visible:outline-primary-700 max-sm:w-full";
+const primary = cn(actionStyle, "bg-primary-700 text-white hover:bg-primary-800 active:bg-primary-900");
+const secondary = cn(actionStyle, "border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50");
 
 export default function CourseDetailPage() {
   const params = useParams();
@@ -31,81 +42,17 @@ export default function CourseDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto">
-        <TopBarContent
-          breadcrumb={
-            <div className="flex items-center gap-2 text-xs">
-              <Link
-                href="/courses"
-                className="text-neutral-500 hover:text-purple-700 font-medium transition"
-              >
-                Khóa học
-              </Link>
-              <CaretRight size={10} className="text-neutral-400" />
-              <Link
-                href="/courses"
-                className="text-neutral-500 hover:text-purple-700 font-medium transition"
-              >
-                Danh sách khóa học
-              </Link>
-              <CaretRight size={10} className="text-neutral-400" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-          }
-          actions={<Skeleton className="h-9 w-36 rounded-xl" />}
-        />
-
-        {/* Tab Header Skeleton */}
-        <div className="flex items-center gap-6 border-b border-neutral-200 pb-1">
-          <Skeleton className="h-9 w-28 rounded-lg" />
-          <Skeleton className="h-9 w-36 rounded-lg" />
-          <Skeleton className="h-9 w-44 rounded-lg" />
+      <div role="status" aria-busy="true" className="space-y-6">
+        <TopBarContent breadcrumb={breadcrumb} />
+        <Skeleton className="h-8 w-2/3 max-w-lg" />
+        <div className="flex justify-between gap-2">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-10 w-48" />
         </div>
-
-        {/* 2 Cột Skeleton đồng bộ cấu trúc CourseInfoCard */}
-        <div className="grid grid-cols-12 gap-6">
-          {/* Cột trái (5 cols) */}
-          <div className="col-span-12 lg:col-span-5 space-y-5">
-            <div className="bg-white p-3 rounded-2xl shadow-xs">
-              <Skeleton className="aspect-video w-full rounded-xl" />
-            </div>
-            <div className="bg-white p-5 rounded-2xl shadow-xs space-y-3">
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className="h-5 w-48" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-            <div className="bg-white p-4 rounded-2xl shadow-xs grid grid-cols-2 gap-3">
-              <Skeleton className="h-16 w-full rounded-xl" />
-              <Skeleton className="h-16 w-full rounded-xl" />
-              <Skeleton className="h-16 w-full rounded-xl" />
-              <Skeleton className="h-16 w-full rounded-xl" />
-            </div>
-          </div>
-
-          {/* Cột phải (7 cols) */}
-          <div className="col-span-12 lg:col-span-7">
-            <div className="bg-white p-6 rounded-2xl shadow-xs space-y-5">
-              <Skeleton className="h-6 w-24 rounded-md" />
-              <Skeleton className="h-8 w-4/5" />
-              <div className="py-3 border-y border-neutral-100 flex justify-between items-center">
-                <Skeleton className="h-12 w-32" />
-                <Skeleton className="h-12 w-36" />
-              </div>
-              <div className="space-y-3">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-20 w-full rounded-xl" />
-              </div>
-              <div className="space-y-2 pt-3 border-t border-neutral-100">
-                <Skeleton className="h-4 w-36" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-              </div>
-              <div className="flex justify-between items-center pt-4 border-t border-neutral-100">
-                <Skeleton className="h-4 w-36" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-            </div>
-          </div>
+        <Skeleton className="h-12 w-full" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
         </div>
         <span className="sr-only">Đang tải thông tin khóa học...</span>
       </div>
@@ -114,148 +61,76 @@ export default function CourseDetailPage() {
 
   if (isError || !course) {
     return (
-      <div className="min-h-[calc(100vh-220px)] flex flex-col items-center justify-center p-6">
-        <TopBarContent
-          breadcrumb={
-            <div className="flex items-center gap-2 text-xs">
-              <Link
-                href="/courses"
-                className="text-neutral-500 hover:text-purple-700 font-medium transition"
-              >
-                Khóa học
-              </Link>
-              <CaretRight size={10} className="text-neutral-400" />
-              <span className="text-neutral-400">Không tìm thấy</span>
-            </div>
-          }
-        />
-
-        <div className="max-w-md w-full text-center space-y-4 bg-white p-8 rounded-2xl shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto text-2xl font-bold">
-            <WarningCircle size={32} weight="fill" />
-          </div>
-          <h2 className="text-base font-bold text-neutral-800">
-            Không tìm thấy thông tin khóa học
-          </h2>
-          <p className="text-xs text-neutral-500 leading-relaxed">
-            Mã định danh khóa học không tồn tại hoặc đã bị xóa khỏi hệ thống.
-          </p>
-          <div className="pt-2 flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 border border-purple-200 text-purple-700 hover:bg-purple-50 text-xs font-semibold rounded-xl transition cursor-pointer"
-            >
-              <ArrowClockwise size={14} weight="bold" />
-              <span>Thử lại</span>
-            </button>
-            <Link
-              href="/courses"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-bold text-white grad-nebula rounded-xl hover:opacity-95 transition shadow-nebula"
-            >
-              Về danh sách
-            </Link>
-          </div>
+      <div role="alert" className="mx-auto max-w-md space-y-4 rounded-xl border border-neutral-200 bg-white p-6 text-center">
+        <TopBarContent breadcrumb={breadcrumb} />
+        <WarningCircle size={32} aria-hidden="true" className="mx-auto text-error-700" />
+        <h1 className="text-[26px] font-bold leading-[34px] text-neutral-900">
+          Không tìm thấy thông tin khóa học
+        </h1>
+        <p className="text-sm leading-[22px] text-neutral-600">
+          Hãy thử tải lại hoặc quay về danh sách khóa học.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => refetch()} className={secondary}>
+            <ArrowClockwise size={16} aria-hidden="true" /> Thử lại
+          </button>
+          <Link href="/courses" className={primary}>Về danh sách</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <TopBarContent
-        breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <Link
-              href="/courses"
-              className="text-neutral-500 hover:text-purple-700 font-medium transition"
-            >
-              Khóa học
-            </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <Link
-              href="/courses"
-              className="text-neutral-500 hover:text-purple-700 font-medium transition"
-            >
-              Danh sách khóa học
-            </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <span className="font-bold text-neutral-900 truncate max-w-xs">
-              {course.title}
-            </span>
-          </div>
+    <div className="space-y-4 [overflow-wrap:anywhere] sm:space-y-6">
+      <TopBarContent breadcrumb={breadcrumb} />
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="min-w-0">{course.title}</span>
+            <CourseStatusBadge course={course} />
+          </span>
         }
-        actions={
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/courses/${courseId}/edit`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 font-bold text-xs transition"
-            >
-              <PencilSimple size={14} weight="bold" />
-              <span>Chỉnh sửa thông tin</span>
-            </Link>
-          </div>
-        }
+        description={[
+          course.categoryName || "Chưa có danh mục",
+          course.instructorName || "Chưa phân công",
+          course.createdAt && `Tạo ngày ${new Date(course.createdAt).toLocaleDateString("vi-VN")}`,
+        ].filter(Boolean).join(" · ")}
       />
 
-      {/* 3 Tabs chính */}
-      <div className="bg-white rounded-2xl shadow-xs grid grid-cols-3 overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setActiveTab("tab1")}
-          className={`py-3.5 text-xs text-center transition flex items-center justify-center gap-2 cursor-pointer ${
-            activeTab === "tab1"
-              ? "font-bold text-purple-700 border-b-2 border-purple-600 bg-purple-50/20"
-              : "font-semibold text-neutral-500 hover:text-purple-700 border-b-2 border-transparent"
-          }`}
-        >
-          <Info size={16} weight={activeTab === "tab1" ? "fill" : "regular"} />
-          <span>Tổng quan</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("tab2")}
-          className={`py-3.5 text-xs text-center transition flex items-center justify-center gap-2 cursor-pointer ${
-            activeTab === "tab2"
-              ? "font-bold text-purple-700 border-b-2 border-purple-600 bg-purple-50/20"
-              : "font-semibold text-neutral-500 hover:text-purple-700 border-b-2 border-transparent"
-          }`}
-        >
-          <TreeStructure size={16} weight={activeTab === "tab2" ? "fill" : "regular"} />
-          <span>Cấu trúc bài giảng</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("tab3")}
-          className={`py-3.5 text-xs text-center transition flex items-center justify-center gap-2 cursor-pointer ${
-            activeTab === "tab3"
-              ? "font-bold text-purple-700 border-b-2 border-purple-600 bg-purple-50/20"
-              : "font-semibold text-neutral-500 hover:text-purple-700 border-b-2 border-transparent"
-          }`}
-        >
-          <RocketLaunch size={16} weight={activeTab === "tab3" ? "fill" : "regular"} />
-          <span>Xuất bản &amp; Điều kiện</span>
-        </button>
+      <div className="grid grid-cols-2 justify-between gap-2 sm:flex max-sm:[&_a]:gap-1 max-sm:[&_a]:px-2 max-sm:[&_a]:text-center">
+        <Link href="/courses" className={secondary}>
+          <ArrowLeft size={16} className="shrink-0" aria-hidden="true" /> Danh sách khóa học
+        </Link>
+        <Link href={`/courses/${courseId}/edit`} className={primary}>
+          <PencilSimple size={16} className="shrink-0" aria-hidden="true" /> Chỉnh sửa thông tin
+        </Link>
       </div>
 
-      {/* Tab Panels */}
-      {activeTab === "tab1" && (
-        <CourseInfoCard course={course} />
-      )}
+      <div role="group" aria-label="Thông tin khóa học" className="grid grid-cols-3 overflow-hidden rounded-t-xl border-b border-neutral-200 bg-white">
+        {tabs.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={activeTab === key}
+            aria-controls="course-detail-panel"
+            onClick={() => setActiveTab(key)}
+            className={cn(
+              "min-h-12 border-b-2 px-1 py-2 text-balance text-sm font-medium focus-visible:outline-offset-[-4px] focus-visible:outline-primary-700",
+              activeTab === key
+                ? "border-primary-700 bg-primary-100/60 text-primary-800"
+                : "border-transparent text-neutral-600 hover:bg-primary-50 hover:text-primary-700"
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {activeTab === "tab2" && (
-        <CourseOutlineReadOnly
-          chapters={course.chapters}
-        />
-      )}
-
-      {activeTab === "tab3" && (
-        <CoursePublishChecklist
-          course={course}
-        />
-      )}
+      <div id="course-detail-panel">
+        {activeTab === "tab1" && <CourseInfoCard course={course} heading="Thông tin khóa học" />}
+        {activeTab === "tab2" && <CourseOutlineReadOnly chapters={course.chapters} />}
+        {activeTab === "tab3" && <CoursePublishChecklist course={course} />}
+      </div>
     </div>
   );
 }

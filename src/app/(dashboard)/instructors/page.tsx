@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useEffect, Suspense } from "react";
+import { ListBadge } from "@/components/ui/Badge";
+import { useState, useMemo, useCallback, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Plus,
   PencilSimple,
   Trash,
-  BookOpen,
   CaretRight,
   PauseCircle,
   PlayCircle,
@@ -17,7 +17,9 @@ import {
   CaretDown,
   X,
 } from "@phosphor-icons/react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { TableEmail } from "@/components/data-table/TableEmail";
 import { DataTable } from "@/components/data-table/DataTable";
 import { DataTableColumn } from "@/components/data-table/types";
 import { TopBarContent } from "@/context/TopBarContext";
@@ -102,7 +104,7 @@ function InstructorsContent() {
   }, [searchInput, params.search, updateParams]);
 
   const { data: instructorsData, isLoading, isError, refetch } = useInstructors(params);
-  const { data: statsData } = useInstructorStats();
+  const { data: statsData, isError: statsFailed } = useInstructorStats();
   const deleteMutation = useDeleteInstructor();
   const updateStatusMutation = useUpdateInstructorStatus();
 
@@ -128,18 +130,8 @@ function InstructorsContent() {
     );
   };
 
-  const currentStats = useMemo(() => {
-    if (statsData) return statsData;
-    const items = instructorsData?.items || [];
-    return {
-      total: instructorsData?.total || 0,
-      activeCount: items.filter((i) => i.isActive).length,
-      suspendedCount: items.filter((i) => !i.isActive).length,
-      totalCourses: items.reduce((sum, i) => sum + i.courseCount, 0),
-    };
-  }, [statsData, instructorsData]);
-
   const handleConfirmDelete = (instructor: Instructor) => {
+    if (instructor.hasCourseCount === false || instructor.courseCount !== 0) return;
     deleteMutation.mutate(instructor.id, {
       onSuccess: () => {
         setInstructorToDelete(null);
@@ -174,21 +166,19 @@ function InstructorsContent() {
               if (input) input.indeterminate = isSomeSelected;
             }}
             onChange={handleToggleSelectAll}
-            className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-primary-700 cursor-pointer"
             aria-label="Chọn tất cả giảng viên trên trang"
           />
         </div>
       ),
-      align: "center",
-      headerAlign: "center",
-      width: "4%",
+      width: "44px",
       cell: (row) => (
         <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
             checked={selectedIds.includes(row.id)}
             onChange={() => handleToggleSelect(row.id)}
-            className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-primary-700 cursor-pointer"
             aria-label={`Chọn giảng viên ${row.fullName}`}
           />
         </div>
@@ -196,145 +186,122 @@ function InstructorsContent() {
     },
     {
       key: "fullName",
-      header: "GIẢNG VIÊN",
-      width: "18%",
-      align: "left",
-      headerAlign: "left",
+      header: "Giảng viên",
       cell: (row) => (
-        <div
-          className="flex flex-col items-start justify-center py-1 text-left"
-          title={`Mã định danh: ${row.id}`}
-        >
-          <span className="font-bold text-neutral-900 group-hover:text-purple-700 transition block truncate max-w-full">
-            {row.fullName}
+        <div className="flex items-center justify-center gap-2" title={`Mã định danh: ${row.id}`}>
+          <span aria-hidden="true" className="hidden size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-xs font-medium text-primary-800 min-[1440px]:grid">
+            {row.fullName.trim().split(/\s+/).slice(-2).map(word => word.charAt(0)).join("").toUpperCase()}
           </span>
+          <span className="font-medium [overflow-wrap:anywhere]">{row.fullName}</span>
         </div>
       ),
     },
     {
       key: "degree",
-      header: "CHUYÊN NGÀNH / HỌC VỊ",
-      width: "19%",
-      align: "center",
-      headerAlign: "center",
+      header: "Chuyên môn / Học vị",
       cell: (row) => (
-        <div className="space-y-0.5 text-center flex flex-col items-center justify-center">
-          <p className="font-medium text-neutral-900 truncate max-w-full">
-            {row.degree}
-          </p>
-          {row.workplace && <p className="max-w-full truncate text-xs leading-[18px] text-neutral-500">{row.workplace}</p>}
+        <div className="[overflow-wrap:anywhere]">
+          <p>{row.degree}</p>
+          {row.workplace && <p className="text-xs leading-[18px] text-neutral-600">{row.workplace}</p>}
         </div>
       ),
     },
     {
       key: "email",
-      header: "EMAIL LIÊN HỆ",
-      width: "18%",
-      align: "center",
-      headerAlign: "center",
-      cell: (row) => (
-        <span className="text-neutral-800 font-sans truncate block text-center max-w-full">
-          {row.email || "—"}
-        </span>
-      ),
+      header: "Email liên hệ",
+      cell: (row) => <TableEmail email={row.email} />,
     },
     {
       key: "courseCount",
-      header: "SỐ KHÓA DẠY",
-      width: "10%",
-      align: "center",
-      headerAlign: "center",
-      cell: (row) => (
-        <span className="inline-flex items-center justify-center gap-1.5 text-neutral-700 font-bold font-mono tabular-nums text-xs">
-          <BookOpen size={14} className="text-purple-600" weight="fill" />
-          <span>{row.courseCount}</span>
-        </span>
-      ),
+      header: "Khóa dạy",
+      cell: (row) => <span className="tabular-nums">{row.hasCourseCount === false ? "—" : row.courseCount}</span>,
     },
     {
       key: "createdAt",
-      header: "NGÀY THÊM",
-      width: "10%",
-      align: "center",
-      headerAlign: "center",
+      header: "Ngày thêm",
       cell: (row) => (
-        <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
-          {formatDate(row.createdAt)}
+        <span className="whitespace-nowrap text-xs leading-[18px] tabular-nums text-neutral-700">
+          {row.createdAt ? formatDate(row.createdAt) : "—"}
         </span>
       ),
     },
     {
       key: "isActive",
-      header: "TRẠNG THÁI",
-      width: "10%",
-      align: "center",
-      headerAlign: "center",
-      cell: (row) => (
-        <span
-          className={`text-xs font-semibold whitespace-nowrap ${
-            row.isActive ? "text-emerald-700" : "text-amber-700"
-          }`}
-        >
+      header: "Trạng thái",
+      cell: (row) => row.hasStatus === false ? "—" : (
+        <ListBadge tone={row.isActive ? "success" : "neutral"}>
           {row.isActive ? "Đang cộng tác" : "Tạm ngưng"}
-        </span>
+        </ListBadge>
       ),
     },
     {
       key: "actions",
-      header: "THAO TÁC",
-      width: "11%",
-      align: "center",
-      headerAlign: "center",
+      header: "Thao tác",
+      width: "124px",
       cell: (row) => {
-        const canDelete = row.courseCount === 0;
+        const canDelete = row.hasCourseCount !== false && row.courseCount === 0;
+        const blockedReason = row.hasCourseCount === false ? "Chưa xác định số khóa học phụ trách" : `Không thể xóa khi đang phụ trách ${row.courseCount} khóa học`;
 
         return (
-          <div className="inline-flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-1">
             <Link
               href={`/instructors/${row.id}/edit`}
-              className="p-1.5 rounded-lg text-neutral-500 hover:text-purple-700 hover:bg-purple-50 transition cursor-pointer"
+              className="grid size-8 place-items-center rounded-lg text-neutral-600 hover:bg-primary-100 hover:text-primary-700"
               title="Xem / Sửa hồ sơ"
+              aria-label={`Xem / Sửa hồ sơ ${row.fullName}`}
             >
-              <PencilSimple size={16} weight="bold" />
+              <PencilSimple size={16} />
             </Link>
 
-            {row.isActive ? (
+            {row.hasStatus === false ? null : row.isActive ? (
               <button
                 type="button"
                 onClick={() => setInstructorToPause(row)}
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-amber-600 hover:bg-amber-50 transition cursor-pointer"
+                className="grid size-8 place-items-center rounded-lg text-neutral-600 hover:bg-warning-100 hover:text-warning-700"
                 title="Tạm dừng cộng tác"
+                aria-label={`Tạm dừng cộng tác với ${row.fullName}`}
               >
-                <PauseCircle size={16} weight="bold" />
+                <PauseCircle size={16} />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => handleActivate(row)}
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-emerald-600 hover:bg-emerald-50 transition cursor-pointer"
+                className="grid size-8 place-items-center rounded-lg text-neutral-600 hover:bg-success-100 hover:text-success-700"
                 title="Kích hoạt lại cộng tác"
+                aria-label={`Kích hoạt lại cộng tác với ${row.fullName}`}
               >
-                <PlayCircle size={16} weight="bold" />
+                <PlayCircle size={16} />
               </button>
             )}
 
-            <button
-              type="button"
-              disabled={!canDelete}
-              onClick={() => setInstructorToDelete(row)}
-              className={`p-1.5 rounded-lg transition ${
-                canDelete
-                  ? "text-neutral-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  : "text-neutral-300 opacity-40 cursor-not-allowed"
-              }`}
-              title={
-                canDelete
-                  ? "Xóa hồ sơ giảng viên"
-                  : `Không thể xóa khi đang phụ trách ${row.courseCount} khóa học`
-              }
+            <span
+              className="group relative rounded-lg focus-visible:outline focus-visible:outline-primary-700"
+              tabIndex={canDelete ? undefined : 0}
+              role={canDelete ? undefined : "group"}
+              aria-label={canDelete ? undefined : `Xóa hồ sơ ${row.fullName}`}
+              aria-describedby={canDelete ? undefined : `delete-reason-${row.id}`}
             >
-              <Trash size={16} weight="bold" />
-            </button>
+              <button
+                type="button"
+                disabled={!canDelete}
+                onClick={() => setInstructorToDelete(row)}
+                className="grid size-8 place-items-center rounded-lg text-neutral-600 enabled:hover:bg-error-100 enabled:hover:text-error-700 disabled:cursor-not-allowed disabled:text-neutral-400"
+                aria-label={`Xóa hồ sơ giảng viên ${row.fullName}`}
+                title={canDelete ? "Xóa hồ sơ giảng viên" : blockedReason}
+              >
+                <Trash size={16} />
+              </button>
+              {!canDelete && (
+                <span
+                  id={`delete-reason-${row.id}`}
+                  role="tooltip"
+                  className="pointer-events-none absolute right-full top-1/2 z-10 mr-2 hidden w-52 -translate-y-1/2 rounded-lg bg-neutral-900 px-3 py-2 text-left text-xs leading-[18px] text-white group-hover:block group-focus:block"
+                >
+                  {blockedReason}
+                </span>
+              )}
+            </span>
           </div>
         );
       },
@@ -342,30 +309,33 @@ function InstructorsContent() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <TopBarContent
         breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-neutral-500 font-medium">Khóa học</span>
-            <CaretRight size={10} className="text-neutral-400" />
-            <h1 className="text-sm font-bold text-neutral-900">Danh sách Giảng viên</h1>
-          </div>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+            <span className="text-neutral-600">Giảng viên</span>
+            <CaretRight size={16} className="text-neutral-500" aria-hidden="true" />
+            <span aria-current="page" className="font-medium text-neutral-900">Danh sách giảng viên</span>
+          </nav>
         }
+      />
+      <PageHeader
+        title="Danh sách giảng viên"
+        description="Quản lý hồ sơ giảng viên và trạng thái cộng tác."
         actions={
-          <div className="flex items-center gap-3">
-            <Link
-              href="/instructors/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 font-bold text-xs transition cursor-pointer"
-            >
-              <Plus size={16} weight="bold" />
-              <span>Thêm giảng viên mới</span>
-            </Link>
-          </div>
+          <Link
+            href="/instructors/new"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 active:bg-primary-900"
+          >
+            <Plus size={16} />
+            Thêm giảng viên
+          </Link>
         }
       />
 
+      {statsFailed && <p role="status" className="text-sm text-neutral-600">Chưa đủ dữ liệu để tính thống kê toàn bộ giảng viên.</p>}
       <InstructorKPICards
-        stats={currentStats}
+        stats={statsFailed ? undefined : statsData}
         currentStatusFilter={params.status}
         onSelectStatusFilter={(status) => {
           updateParams((prev) => ({
@@ -377,9 +347,9 @@ function InstructorsContent() {
       />
 
       {isError && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-xs text-red-800">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-error-100 p-4 text-sm leading-[22px] text-error-700">
           <div className="flex items-center gap-2">
-            <WarningCircle size={18} weight="fill" className="text-red-600" />
+            <WarningCircle size={18} weight="fill" className="shrink-0" />
             <span>Không thể tải danh sách giảng viên. Vui lòng thử lại.</span>
           </div>
           <Button
@@ -387,182 +357,181 @@ function InstructorsContent() {
             size="sm"
             onClick={() => refetch()}
             leftIcon={<ArrowClockwise size={14} />}
-            className="text-xs"
+            className="h-10 rounded-lg border-neutral-300 bg-white text-neutral-900"
           >
             Thử lại
           </Button>
         </div>
       )}
 
-      {/* Filter bar */}
-      <div className="bg-white p-3.5 rounded-xl border border-purple-100 shadow-xs flex items-center gap-3">
-        {/* Search Box */}
-        <div className="relative flex-1">
-          <MagnifyingGlass
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-          />
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm kiếm theo họ tên, học vị, email giảng viên..."
-            className="w-full pl-9 pr-8 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition text-neutral-800"
-          />
-          {Boolean(searchInput) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                updateParams((prev) => ({ ...prev, search: "", page: 1 }));
+      <div className="rounded-xl border border-neutral-200 bg-white">
+        <div className="grid grid-cols-1 items-center gap-3 border-b border-neutral-200 p-3 sm:grid-cols-2 sm:p-4 lg:flex lg:flex-wrap">
+          {/* Search Box */}
+          <div className="relative sm:col-span-2 lg:max-w-sm lg:flex-1">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600 pointer-events-none"
+            />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              aria-label="Tìm theo họ tên, học vị hoặc email giảng viên"
+              placeholder="Tìm theo tên, học vị hoặc email"
+              className="h-10 w-full rounded-lg border border-neutral-300 pl-10 pr-10 text-sm leading-[22px] text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
+            />
+            {Boolean(searchInput) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("");
+                  updateParams((prev) => ({ ...prev, search: "", page: 1 }));
+                }}
+                className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-neutral-600 hover:bg-neutral-100"
+                title="Xóa tìm kiếm"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          {/* Filter: Chuyên môn / Khoa */}
+          <div className="relative lg:w-56">
+            <select
+              aria-label="Chuyên môn"
+              value={params.specialty || ""}
+              onChange={(e) => {
+                updateParams((prev) => ({ ...prev, specialty: e.target.value, page: process.env.NEXT_PUBLIC_USE_MOCK === "true" ? 1 : prev.page }));
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-0.5"
-              title="Xóa tìm kiếm"
+              className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-neutral-300 bg-white pl-3 pr-8 text-sm leading-[22px] text-neutral-900 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
             >
-              <X size={12} />
-            </button>
-          )}
-        </div>
+              <option value="">Tất cả chuyên môn</option>
+              <option value="cs">Khoa học Máy tính</option>
+              <option value="se">Công nghệ Phần mềm</option>
+              <option value="ai">Khoa học Dữ liệu & AI</option>
+              <option value="is">An toàn Thông tin</option>
+              <option value="architect">Senior Architect</option>
+              <option value="lecturer">Senior Lecturer</option>
+            </select>
+            <CaretDown
+              size={16}
+              aria-hidden="true"
+              className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-600"
+            />
+          </div>
 
-        {/* Filter: Chuyên môn / Khoa */}
-        <div className="relative w-56 shrink-0">
-          <select
-            value={params.specialty || ""}
-            onChange={(e) => {
-              updateParams((prev) => ({ ...prev, specialty: e.target.value, page: 1 }));
-            }}
-            className="w-full appearance-none pl-3 pr-8 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-xs text-neutral-700 font-sans focus:bg-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition cursor-pointer"
-          >
-            <option value="">Tất cả chuyên môn</option>
-            <option value="cs">Khoa học Máy tính</option>
-            <option value="se">Công nghệ Phần mềm</option>
-            <option value="ai">Khoa học Dữ liệu & AI</option>
-            <option value="is">An toàn Thông tin</option>
-            <option value="architect">Senior Architect</option>
-            <option value="lecturer">Senior Lecturer</option>
-          </select>
-          <CaretDown
-            size={14}
-            weight="bold"
-            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-600"
-          />
-        </div>
-
-        {/* Filter: Trạng thái (Đang cộng tác / Tạm ngưng) */}
-        <div className="relative w-48 shrink-0">
-          <select
-            value={params.status || ""}
-            onChange={(e) => {
-              updateParams((prev) => ({ ...prev, status: e.target.value as any, page: 1 }));
-            }}
-            className="w-full appearance-none pl-3 pr-8 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-xs text-neutral-700 font-sans focus:bg-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition cursor-pointer"
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="active">Đang cộng tác</option>
-            <option value="suspended">Tạm ngưng</option>
-          </select>
-          <CaretDown
-            size={14}
-            weight="bold"
-            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-600"
-          />
-        </div>
-      </div>
-
-      <DataTable<Instructor>
-        data={instructorsData?.items || []}
-        columns={columns}
-        rowKey={(row) => row.id}
-        mode="server"
-        searchable={false}
-        searchQuery={params.search || ""}
-        filterValues={{
-          specialty: params.specialty || "",
-          status: params.status || "",
-        }}
-        onResetFilters={() => {
-          setSearchInput("");
-          updateParams((prev) => ({
-            ...prev,
-            search: "",
-            specialty: "",
-            status: "",
-            page: 1,
-          }));
-        }}
-        isLoading={isLoading}
-        skeletonRows={5}
-        entityName="giảng viên"
-        page={params.page || 1}
-        pageSize={params.pageSize || 10}
-        pageSizeOptions={[5, 10, 20, 50]}
-        total={instructorsData?.total || 0}
-        onPageChange={(page) => {
-          updateParams((prev) => ({ ...prev, page }));
-        }}
-        onPageSizeChange={(pageSize) => {
-          updateParams((prev) => ({ ...prev, pageSize, page: 1 }));
-        }}
-        sort={
-          params.sortBy
-            ? {
-                key: params.sortBy,
-                direction: params.sortDir || "asc",
-              }
-            : null
-        }
-        onSortChange={(sort) => {
-          updateParams((prev) => ({
-            ...prev,
-            sortBy: (sort?.key as any) || undefined,
-            sortDir: sort?.direction || undefined,
-          }));
-        }}
-        emptyState={
-          Boolean((params.search || "").trim()) ||
-          Boolean(params.specialty) ||
-          Boolean(params.status && params.status !== "all")
-            ? undefined
-            : {
-                title: "Chưa có hồ sơ giảng viên nào",
-                description:
-                  "Hệ thống chưa ghi nhận thông tin giảng viên nào trong cơ sở dữ liệu.",
-                action: (
-                  <Link
-                    href="/instructors/new"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white grad-nebula font-bold text-xs shadow-nebula hover:opacity-95 transition"
-                  >
-                    <Plus size={16} weight="bold" />
-                    <span>Thêm giảng viên đầu tiên</span>
-                  </Link>
-                ),
-              }
-        }
-      />
-
-      {/* FLOATING SELECTION BAR */}
-      {selectedIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 animate-in fade-in slide-in-from-bottom-4 duration-200">
-          <div className="bg-neutral-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-neutral-700/50 flex items-center gap-4 whitespace-nowrap">
-            <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-md bg-purple-600 text-white font-bold text-xs flex items-center justify-center tabular-nums font-mono">
-                {selectedIds.length}
-              </span>
-              <span className="text-xs font-semibold text-neutral-200">
-                Đã chọn {selectedIds.length} giảng viên
-              </span>
-            </div>
-            <div className="h-4 w-px bg-neutral-700" />
-            <button
-              type="button"
-              onClick={() => setSelectedIds([])}
-              className="text-xs text-neutral-400 hover:text-white transition cursor-pointer font-medium"
+          {/* Filter: Trạng thái (Đang cộng tác / Tạm ngưng) */}
+          <div className="relative lg:w-48">
+            <select
+              aria-label="Trạng thái"
+              value={params.status || ""}
+              onChange={(e) => {
+                updateParams((prev) => ({ ...prev, status: e.target.value as any, page: 1 }));
+              }}
+              className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-neutral-300 bg-white pl-3 pr-8 text-sm leading-[22px] text-neutral-900 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
             >
-              Bỏ chọn
-            </button>
+              <option value="">Tất cả trạng thái</option>
+              <option value="active">Đang cộng tác</option>
+              <option value="suspended">Tạm ngưng</option>
+            </select>
+            <CaretDown
+              size={16}
+              aria-hidden="true"
+              className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-600"
+            />
           </div>
         </div>
-      )}
+
+        {params.specialty && process.env.NEXT_PUBLIC_USE_MOCK !== "true" && (
+          <p role="status" className="px-4 py-2 text-sm text-neutral-600">
+            Chuyên môn chỉ lọc trên trang hiện tại. Tổng số giảng viên chưa tính bộ lọc này.
+          </p>
+        )}
+        <DataTable<Instructor>
+          integrated
+          className="border-0"
+          selectionBar={selectedIds.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-200 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-900">
+              <span role="status" className="tabular-nums">Đã chọn {selectedIds.length} giảng viên</span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="h-10 rounded-lg px-3 text-primary-700 hover:bg-primary-100"
+              >
+                Bỏ chọn
+              </button>
+            </div>
+          )}
+          data={instructorsData?.items || []}
+          columns={columns}
+          rowKey={(row) => row.id}
+          mode="server"
+          searchable={false}
+          searchQuery={params.search || ""}
+          filterValues={{
+            specialty: params.specialty || "",
+            status: params.status || "",
+          }}
+          onResetFilters={() => {
+            setSearchInput("");
+            updateParams((prev) => ({
+              ...prev,
+              search: "",
+              specialty: "",
+              status: "",
+              page: 1,
+            }));
+          }}
+          isLoading={isLoading}
+          skeletonRows={5}
+          entityName="giảng viên"
+          page={params.page || 1}
+          pageSize={params.pageSize || 10}
+          pageSizeOptions={[5, 10, 20, 50]}
+          total={instructorsData?.total || 0}
+          onPageChange={(page) => {
+            updateParams((prev) => ({ ...prev, page }));
+          }}
+          onPageSizeChange={(pageSize) => {
+            updateParams((prev) => ({ ...prev, pageSize, page: 1 }));
+          }}
+          sort={
+            params.sortBy
+              ? {
+                  key: params.sortBy,
+                  direction: params.sortDir || "asc",
+                }
+              : null
+          }
+          onSortChange={(sort) => {
+            updateParams((prev) => ({
+              ...prev,
+              sortBy: (sort?.key as any) || undefined,
+              sortDir: sort?.direction || undefined,
+            }));
+          }}
+          emptyState={
+            Boolean((params.search || "").trim()) ||
+            Boolean(params.specialty) ||
+            Boolean(params.status && params.status !== "all")
+              ? undefined
+              : {
+                  title: "Chưa có hồ sơ giảng viên nào",
+                  description:
+                    "Hệ thống chưa ghi nhận thông tin giảng viên nào trong cơ sở dữ liệu.",
+                  action: (
+                    <Link
+                      href="/instructors/new"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 active:bg-primary-900"
+                    >
+                      <Plus size={16} weight="bold" />
+                      <span>Thêm giảng viên đầu tiên</span>
+                    </Link>
+                  ),
+                }
+          }
+        />
+      </div>
 
       <PauseInstructorModal
         instructor={instructorToPause}
@@ -589,11 +558,11 @@ export default function InstructorsPage() {
       fallback={
         <div className="space-y-6">
           <Skeleton className="h-8 w-48 rounded-xl" />
-          <div className="grid grid-cols-4 gap-4">
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-xl" />
           </div>
           <Skeleton className="h-96 rounded-xl" />
         </div>

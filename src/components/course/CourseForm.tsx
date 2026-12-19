@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { courseFormSchema, CourseFormSchemaType } from "@/lib/validations/course.schema";
+import { courseFormSchema, CourseFormSchemaType, coverError, publicationIssue } from "@/lib/validations/course.schema";
 import { CourseFormValues } from "@/types/course.types";
 import { useCourseCategories, useCourseInstructors } from "@/hooks/useCourses";
 import { toast } from "@/hooks/useToast";
@@ -22,13 +22,19 @@ import {
   Warning,
   WarningCircle,
   Info,
-  Tag,
-  ChalkboardTeacher,
-  CurrencyCircleDollar,
+  Plus,
   TreeStructure,
   CircleNotch,
 } from "@phosphor-icons/react";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
+
+const labelClass = "mb-2 block text-[13px] font-medium leading-5 text-neutral-700";
+const hintClass = "mt-1 text-xs leading-[18px] text-neutral-600";
+const errorClass = "mt-1 text-xs leading-[18px] text-error-700";
+const inputClass = "h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm leading-[22px] text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-600";
+const selectClass = "h-10 !rounded-lg !bg-white !px-3 !py-2 !text-sm !font-normal !leading-[22px] focus:!border-primary-700 focus:!ring-primary-300 [&_.text-neutral-400]:text-neutral-600";
+const menuClass = "!max-h-[min(15rem,40dvh)] !rounded-[10px] !border-neutral-200 !p-1 !shadow-[0_4px_12px_rgba(0,0,0,0.10)] [&_[role=option]]:text-sm [&_[role=option]]:font-normal [&_[role=option]_span]:whitespace-normal [&_[role=option]_span]:[overflow-wrap:anywhere]";
+const tabClass = "flex min-h-12 min-w-0 w-full items-center justify-center gap-2 border-b-2 border-transparent px-1 py-2 text-center text-sm font-medium text-neutral-600 hover:text-primary-700 focus-visible:outline-primary-700 aria-pressed:border-primary-700 aria-pressed:text-primary-700 sm:px-4";
 
 const RichTextEditor = dynamic(
   () => import("@/components/editor/RichTextEditor").then((m) => m.RichTextEditor),
@@ -48,17 +54,22 @@ interface CourseFormProps {
   initialValues?: Partial<CourseFormValues>;
   onSubmit: (values: CourseFormValues) => void;
   isSubmitting?: boolean;
+  saveError?: string;
+  savedDraftId?: string;
   isEditMode?: boolean;
 }
 
 export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function CourseForm(
-  { initialValues, onSubmit, isSubmitting = false, isEditMode = false },
+  { initialValues, onSubmit, isSubmitting = false, isEditMode = false, saveError, savedDraftId },
   ref
 ) {
   const router = useRouter();
+  const formElement = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<"info" | "syllabus">("info");
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const notice = useRef<HTMLDivElement>(null);
+  const [imageError, setImageError] = useState<string>();
   const [isDragging, setIsDragging] = useState(false);
   const [previewThumbnail, setPreviewThumbnail] = useState<string>(
     initialValues?.thumbnailUrl || ""
@@ -80,7 +91,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
     setValue,
     getValues,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, submitCount },
   } = useForm<CourseFormSchemaType>({
     resolver: zodResolver(courseFormSchema),
     defaultValues: {
@@ -141,11 +152,18 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
 
   const chapters = watch("chapters");
   const currentStatus = watch("status");
-  const hasChapters =
-    (initialValues?.chapters?.length ||
-      (initialValues as any)?.chapterCount ||
-      chapters?.length ||
-      0) > 0;
+  const blocked = currentStatus === "PUBLISHED" ? publicationIssue(chapters) : undefined;
+  const unknownVideo = currentStatus === "PUBLISHED" && chapters.some(ch => ch.lessons.some(l => !l.pipelineStatus));
+
+  useEffect(() => {
+    if (formElement.current) formElement.current.inert = isSubmitting;
+    if (!isSubmitting && saveError) notice.current?.focus();
+  }, [saveError, isSubmitting]);
+
+  useEffect(() => {
+    if (!previewThumbnail.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(previewThumbnail);
+  }, [previewThumbnail]);
 
   const isFormModified = () => {
     const vals = getValues();
@@ -167,6 +185,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
   };
 
   const handleCancelClick = () => {
+    if (isSubmitting) return false;
     if (isFormModified()) {
       setShowCancelModal(true);
       return false;
@@ -179,38 +198,36 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
     requestCancel: handleCancelClick,
   }));
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setThumbnailFile(file);
-      const objectUrl = URL.createObjectURL(file);
-      setPreviewThumbnail(objectUrl);
-      setValue("thumbnailUrl", objectUrl, { shouldDirty: true });
-    }
+  const chooseCover = (file?: File) => {
+    if (!file) return;
+    const issue = coverError(file);
+    setImageError(issue);
+    if (issue) return;
+    setThumbnailFile(file);
+    const url = URL.createObjectURL(file);
+    setPreviewThumbnail(url);
+    setValue("thumbnailUrl", url, { shouldDirty: true });
   };
 
   const handleRemoveThumbnail = () => {
+    setImageError(undefined);
     setThumbnailFile(null);
-    setPreviewThumbnail("");
-    setValue("thumbnailUrl", "", { shouldDirty: true });
+    const original = initialValues?.thumbnailUrl || "";
+    setPreviewThumbnail(original);
+    setValue("thumbnailUrl", original, { shouldDirty: true });
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const onFormSubmit = (data: CourseFormSchemaType) => {
-    if (data.status === "PUBLISHED" && !hasChapters) {
-      toast.error(
-        "Không thể xuất bản: Khóa học phải có tối thiểu 01 chương và bài học."
-      );
+    if (isSubmitting) return;
+    if (data.status === "PUBLISHED" && publicationIssue(data.chapters)) {
+      notice.current?.focus();
       return;
     }
-    onSubmit({
-      ...data,
-      thumbnailFile,
-    } as CourseFormValues);
+    onSubmit({ ...data, thumbnailFile });
   };
 
   const onFormError = (formErrors: any) => {
-    console.error("CourseForm validation errors:", formErrors);
     const errorKeys = Object.keys(formErrors);
     if (errorKeys.length > 0) {
       const firstField = errorKeys[0];
@@ -239,142 +256,194 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
     }
   };
 
+  useEffect(() => {
+    if (!submitCount) return;
+    const frame = requestAnimationFrame(() => {
+      const field = formElement.current?.querySelector<HTMLElement>(
+        'input[aria-invalid="true"], textarea[aria-invalid="true"], [data-invalid="true"]'
+      );
+      if (!field) return;
+      const control = field.querySelector<HTMLElement>(
+        '[contenteditable="true"], button[aria-haspopup="listbox"]'
+      );
+      const target = control ?? field;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [submitCount]);
+
   return (
-    <form onSubmit={handleSubmit(onFormSubmit, onFormError)} className="space-y-6 pb-24">
-      {/* Thanh tab căn giữa và căn đều chuẩn theo phong cách A-05 Course Detail */}
-      <div className="bg-white border-b border-purple-100 grid grid-cols-2 shrink-0 mb-6">
+    <form
+      ref={formElement}
+      aria-busy={isSubmitting}
+      onSubmit={handleSubmit(onFormSubmit, onFormError)}
+      className="space-y-4 pb-24 sm:space-y-6 [&_:is(input,textarea,button,a,[contenteditable])]:scroll-my-24"
+    >
+      <div
+        role="group"
+        aria-label="Nội dung khóa học"
+        className="grid w-full grid-cols-2 rounded-t-xl border-b border-neutral-200 bg-white"
+      >
         <button
           type="button"
           onClick={() => setActiveTab("info")}
-          className={`py-3.5 text-xs font-bold border-b-2 transition flex items-center justify-center gap-2 text-center ${
-            activeTab === "info"
-              ? "border-purple-600 text-purple-700"
-              : "border-transparent text-neutral-500 hover:text-purple-700 font-semibold"
-          }`}
+          aria-pressed={activeTab === "info"}
+          className={tabClass}
         >
-          <Info size={16} />
+          <Info size={16} aria-hidden="true" className="hidden sm:block" />
           <span>Thông tin cơ bản</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("syllabus")}
-          className={`py-3.5 text-xs font-bold border-b-2 transition flex items-center justify-center gap-2 text-center ${
-            activeTab === "syllabus"
-              ? "border-purple-600 text-purple-700"
-              : "border-transparent text-neutral-500 hover:text-purple-700 font-semibold"
-          }`}
+          aria-pressed={activeTab === "syllabus"}
+          className={tabClass}
         >
-          <TreeStructure size={16} />
+          <TreeStructure size={16} aria-hidden="true" className="hidden sm:block" />
           <span>Cấu trúc bài giảng ({chapters?.length || 0})</span>
         </button>
       </div>
 
+      {(blocked || saveError) && (
+        <div
+          ref={notice}
+          role="alert"
+          tabIndex={-1}
+          className={`flex scroll-my-24 items-start gap-3 rounded-xl border p-4 text-sm leading-[22px] text-neutral-900 outline-none ${blocked ? "border-amber-200 bg-warning-100" : "border-red-200 bg-error-100"}`}
+        >
+          <WarningCircle size={20} className={blocked ? "shrink-0 text-warning-700" : "shrink-0 text-error-700"} aria-hidden="true" />
+          <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+            <p className="font-semibold">
+              {blocked ? "Chưa đủ điều kiện xuất bản" : savedDraftId ? "Đã tạo bản nháp, chưa lưu xong đề cương" : "Chưa lưu xong khóa học"}
+            </p>
+            <p>{blocked || saveError}</p>
+            <p className="text-neutral-700">
+              {blocked
+                ? "Bạn có thể tiếp tục chỉnh sửa hoặc lưu nháp."
+                : savedDraftId
+                ? "Khi bạn lưu lại, hệ thống sẽ tiếp tục trên bản nháp này."
+                : "Nội dung bạn nhập vẫn còn trên trang này."}
+            </p>
+          </div>
+        </div>
+      )}
+
       {activeTab === "info" && (
-        <div className="grid grid-cols-12 gap-6">
-          <div className="col-span-8 space-y-6">
-            <div className="bg-white p-6 rounded-2xl border border-purple-100 shadow-xs space-y-4">
-              <h3 className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-2 border-b border-purple-50 pb-3">
-                <Info size={16} className="text-purple-600" />
-                <span>Thông tin cơ bản khóa học</span>
-              </h3>
-
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  Tên khóa học <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  {...register("title")}
-                  placeholder="Ví dụ: Nhập môn Lập trình Python với AI Trợ giảng tương tác..."
-                  className={`w-full px-3.5 py-2.5 text-xs bg-neutral-50 border rounded-lg focus:outline-none focus:ring-2 font-medium text-neutral-900 transition ${
-                    errors.title
-                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : "border-neutral-200 focus:border-purple-600 focus:ring-purple-500/20"
-                  }`}
-                />
-                {errors.title && (
-                  <p className="text-[11px] text-red-500 font-medium mt-1">{errors.title.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  Mô tả ngắn
-                </label>
-                <input
-                  type="text"
-                  {...register("shortDescription")}
-                  placeholder="Tóm tắt ngắn gọn khóa học trong 1-2 câu..."
-                  className="w-full px-3.5 py-2.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 text-neutral-900"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  Mô tả chi tiết khóa học <span className="text-red-500">*</span>
-                </label>
-                <Controller
-                  name="description"
-                  control={control}
-                  render={({ field }) => (
-                    <RichTextEditor
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={errors.description?.message}
-                    />
-                  )}
-                />
-              </div>
+        <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-12">
+          <section className="min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 lg:col-span-8">
+            <div>
+              <h2 className="text-lg font-semibold leading-[26px] text-neutral-900">Thông tin cơ bản</h2>
+              <p className={hintClass}>Nội dung hiển thị cho học viên</p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-purple-100 shadow-xs space-y-4">
-              <div className="border-b border-purple-50 pb-3">
-                <h3 className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-2">
-                  <UploadSimple size={16} className="text-purple-600" />
-                  <span>Ảnh bìa khóa học</span>
-                </h3>
-                <p className="text-[11px] text-neutral-500 mt-1">
-                  Hình ảnh hiển thị đại diện trên catalog và trang chi tiết.
-                </p>
-              </div>
+            <div>
+              <label htmlFor="course-title" className={labelClass}>
+                Tên khóa học <span className="text-error-600">*</span>
+              </label>
+              <input
+                id="course-title"
+                type="text"
+                {...register("title")}
+                placeholder="Ví dụ: Nhập môn lập trình Python"
+                className={inputClass}
+                aria-invalid={!!errors.title}
+                aria-describedby="course-title-hint"
+              />
+              <p id="course-title-hint" className={errors.title ? errorClass : hintClass}>
+                {errors.title?.message || "Tên khóa học dài từ 5 đến 200 ký tự."}
+              </p>
+            </div>
 
+            <div>
+              <label htmlFor="course-summary" className={labelClass}>Mô tả ngắn</label>
+              <input
+                id="course-summary"
+                type="text"
+                {...register("shortDescription")}
+                placeholder="Tóm tắt khóa học trong 1–2 câu"
+                className={inputClass}
+                aria-invalid={!!errors.shortDescription}
+                aria-describedby="course-summary-hint"
+              />
+              <p id="course-summary-hint" className={errors.shortDescription ? errorClass : hintClass}>
+                {errors.shortDescription?.message || "Tối đa 255 ký tự."}
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-labelledby="course-description-label"
+              data-invalid={!!errors.description}
+              tabIndex={-1}
+              className="[&_.tiptap-content]:min-h-48 [&_.tiptap-content]:bg-white [&_.tiptap-content]:p-3 [&_.tiptap-content]:text-sm [&_.tiptap-content]:leading-[22px] [&_.tiptap-content]:[overflow-wrap:anywhere] [&_.text-red-500]:text-xs [&_.text-red-500]:leading-[18px] [&_.text-red-500]:text-error-700 [&_.rounded-xl]:rounded-lg [&_.rounded-xl:focus-within]:border-primary-700 [&_.rounded-xl:focus-within]:ring-primary-300"
+            >
+              <span id="course-description-label" className={labelClass}>
+                Mô tả chi tiết khóa học <span className="text-error-600">*</span>
+              </span>
+              <Controller
+                name="description"
+                control={control}
+                render={({ field }) => (
+                  <RichTextEditor
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.description?.message}
+                  />
+                )}
+              />
+            </div>
+          </section>
+
+          <section className="min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 lg:col-span-4">
+            <h2 className="text-lg font-semibold leading-[26px] text-neutral-900">Ảnh bìa &amp; phân loại</h2>
+
+            <div>
+              <span className={labelClass}>Ảnh bìa khóa học</span>
               <input
                 type="file"
                 ref={fileInputRef}
-                onChange={handleFileChange}
+                onChange={event => {
+                  chooseCover(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
+                aria-label="Ảnh bìa khóa học"
               />
 
               {previewThumbnail ? (
-                <div className="relative group overflow-hidden rounded-xl border border-purple-200 bg-purple-50 aspect-video shadow-xs">
+                <div className="space-y-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={previewThumbnail}
                     alt="Ảnh bìa khóa học"
-                    className="w-full h-full object-cover"
+                    className="aspect-video w-full rounded-lg bg-primary-100 object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-end p-3 gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 bg-white/95 hover:bg-white text-neutral-800 text-xs font-medium rounded-lg shadow-sm flex items-center gap-1.5 transition"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 px-3 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
                     >
-                      <ArrowsClockwise size={14} />
-                      <span>Đổi ảnh</span>
+                      <ArrowsClockwise size={16} aria-hidden="true" />
+                      Đổi ảnh
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleRemoveThumbnail}
-                      className="px-3 py-1.5 bg-white/95 hover:bg-red-50 text-red-600 text-xs font-medium rounded-lg shadow-sm flex items-center gap-1.5 transition"
-                    >
-                      <Trash size={14} />
-                      <span>Xóa ảnh</span>
-                    </button>
+                    {thumbnailFile && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveThumbnail}
+                        className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-error-700 hover:bg-error-100"
+                      >
+                        <Trash size={16} aria-hidden="true" />
+                        {initialValues?.thumbnailUrl ? "Giữ ảnh cũ" : "Xóa ảnh"}
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (
-                <div
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -390,259 +459,218 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
                     e.preventDefault();
                     e.stopPropagation();
                     setIsDragging(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (
-                      file &&
-                      (file.type === "image/jpeg" ||
-                        file.type === "image/png" ||
-                        file.type === "image/webp")
-                    ) {
-                      const objectUrl = URL.createObjectURL(file);
-                      setPreviewThumbnail(objectUrl);
-                      setValue("thumbnailUrl", objectUrl, { shouldDirty: true });
-                    }
+                    chooseCover(e.dataTransfer.files?.[0]);
                   }}
-                  className={`aspect-video w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition p-6 text-center group ${
+                  className={`flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-center text-sm font-medium text-primary-800 focus-visible:outline-primary-700 ${
                     isDragging
-                      ? "border-purple-600 bg-purple-100/70 scale-[1.01]"
-                      : "border-purple-200 hover:border-purple-500 bg-purple-50/30 hover:bg-purple-50/60"
+                      ? "border-primary-700 bg-primary-100"
+                      : "border-primary-400 bg-primary-50 hover:border-primary-700 hover:bg-primary-100"
                   }`}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-2xl mb-2 group-hover:scale-110 transition duration-200 shadow-2xs">
-                    <UploadSimple size={24} />
-                  </div>
-                  <span className="text-xs font-bold text-purple-900 group-hover:text-purple-700 transition">
-                    Bấm để tải ảnh đại diện lên hoặc kéo thả vào đây
-                  </span>
-                  <span className="text-[11px] text-neutral-500 mt-1 max-w-md">
-                    Khuyến nghị độ phân giải <strong>1280×720px</strong> (tỉ lệ 16:9), dung lượng tối đa 5MB (JPG, PNG hoặc WebP).
-                  </span>
+                  <UploadSimple size={24} aria-hidden="true" className="pointer-events-none" />
+                  <span className="pointer-events-none">Chọn ảnh hoặc kéo thả vào đây</span>
+                </button>
+              )}
+              {imageError && (
+                <div role="alert" className="mt-2 flex items-start gap-2 rounded-lg bg-error-100 p-3 text-sm leading-[22px] text-error-700">
+                  <WarningCircle size={20} className="shrink-0" aria-hidden="true" />
+                  <span>{imageError}{previewThumbnail ? " Ảnh trước vẫn được giữ lại." : ""}</span>
                 </div>
               )}
-            </div>
-          </div>
-
-          <div className="col-span-4 space-y-6">
-            <div className="bg-white p-5 rounded-2xl border border-purple-100 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-purple-50 pb-2.5">
-                <h3 className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Tag size={16} className="text-purple-600" />
-                  <span>Phân loại danh mục</span>
-                </h3>
-                <Link
-                  href="/courses/categories"
-                  className="text-[10px] text-purple-600 hover:underline font-semibold flex items-center gap-0.5"
-                >
-                  + Tạo danh mục
-                </Link>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  Danh mục <span className="text-red-500">*</span>
-                </label>
-                <SelectDropdown
-                  value={watch("categoryId") || ""}
-                  options={categories.map((c) => ({ label: c.name, value: c.id }))}
-                  placeholder="-- Chọn danh mục khóa học --"
-                  onChange={(val) =>
-                    setValue("categoryId", val, { shouldDirty: true, shouldValidate: true })
-                  }
-                  error={!!errors.categoryId}
-                  fullWidth
-                  size="lg"
-                />
-                {errors.categoryId && (
-                  <p className="text-[11px] text-red-500 font-medium mt-1">{errors.categoryId.message}</p>
-                )}
-              </div>
+              <p className={hintClass}>JPG, PNG hoặc WebP, tối đa 5 MB. Khuyến nghị 1280 × 720 px (16:9).</p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-purple-100 shadow-xs space-y-4">
-              <h3 className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5 border-b border-purple-50 pb-2.5">
-                <ChalkboardTeacher size={16} className="text-purple-600" />
-                <span>Giảng viên phụ trách</span>
-              </h3>
-
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  Chọn giảng viên <span className="text-red-500">*</span>
-                </label>
-                <SelectDropdown
-                  value={watch("instructorId") || ""}
-                  options={instructors.map((i) => ({
-                    label: `${i.name} — ${i.title}`,
-                    value: i.id,
-                  }))}
-                  placeholder="-- Chọn giảng viên từ danh sách --"
-                  onChange={(val) =>
-                    setValue("instructorId", val, { shouldDirty: true, shouldValidate: true })
-                  }
-                  error={!!errors.instructorId}
-                  fullWidth
-                  size="lg"
-                />
-                <p className="text-[10px] text-neutral-400 mt-1.5">
-                  Mỗi khóa học do 1 Giảng viên chính chịu trách nhiệm nội dung chuyên môn.
-                </p>
-                {errors.instructorId && (
-                  <p className="text-[11px] text-red-500 font-medium mt-1">{errors.instructorId.message}</p>
-                )}
-              </div>
+            <div role="group" aria-labelledby="categoryId-label" data-invalid={!!errors.categoryId}>
+              <span id="categoryId-label" className={labelClass}>
+                Danh mục <span className="text-error-600">*</span>
+              </span>
+              <SelectDropdown
+                title="Danh mục"
+                className={`${selectClass} ${errors.categoryId ? "!border-error-600" : "!border-neutral-300"}`}
+                dropdownClassName={menuClass}
+                value={watch("categoryId") || ""}
+                options={categories.map((c) => ({ label: c.name, value: c.id }))}
+                placeholder="Chọn danh mục"
+                onChange={(val) =>
+                  setValue("categoryId", val, { shouldDirty: true, shouldValidate: true })
+                }
+                error={!!errors.categoryId}
+                fullWidth
+                size="lg"
+              />
+              {errors.categoryId && <p role="alert" className={errorClass}>{errors.categoryId.message}</p>}
+              <Link
+                href="/courses/categories"
+                className="mt-1 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-medium text-primary-700 hover:underline"
+              >
+                <Plus size={16} aria-hidden="true" />
+                Tạo danh mục
+              </Link>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-purple-100 shadow-xs space-y-4">
-              <h3 className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5 border-b border-purple-50 pb-2.5">
-                <CurrencyCircleDollar size={16} className="text-purple-600" />
-                <span>Cấu hình giá &amp; Trạng thái</span>
-              </h3>
+            <div role="group" aria-labelledby="instructorId-label" data-invalid={!!errors.instructorId}>
+              <span id="instructorId-label" className={labelClass}>
+                Giảng viên phụ trách <span className="text-error-600">*</span>
+              </span>
+              <SelectDropdown
+                title="Giảng viên phụ trách"
+                className={`${selectClass} ${errors.instructorId ? "!border-error-600" : "!border-neutral-300"}`}
+                dropdownClassName={menuClass}
+                value={watch("instructorId") || ""}
+                options={instructors.map((i) => ({
+                  label: `${i.name} — ${i.title}`,
+                  value: i.id,
+                }))}
+                placeholder="Chọn giảng viên"
+                onChange={(val) =>
+                  setValue("instructorId", val, { shouldDirty: true, shouldValidate: true })
+                }
+                error={!!errors.instructorId}
+                fullWidth
+                size="lg"
+              />
+              {errors.instructorId && <p role="alert" className={errorClass}>{errors.instructorId.message}</p>}
+              <p className={hintClass}>Mỗi khóa học có một giảng viên chính phụ trách nội dung.</p>
+            </div>
 
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  Giá bán (VNĐ) <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    {...register("priceVnd")}
-                    placeholder="0"
-                    className="w-full pl-3.5 pr-12 py-2 text-xs bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 font-medium text-slate-900 tabular-nums transition"
-                  />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400 pointer-events-none">
-                    VNĐ
-                  </span>
-                </div>
-                <p className="text-[10px] text-neutral-400 mt-1">Nhập 0 nếu là khóa học miễn phí. Đơn vị tính: VNĐ.</p>
-                {errors.priceVnd && (
-                  <p className="text-[11px] text-red-500 font-medium mt-1">{errors.priceVnd.message}</p>
-                )}
-              </div>
+            <div>
+              <label htmlFor="course-price" className={labelClass}>
+                Giá bán (VNĐ) <span className="text-error-600">*</span>
+              </label>
+              <input
+                id="course-price"
+                type="number"
+                {...register("priceVnd")}
+                placeholder="0"
+                className={`${inputClass} tabular-nums`}
+                aria-invalid={!!errors.priceVnd}
+                aria-describedby="course-price-hint"
+              />
+              <p id="course-price-hint" className={errors.priceVnd ? errorClass : hintClass}>
+                {errors.priceVnd?.message || "Nhập 0 nếu khóa học miễn phí."}
+              </p>
+            </div>
 
-              <div>
-                <label className="text-xs font-bold text-neutral-800 block mb-1.5">
-                  {!isEditMode ? "Trạng thái ban đầu *" : "Trạng thái xuất bản *"}
-                </label>
-                <SelectDropdown
-                  value={watch("status") || "DRAFT"}
-                  options={[
-                    { label: "Bản nháp (Đang soạn thảo)", value: "DRAFT" },
-                    {
-                      label: hasChapters
-                        ? "Công khai (Đã xuất bản)"
-                        : "Công khai (Cần tối thiểu 1 chương)",
-                      value: "PUBLISHED",
-                    },
-                    { label: "Lưu trữ / Ẩn", value: "ARCHIVED" },
-                  ]}
-                  onChange={(val) =>
-                    setValue("status", val as "DRAFT" | "PUBLISHED" | "ARCHIVED", {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                  disabled={!isEditMode}
-                  fullWidth
-                  size="lg"
-                />
+            <div role="group" aria-labelledby="course-status-label">
+              <span id="course-status-label" className={labelClass}>
+                {!isEditMode ? "Trạng thái ban đầu" : "Trạng thái xuất bản"} <span className="text-error-600">*</span>
+              </span>
+              <SelectDropdown
+                title={!isEditMode ? "Trạng thái ban đầu" : "Trạng thái xuất bản"}
+                className={`${selectClass} !border-neutral-300 disabled:!bg-neutral-100 disabled:!opacity-100`}
+                dropdownClassName={menuClass}
+                placement="top"
+                value={watch("status") || "DRAFT"}
+                options={[
+                  { label: "Bản nháp (Đang soạn thảo)", value: "DRAFT" },
+                  {
+                    label: "Công khai",
+                    value: "PUBLISHED",
+                  },
+                  { label: "Lưu trữ / Ẩn", value: "ARCHIVED" },
+                ]}
+                onChange={(val) =>
+                  setValue("status", val as "DRAFT" | "PUBLISHED" | "ARCHIVED", {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+                disabled={!isEditMode}
+                fullWidth
+                size="lg"
+              />
 
-                {!isEditMode ? (
-                  <p className="text-[11px] text-neutral-400 mt-1.5 leading-relaxed">
-                    Khóa học mới tạo mặc định ở trạng thái Bản nháp cho đến khi hoàn tất nội dung bài giảng.
-                  </p>
-                ) : (
-                  <>
-                    <div className="mt-2 text-[11px] flex items-center gap-1.5 text-neutral-500">
-                      <span>Trạng thái hiện tại:</span>
-                      <span
-                        className={`font-bold ${
-                          currentStatus === "PUBLISHED"
-                            ? "text-emerald-600"
-                            : currentStatus === "DRAFT"
-                            ? "text-amber-600"
-                            : "text-neutral-500"
-                        }`}
-                      >
-                        {currentStatus === "PUBLISHED"
-                          ? "Đã xuất bản"
+              {!isEditMode ? (
+                <p className={hintClass}>Khóa học mới tạo mặc định ở trạng thái Bản nháp.</p>
+              ) : (
+                <>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs leading-[18px] text-neutral-600">
+                    <span>Trạng thái đã chọn</span>
+                    <span
+                      className={`rounded-md px-2 py-1 font-medium ${
+                        currentStatus === "PUBLISHED"
+                          ? "bg-success-100 text-success-700"
                           : currentStatus === "DRAFT"
-                          ? "Bản nháp"
-                          : "Lưu trữ"}
-                      </span>
-                    </div>
+                          ? "bg-warning-100 text-warning-700"
+                          : "bg-neutral-100 text-neutral-700"
+                      }`}
+                    >
+                      {currentStatus === "PUBLISHED"
+                        ? "Công khai"
+                        : currentStatus === "DRAFT"
+                        ? "Bản nháp"
+                        : "Lưu trữ"}
+                    </span>
+                  </div>
 
-                    {currentStatus === "PUBLISHED" && !hasChapters && (
-                      <div className="mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
-                        <WarningCircle size={16} className="text-amber-600 shrink-0 mt-0.5" weight="fill" />
-                        <div>
-                          <span className="font-bold block text-[11px]">Chưa đủ điều kiện xuất bản</span>
-                          <p className="text-[10px] text-amber-700 mt-0.5 leading-relaxed">
-                            Khóa học chưa có chương & bài học. Vui lòng thiết lập đề cương và xuất bản tại tab <strong>Xuất bản & Điều kiện</strong>.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+                  {!blocked && unknownVideo && (
+                    <p className={hintClass}>Máy chủ sẽ kiểm tra trạng thái video khi bạn lưu.</p>
+                  )}
+                </>
+              )}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
       {activeTab === "syllabus" && (
-        <div className="max-w-4xl mx-auto">
-          <SyllabusEditor
-            chapters={chapters || []}
-            onChange={(newChaps) => setValue("chapters", newChaps, { shouldDirty: true })}
-          />
-        </div>
+        <SyllabusEditor
+          chapters={chapters || []}
+          errors={errors.chapters}
+          onChange={items => setValue("chapters", items.map((chapter, order) => ({
+            ...chapter,
+            order,
+            lessons: chapter.lessons.map((lesson, order) => ({ ...lesson, order })),
+          })), { shouldDirty: true })}
+        />
       )}
 
-      <div className="fixed bottom-0 left-[var(--sidebar-width)] motion-safe:transition-[left] motion-safe:duration-200 right-0 h-16 bg-white border-t border-purple-100 px-8 flex items-center justify-between z-20 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
-        <button
-          type="button"
-          onClick={handleCancelClick}
-          className="px-4 py-2 rounded-xl border border-neutral-200 text-neutral-600 hover:bg-neutral-50 text-xs font-semibold transition"
-        >
-          Hủy
-        </button>
-        <div className="flex items-center gap-3">
+      <div className="fixed bottom-0 left-[var(--sidebar-width)] right-0 z-20 border-t border-neutral-200 bg-white px-[var(--page-pad)]">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 py-2 text-sm font-medium [&_button]:min-h-10 [&_button]:rounded-lg [&_button]:px-2 [&_button]:py-2 [&_button]:focus-visible:outline-primary-700 sm:[&_button]:px-4">
           <button
             type="button"
-            onClick={() => {
-              setValue("status", "DRAFT");
-              handleSubmit(onFormSubmit, onFormError)();
-            }}
-            disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl border border-purple-200 text-purple-700 hover:bg-purple-50 text-xs font-semibold transition disabled:opacity-50"
+            onClick={handleCancelClick}
+            className="shrink-0 text-neutral-700 hover:bg-neutral-100"
           >
-            Lưu nháp
+            Hủy
           </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            style={{
-              background: "linear-gradient(135deg, #3B82F6 0%, #8B5CF6 50%, #EC4899 100%)",
-            }}
-            className="px-6 py-2 rounded-xl text-white font-bold text-xs hover:opacity-95 transition shadow-md disabled:opacity-50 flex items-center gap-1.5"
-          >
-            {isSubmitting ? (
-              <div className="flex items-center gap-1.5">
-                <CircleNotch size={16} weight="bold" className="animate-spin" />
-                <span>{isEditMode ? "Đang cập nhật..." : "Đang tạo khóa học..."}</span>
-              </div>
-            ) : isEditMode ? (
-              <>
-                <Check size={16} weight="bold" />
-                <span>Cập nhật thông tin</span>
-              </>
-            ) : (
-              <>
-                <PlusCircle size={16} weight="bold" />
-                <span>Tạo khóa học</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setValue("status", "DRAFT");
+                handleSubmit(onFormSubmit, onFormError)();
+              }}
+              disabled={isSubmitting}
+              className="shrink-0 border border-neutral-300 text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+            >
+              Lưu nháp
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || Boolean(blocked)}
+              className="inline-flex items-center justify-center gap-2 bg-primary-700 text-white hover:bg-primary-800 active:bg-primary-900 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isSubmitting ? (
+                <>
+                  <CircleNotch size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
+                  <span>{isEditMode ? "Đang cập nhật..." : "Đang tạo khóa học..."}</span>
+                </>
+              ) : savedDraftId ? (
+                <span>Tiếp tục lưu</span>
+              ) : isEditMode ? (
+                <>
+                  <Check size={16} aria-hidden="true" className="hidden sm:block" />
+                  <span>Cập nhật thông tin</span>
+                </>
+              ) : (
+                <>
+                  <PlusCircle size={16} aria-hidden="true" className="hidden sm:block" />
+                  <span>Tạo khóa học</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -651,17 +679,19 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
         onClose={() => setShowCancelModal(false)}
         title="Thay đổi chưa được lưu"
       >
-        <div className="space-y-4 py-2">
-          <div className="flex items-start gap-3 bg-amber-50/80 p-3.5 rounded-xl border border-amber-200/80 text-amber-900">
-            <Warning size={24} className="text-amber-600 shrink-0 mt-0.5" weight="bold" />
-            <p className="text-xs leading-relaxed">
-              {isEditMode
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-lg bg-warning-100 p-3 text-neutral-900">
+            <Warning size={20} className="shrink-0 text-warning-700" aria-hidden="true" />
+            <p className="text-sm leading-[22px]">
+              {savedDraftId
+                ? "Bản nháp trên máy chủ sẽ được giữ lại. Những thay đổi chưa lưu sẽ mất khi bạn rời trang."
+                : isEditMode
                 ? "Các thay đổi bạn vừa chỉnh sửa sẽ không được lưu nếu bạn rời đi mà không nhấn Cập nhật thông tin."
                 : "Các thông tin bạn vừa nhập sẽ bị hủy bỏ nếu bạn rời đi mà không nhấn Tạo khóa học."}
             </p>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outlined" size="sm" onClick={() => setShowCancelModal(false)}>
+          <div className="flex flex-wrap justify-end gap-2 [&_button]:h-10 [&_button]:rounded-lg">
+            <Button variant="outlined" size="sm" className="border-neutral-300 text-neutral-700" onClick={() => setShowCancelModal(false)}>
               Tiếp tục chỉnh sửa
             </Button>
             <Button

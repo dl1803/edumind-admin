@@ -24,10 +24,10 @@ interface SegmentEditorProps {
 }
 
 const ACTION_BUTTON_CLASS =
-  "inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-0.5 text-xs font-medium text-neutral-700 transition hover:bg-purple-50 hover:text-purple-700 hover:border-purple-200 cursor-pointer whitespace-nowrap shrink-0 select-none shadow-2xs";
+  "inline-flex min-h-8 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-700 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700";
 
 const TIME_INPUT_CLASS =
-  "w-[72px] rounded border bg-white px-1 py-0.5 text-center font-mono text-[11px] tabular-nums focus:outline-none shrink-0";
+  "h-9 w-28 shrink-0 rounded-lg border bg-white px-1 text-center font-mono text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-primary-200";
 
 export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: SegmentEditorProps) {
   const error = useTranscriptDraft((state) => state.errors[segment.id]);
@@ -163,33 +163,33 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
     TIME_INPUT_CLASS,
     hasTimeError
       ? "border-error-600 text-error-600 focus:border-error-600"
-      : "border-neutral-200 text-neutral-700 focus:border-purple-500"
+      : "border-neutral-200 text-neutral-700 focus:border-primary-500"
   );
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {isActive ? (
             <span
-              className="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-xs shrink-0"
-              title="Đang phát đoạn này"
+              className="w-6 h-6 rounded-lg bg-primary-700 text-white flex items-center justify-center shadow-xs shrink-0"
+              title="Đoạn hiện tại"
             >
-              <SpeakerHigh size={12} weight="fill" className="animate-pulse" />
+              <SpeakerHigh size={12} weight="fill" aria-hidden="true" />
             </span>
           ) : (
             <button
               type="button"
               onClick={() => onSeek(segment)}
               aria-label={`Tua video đến ${startLabel}`}
-              className="w-6 h-6 rounded-lg bg-neutral-200 text-neutral-700 hover:bg-purple-600 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+              className="w-6 h-6 rounded-lg bg-neutral-200 text-neutral-700 hover:bg-primary-600 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
               title="Nhảy video đến mốc này"
             >
               <Play size={10} weight="fill" />
             </button>
           )}
 
-          <div className="flex items-center gap-1 shrink-0" onBlur={handleTimeBlur}>
+          <div className="flex flex-wrap items-center gap-1" onBlur={handleTimeBlur}>
             <input
               type="text"
               value={startInput}
@@ -199,7 +199,7 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
               aria-invalid={hasTimeError}
               className={timeInputClass}
             />
-            <span className="text-xs text-neutral-400">–</span>
+            <span className="text-xs text-neutral-600">–</span>
             <input
               type="text"
               value={endInput}
@@ -211,18 +211,11 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
             />
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {isActive && (
-              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 uppercase tracking-wide shrink-0">
-                Đang phát
-              </span>
-            )}
-            {segment.edited && (
-              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
-                Đã sửa
-              </span>
-            )}
-          </div>
+          {segment.edited && (
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
+              Đã sửa
+            </span>
+          )}
         </div>
 
         {!isEditingText && canMerge && (
@@ -249,34 +242,34 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
             aria-label="Nội dung lời thoại"
             aria-invalid={hasTextError}
             className={cn(
-              "w-full resize-y rounded-lg border-2 bg-white p-2.5 text-xs font-medium text-neutral-900 focus:outline-none",
+              "w-full resize-y rounded-lg border bg-white p-3 text-sm leading-[22px] text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-200",
               hasTextError
                 ? "border-error-600 focus:border-error-600"
-                : "border-purple-300 focus:border-purple-600"
+                : "border-primary-300 focus:border-primary-600"
             )}
           />
-          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-            <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-neutral-600">
               <span className="inline-flex items-center gap-1 shrink-0">
-                <kbd className="rounded border border-neutral-200 bg-neutral-100 px-1 py-0.2 font-mono text-[10px] text-neutral-600 shadow-2xs">
+                <kbd className="rounded border border-neutral-200 bg-neutral-100 px-1 py-1 font-mono text-xs text-neutral-600 shadow-2xs">
                   Esc
                 </kbd>
                 <span>hủy</span>
               </span>
               <span className="text-neutral-300 shrink-0">•</span>
               <span className="inline-flex items-center gap-1 shrink-0">
-                <kbd className="rounded border border-neutral-200 bg-neutral-100 px-1 py-0.2 font-mono text-[10px] text-neutral-600 shadow-2xs">
+                <kbd className="rounded border border-neutral-200 bg-neutral-100 px-1 py-1 font-mono text-xs text-neutral-600 shadow-2xs">
                   Ctrl+Enter
                 </kbd>
                 <span>xong</span>
               </span>
               <span className="text-neutral-300 shrink-0">•</span>
-              <span className="font-mono text-neutral-400 text-[11px] tabular-nums shrink-0">
+              <span className="font-mono text-neutral-600 text-xs tabular-nums shrink-0">
                 {segment.text.length.toLocaleString("vi-VN")}/
                 {TRANSCRIPT_TEXT_MAX_LENGTH.toLocaleString("vi-VN")}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               {(canRevert || hasTimeError) && (
                 <button
                   type="button"
@@ -319,10 +312,10 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
             onKeyDown={handleTextBlockKeyDown}
             title="Bấm để chỉnh sửa nội dung"
             className={cn(
-              "w-full cursor-text rounded-lg border px-2 py-1.5 text-left text-xs leading-relaxed text-neutral-800 whitespace-pre-wrap break-words transition",
+              "w-full cursor-text whitespace-pre-wrap rounded-lg border px-3 py-2 text-left text-sm leading-[22px] text-neutral-900 transition [overflow-wrap:anywhere]",
               hasTextError
                 ? "border-error-500 bg-red-50/40 hover:bg-red-50/60"
-                : "border-transparent hover:border-neutral-200 hover:bg-white/80"
+                : "border-neutral-300 bg-white hover:border-primary-400"
             )}
           >
             {segment.text.trim() ? (
@@ -339,12 +332,12 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
                 )
               )
             ) : (
-              <span className="italic text-neutral-400">Chưa có nội dung — bấm để nhập</span>
+              <span className="italic text-neutral-600">Chưa có nội dung — bấm để nhập</span>
             )}
           </div>
 
           {(error || canRevert) && (
-            <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               {error ? (
                 <p
                   role="alert"

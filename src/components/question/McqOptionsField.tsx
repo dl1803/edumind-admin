@@ -27,40 +27,31 @@ export function McqOptionsField({
   const inputType = mode === "single" ? "radio" : "checkbox";
 
   return (
-    <div className="space-y-3 pt-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="text-xs font-bold text-neutral-800">
-          Các phương án lựa chọn <span className="text-error-600">*</span>
+    <div className="space-y-3 border-t border-neutral-200 pt-6">
+      <div className="space-y-1">
+        <label className="block text-base font-semibold text-neutral-900">
+          Phương án trả lời <span className="text-error-600">*</span>
         </label>
         <span
           className={cn(
-            "text-[11px] font-medium",
-            correctKeys.length > 0 ? "text-info-600" : "text-neutral-500"
+            "text-xs font-medium",
+            correctKeys.length > 0 ? "text-info-600" : "text-neutral-600"
           )}
         >
           {mode === "single"
             ? "Chọn một phương án làm đáp án đúng"
-            : `Tích chọn từ 2 phương án làm đáp án đúng (Đã chọn ${correctKeys.length})`}
+            : `Chọn ít nhất 2 đáp án đúng (đã chọn ${correctKeys.length})`}
         </span>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {OPTION_KEYS.map((key, index) => {
           const isCorrect = correctKeys.includes(key);
           const errorMessage = optionMessages[index];
 
           return (
             <div key={key}>
-              <div
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border-2 p-3.5 transition",
-                  errorMessage
-                    ? "border-error-600 bg-error-100/20"
-                    : isCorrect
-                    ? "border-emerald-500 bg-emerald-50/40 shadow-xs"
-                    : "border-neutral-200 bg-white hover:border-purple-200"
-                )}
-              >
+              <div className="flex items-center gap-2 sm:gap-3">
                 <input
                   key={`${key}-${inputType}`}
                   type={inputType}
@@ -69,16 +60,16 @@ export function McqOptionsField({
                   onChange={() => onSelectCorrect(key)}
                   aria-label={`Đáp án đúng: phương án ${key}`}
                   className={cn(
-                    "h-4 w-4 shrink-0 cursor-pointer",
+                    "size-5 shrink-0 cursor-pointer",
                     mode === "multiple" && "rounded",
                     isCorrect ? "accent-emerald-600" : "accent-purple-600"
                   )}
                 />
                 <div
                   className={cn(
-                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
+                    "flex size-7 shrink-0 items-center justify-center rounded-md text-sm font-medium",
                     isCorrect
-                      ? "bg-emerald-600 text-white shadow-2xs"
+                      ? "bg-emerald-700 text-white shadow-2xs"
                       : "bg-neutral-100 text-neutral-700"
                   )}
                 >
@@ -90,15 +81,15 @@ export function McqOptionsField({
                   aria-invalid={Boolean(errorMessage)}
                   placeholder={`Nhập nội dung phương án ${key}...`}
                   className={cn(
-                    "min-w-0 flex-1 border-none bg-transparent text-xs focus:outline-none",
+                    "aria-[invalid=true]:border-error-600 h-10 min-w-0 flex-1 rounded-lg border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300",
                     isCorrect
-                      ? "font-bold text-emerald-950 placeholder:text-emerald-700/50"
-                      : "font-medium text-neutral-800 placeholder:text-neutral-400"
+                      ? "border-green-600 bg-green-50 text-green-950 placeholder:text-green-700"
+                      : "border-neutral-300 text-neutral-900 placeholder:text-neutral-500"
                   )}
                   {...register(`options.${index}.content`)}
                 />
                 {isCorrect && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+                  <span className="hidden shrink-0 items-center md:inline-flex gap-1 rounded-md border border-emerald-200 bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800">
                     <Check size={12} weight="bold" />
                     <span>Đáp án đúng</span>
                   </span>

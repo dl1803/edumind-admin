@@ -7,6 +7,7 @@ interface ChartWrapperProps {
   subtitle?: string;
   actions?: React.ReactNode;
   footer?: React.ReactNode;
+  stretch?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -16,23 +17,24 @@ export function ChartWrapper({
   subtitle,
   actions,
   footer,
+  stretch = false,
   children,
   className = '',
 }: ChartWrapperProps) {
   return (
     <div
-      className={`bg-white p-6 rounded-xl border border-purple-100/80 shadow-xs flex flex-col justify-between ${className}`}
+      className={`flex min-w-0 flex-col justify-between rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 ${className}`}
     >
-      <div>
-        <div className="flex items-center justify-between mb-2">
+      <div className={stretch ? 'flex flex-1 flex-col' : undefined}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-neutral-900">{title}</h3>
-            {subtitle && <p className="text-xs text-neutral-500 mt-0.5">{subtitle}</p>}
+            <h3 className="text-lg font-semibold leading-[26px] text-neutral-900">{title}</h3>
+            {subtitle && <p className="mt-1 text-xs leading-[18px] text-neutral-600">{subtitle}</p>}
           </div>
           {actions && <div>{actions}</div>}
         </div>
 
-        <div className="w-full relative pt-2 min-h-[220px]">
+        <div className={`relative w-full min-w-0 pt-2 min-h-[220px] ${stretch ? 'flex flex-1 flex-col' : ''}`}>
           {children}
         </div>
       </div>

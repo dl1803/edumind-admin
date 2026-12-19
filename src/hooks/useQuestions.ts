@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseQuestionApiError, questionService } from "@/services/question.service";
-import { QuestionListParams, QuestionPayload } from "@/types/question.types";
+import type { PaginatedResponse } from "@/types/api.types";
+import { Question, QuestionListParams, QuestionPayload } from "@/types/question.types";
 import { toast } from "@/hooks/useToast";
 
 export function useQuestions(params: QuestionListParams) {
@@ -16,7 +17,8 @@ export function useDeleteQuestion() {
 
   return useMutation({
     mutationFn: (id: string) => questionService.deleteQuestion(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: ["question", id], exact: true });
       queryClient.invalidateQueries({ queryKey: ["questions"] });
       toast.success("Đã xóa câu hỏi thành công!");
     },
@@ -29,9 +31,18 @@ export function useDeleteQuestion() {
 }
 
 export function useQuestionDetail(id?: string) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: ["question", id],
-    queryFn: () => questionService.getQuestionById(id!),
+    queryFn: ({ signal }) => {
+      const pages = client.getQueryCache().findAll({ queryKey: ["questions"] });
+      for (const page of pages.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)) {
+        if (page.isStaleByTime(30_000) || page.state.status !== "success") continue;
+        const cached = (page.state.data as PaginatedResponse<Question>).items?.find(item => item.id === id);
+        if (cached) return cached;
+      }
+      return questionService.getQuestionById(id!, signal);
+    },
     enabled: Boolean(id),
   });
 }

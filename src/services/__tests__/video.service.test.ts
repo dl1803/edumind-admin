@@ -34,6 +34,7 @@ describe("videoService mappers & flags", () => {
         { step: "upload", status: "completed", progress: 100 },
         { step: "stt", status: "processing", progress: 50 },
         { step: "unknown_step", status: "pending" },
+        { step: "transcode", status: "unexpected" },
       ],
     };
 

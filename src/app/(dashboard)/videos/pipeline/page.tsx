@@ -9,6 +9,7 @@ import {
   ArrowRight,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
 import { usePipelineStatus } from "@/hooks/usePipelineStatus";
 import { usePipelineActions } from "@/hooks/usePipelineActions";
@@ -36,48 +37,39 @@ function PipelineContent() {
   const topBar = (
     <TopBarContent
       breadcrumb={
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex min-w-0 items-center gap-2 text-sm">
           <Link
             href="/videos"
-            className="text-neutral-500 hover:text-purple-700 font-medium transition"
+            className="hidden font-medium text-neutral-600 hover:text-primary-700 sm:block"
           >
             Video &amp; Xử lý AI
           </Link>
-          <span className="text-neutral-300">/</span>
+          <span className="hidden sm:block">/</span>
           <Link
             href="/videos"
-            className="text-neutral-500 hover:text-purple-700 font-medium transition"
+            className="shrink-0 text-neutral-600 hover:text-primary-700"
           >
             Kho video bài học
           </Link>
           <span className="text-neutral-300">/</span>
-          <h1 className="text-sm font-bold text-neutral-900">Theo dõi xử lý video</h1>
+          <span className="truncate font-medium">Tiến trình xử lý</span>
         </div>
-      }
-      actions={
-        <Link
-          href="/videos"
-          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-neutral-200 bg-white hover:bg-purple-50 text-xs font-semibold text-neutral-700 transition"
-        >
-          <ArrowLeft size={14} />
-          <span>Về kho video bài học</span>
-        </Link>
       }
     />
   );
 
   if (!videoId || (!isError && data === null)) {
     return (
-      <div className="min-h-[calc(100vh-220px)] flex flex-col items-center justify-center p-6">
+      <div className="grid min-h-96 place-items-center">
         {topBar}
-        <div className="max-w-md w-full text-center space-y-4 bg-white p-8 rounded-2xl border border-purple-100 shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="max-w-md w-full text-center space-y-4 bg-white p-8 rounded-xl border border-neutral-200 shadow-xs">
+          <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
             <WarningCircle size={28} weight="fill" />
           </div>
-          <h2 className="text-base font-bold text-neutral-900">
+          <h1 className="text-lg font-semibold">
             Không tìm thấy thông tin video
-          </h2>
-          <p className="text-xs text-neutral-500 leading-relaxed">
+          </h1>
+          <p className="text-sm leading-[22px] text-neutral-600">
             {videoId
               ? "Mã video không tồn tại hoặc đã bị xóa khỏi hệ thống."
               : "Vui lòng chọn một video từ kho bài học để theo dõi tiến trình xử lý."}
@@ -85,7 +77,7 @@ function PipelineContent() {
           <div className="pt-1">
             <Link
               href="/videos"
-              className="inline-flex items-center justify-center h-9 px-5 text-xs font-semibold text-white grad-nebula rounded-xl hover:opacity-95 transition shadow-nebula"
+              className="inline-flex h-10 items-center rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800"
             >
               Về kho video bài học
             </Link>
@@ -121,11 +113,19 @@ function PipelineContent() {
     : isFailed ? "Chưa xác định được bước gặp lỗi" : "Chỉ thử lại được khi video gặp lỗi";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {topBar}
-
+      <PageHeader
+        title="Tiến trình xử lý video"
+        description="Theo dõi quá trình tạo phụ đề và đồng bộ dữ liệu cho Trợ giảng AI."
+        actions={
+          <Link href="/videos" className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium hover:bg-neutral-50">
+            <ArrowLeft size={16} /> Về kho video
+          </Link>
+        }
+      />
       {isError && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between gap-4 text-xs text-rose-800">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <div className="flex items-center gap-2">
             <WarningCircle size={18} weight="fill" className="text-rose-600 shrink-0" />
             <span>Không thể tải tiến trình xử lý video. Vui lòng thử lại.</span>
@@ -144,40 +144,38 @@ function PipelineContent() {
 
       {!data && !isError && (
         <div role="status" aria-busy="true" className="space-y-6">
-          <div className="bg-white rounded-2xl border border-purple-100 shadow-xs p-6 space-y-3">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-xs p-6 space-y-3">
             <Skeleton className="h-6 w-64" />
-            <Skeleton className="h-3.5 w-80" />
+            <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-3.5 w-48" />
           </div>
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-52 w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-xl" />
+          <Skeleton className="h-52 w-full rounded-xl" />
           <span className="sr-only">Đang tải tiến trình xử lý video...</span>
         </div>
       )}
 
       {data && (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
           <section
             aria-label="Thông tin tiến trình video"
-            className="bg-white rounded-2xl border border-purple-100 shadow-xs p-6 space-y-4"
+            className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <h2 className="text-lg font-bold text-neutral-900 truncate">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1 basis-72 space-y-2">
+                <h2 className="text-lg font-semibold leading-[26px] text-neutral-900 [overflow-wrap:anywhere]">
                   {data.lessonTitle || "Video chưa gán bài giảng"}
                 </h2>
-                <p className="text-xs text-neutral-500">
-                  Tự động tạo phụ đề và đồng bộ dữ liệu cho Trợ giảng AI
-                </p>
+                <PipelineStatusText status={data.overallStatus} />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span title={cancelHint} className="inline-flex">
                   <button
                     type="button"
                     onClick={() => setIsCancelDialogOpen(true)}
                     disabled={!canCancel || cancel.isPending}
-                    className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                    className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
                   >
                     Dừng xử lý
                   </button>
@@ -187,7 +185,7 @@ function PipelineContent() {
                     type="button"
                     onClick={() => retry.mutate(failedStepName)}
                     disabled={!canRetry || retry.isPending}
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
                   >
                     <ArrowClockwise size={14} weight="bold" className={retry.isPending ? "animate-spin" : undefined} />
                     <span>{retry.isPending ? "Đang thử lại..." : "Thử lại"}</span>
@@ -197,7 +195,7 @@ function PipelineContent() {
                 {isCompleted && (
                   <Link
                     href={`/videos/transcript?videoId=${encodeURIComponent(data.videoId)}`}
-                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-semibold text-white grad-nebula shadow-nebula hover:opacity-95 transition"
+                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800"
                   >
                     <span>Duyệt phụ đề</span>
                     <ArrowRight size={14} weight="bold" />
@@ -206,8 +204,8 @@ function PipelineContent() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-neutral-100">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-neutral-500">
+            <div className="border-t border-neutral-200 pt-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-neutral-600">
                 <span>
                   Bắt đầu xử lý:{" "}
                   <strong className="font-mono font-medium text-neutral-800 tabular-nums">
@@ -232,15 +230,14 @@ function PipelineContent() {
                 )}
               </div>
 
-              <PipelineStatusText status={data.overallStatus} className="font-semibold ml-auto" />
             </div>
+            {data.steps.length > 0 && <PipelineStepper steps={data.steps} />}
           </section>
 
           {isFailed && data && <PipelineErrorDetails pipeline={data} />}
 
           {data.steps.length ? (
             <>
-              <PipelineStepper steps={data.steps} />
               <PipelineLogPanel pipeline={data} updatedAt={dataUpdatedAt} />
             </>
           ) : (
@@ -271,10 +268,10 @@ function PipelineContent() {
 
 function PipelineLoadingFallback() {
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div className="h-28 bg-white rounded-2xl border border-purple-100 animate-pulse" />
-      <div className="h-44 bg-white rounded-2xl border border-purple-100 animate-pulse" />
-      <div className="h-52 bg-white rounded-2xl border border-purple-100 animate-pulse" />
+    <div className="space-y-6">
+      <div className="h-28 bg-white rounded-xl border border-neutral-200 animate-pulse" />
+      <div className="h-44 bg-white rounded-xl border border-neutral-200 animate-pulse" />
+      <div className="h-52 bg-white rounded-xl border border-neutral-200 animate-pulse" />
     </div>
   );
 }

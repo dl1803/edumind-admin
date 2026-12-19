@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { toast } from "@/hooks/useToast";
-import { exerciseService, parseExerciseApiError } from "@/services/exercise.service";
+import { exerciseService, isExerciseMockEnabled, parseExerciseApiError } from "@/services/exercise.service";
 import { ExerciseListParams, ExercisePayload } from "@/types/exercise.types";
 
 export function useExercises(params: ExerciseListParams) {
@@ -16,7 +16,7 @@ export function useExerciseDetail(id?: string) {
   return useQuery({
     queryKey: ["exercise", id],
     queryFn: () => exerciseService.getExerciseById(id!),
-    enabled: Boolean(id),
+    enabled: isExerciseMockEnabled() && Boolean(id),
   });
 }
 
@@ -34,7 +34,8 @@ export function useSaveExercise(exerciseId?: string) {
         ? exerciseService.updateExercise(exerciseId, payload)
         : exerciseService.createExercise(payload);
     },
-    onSuccess: () => {
+    onSuccess: (receipt) => {
+      if (receipt && !receipt.id) return;
       queryClient.invalidateQueries({ queryKey: ["exercises"] });
       if (exerciseId) {
         queryClient.invalidateQueries({ queryKey: ["exercise", exerciseId] });

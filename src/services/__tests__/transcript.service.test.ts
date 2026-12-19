@@ -112,12 +112,25 @@ describe("chế độ API thật", () => {
     process.env.NEXT_PUBLIC_USE_MOCK_TRANSCRIPT = "false";
   });
 
+  it("giữ nguồn khi bị chồng thời gian, từ chối ghi đoạn sai và nhầm bài", async () => {
+    const raw = { transcript_id: "t", segments: [
+      { start: 0, end: 2, text: "Một" }, { start: 1, end: 3, text: "Hai" },
+    ] };
+    const result = mapTranscriptResponse(raw, CONTEXT);
+    expect(result.readOnlyReason).toMatch(/đoạn 2/);
+    expect(result.rejectedSource).toBe(raw);
+    expect(() => mapTranscriptResponse({ ...raw, lesson_id: "other" }, CONTEXT)).toThrow(/khớp/);
+    const invalid = { id: "x", startMs: 0, endMs: 0, text: "A", edited: true };
+    await expect(transcriptService.saveTranscript("vid-x", [invalid], 0, "t")).rejects.toThrow();
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
   it("isTranscriptMockEnabled trả về false khi cờ transcript là false", () => {
     process.env.NEXT_PUBLIC_USE_MOCK_TRANSCRIPT = "false";
     expect(isTranscriptMockEnabled()).toBe(false);
   });
 
-  it("mapTranscriptResponse chuẩn hóa giây sang ms và lọc bỏ segment lỗi", () => {
+  it("mapTranscriptResponse giữ bản gốc và khóa ghi khi có đoạn lỗi", () => {
     const raw = {
       transcript_id: "tc-01",
       lesson_id: "les-01",
@@ -131,7 +144,9 @@ describe("chế độ API thật", () => {
         { start: 8, end: 9, text: "   " },
       ],
     };
-    const mapped = mapTranscriptResponse(raw, CONTEXT);
+    const mapped = mapTranscriptResponse(raw, { ...CONTEXT, lessonId: raw.lesson_id });
+    expect(mapped.readOnlyReason).toContain("đoạn 2");
+    expect(mapped.rejectedSource).toBe(raw);
     expect(mapped.videoId).toBe("vid-x");
     expect(mapped.lessonId).toBe("les-01");
     expect(mapped.transcriptId).toBe("tc-01");
@@ -162,7 +177,7 @@ describe("chế độ API thật", () => {
         segments: [{ start: 2, end: 5, text: "Trong envelope" }],
       },
     };
-    const mapped = mapTranscriptResponse(raw as unknown as BackendTranscriptResponse, CONTEXT);
+    const mapped = mapTranscriptResponse(raw as unknown as BackendTranscriptResponse, { ...CONTEXT, lessonId: raw.data.lesson_id });
     expect(mapped.transcriptId).toBe("tc-envelope");
     expect(mapped.segments).toHaveLength(1);
     expect(mapped.segments[0].startMs).toBe(2000);
@@ -218,6 +233,7 @@ describe("chế độ API thật", () => {
 
     const res404 = await transcriptService.getTranscript("vid-x");
     expect(res404?.segments).toEqual([]);
+    expect(res404?.readOnlyReason).toBeTruthy();
 
     mockedFetchPipeline.mockResolvedValueOnce(PIPELINE);
     mockedGet.mockRejectedValueOnce(createAxiosError(500));

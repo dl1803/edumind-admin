@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import { TableEmail } from '@/components/data-table/TableEmail';
+import styles from './TransactionsTable.module.css';
 import { DataTable } from '@/components/data-table/DataTable';
 import type { DataTableColumn } from '@/components/data-table/types';
 import { StatusText } from '@/components/ui/StatusText';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
-import type { Transaction, TransactionStatus } from '@/types/revenue.types';
+import type { Transaction } from '@/types/revenue.types';
 
 interface TransactionsTableProps {
   data: Transaction[];
@@ -17,73 +18,58 @@ interface TransactionsTableProps {
   onPageSizeChange: (pageSize: number) => void;
 }
 
-const statusColors: Record<TransactionStatus, string> = {
-  paid: 'text-success-700',
-  pending: 'text-warning-700',
-  failed: 'text-error-700',
-  cancelled: 'text-neutral-600',
-  expired: 'text-error-700',
-};
 
 const fields: DataTableColumn<Transaction>[] = [
   {
     key: 'orderCode',
-    header: 'MÃ ĐƠN',
-    cell: (row) => <span className="block break-words font-mono">{row.orderCode || '—'}</span>,
+    header: 'Mã đơn',
+    cell: (row) => <span className="block font-mono text-xs font-medium [overflow-wrap:anywhere]">{row.orderCode || '—'}</span>,
   },
   {
     key: 'student',
-    header: 'HỌC VIÊN',
+    header: 'Học viên',
     cell: (row) => (
       <div>
         <span className="block break-words">{row.studentName || '—'}</span>
-        <span
-          className="block text-xs leading-[18px] tracking-[0.01em] text-neutral-500 [overflow-wrap:anywhere]"
-          title={row.studentEmail}
-        >
-          {row.studentEmail.split(/(?=@)/).map((part) => <React.Fragment key={part}><wbr />{part}</React.Fragment>)}
-        </span>
+        <TableEmail email={row.studentEmail} />
       </div>
     ),
   },
   {
     key: 'courseTitle',
-    header: 'KHÓA HỌC',
+    header: 'Khóa học',
     cell: (row) => <span className="block break-words">{row.courseTitle || '—'}</span>,
   },
   {
     key: 'amount',
-    header: 'SỐ TIỀN',
-    cell: (row) => <span className="font-mono tabular-nums text-primary-700 [overflow-wrap:anywhere]">{formatCurrency(row.amount)}</span>,
+    header: 'Số tiền',
+    cell: (row) => <span className="font-semibold tabular-nums text-neutral-900 [overflow-wrap:anywhere]">{formatCurrency(row.amount)}</span>,
   },
   {
     key: 'paymentMethod',
-    header: 'PHƯƠNG THỨC',
+    header: 'Phương thức',
     cell: (row) => <span className="break-words">{row.paymentMethod || '—'}</span>,
   },
   {
     key: 'time',
-    header: 'THỜI GIAN',
+    header: 'Thời gian',
     cell: (row) => (
-      <time
-        dateTime={row.paidAt || row.createdAt || undefined}
-        title={row.paidAt
-          ? `Thanh toán: ${formatDateTime(row.paidAt)} · Tạo đơn: ${formatDateTime(row.createdAt)}`
-          : `Tạo đơn: ${formatDateTime(row.createdAt)}`}
-        className="font-mono tabular-nums"
-      >
-        {formatDateTime(row.paidAt || row.createdAt)}
-      </time>
+      <div className="space-y-1 text-xs leading-[18px] tabular-nums">
+        {row.paidAt && (
+          <p>Thanh toán <time dateTime={row.paidAt}>{formatDateTime(row.paidAt)}</time></p>
+        )}
+        <p className="text-neutral-600">Tạo đơn <time dateTime={row.createdAt || undefined}>{formatDateTime(row.createdAt)}</time></p>
+      </div>
     ),
   },
   {
     key: 'status',
-    header: 'TRẠNG THÁI',
+    header: 'Trạng thái',
     cell: ({ status }) => status ? (
       <StatusText
         status={status}
-        labelOverride={status === 'failed' ? 'Thất bại' : undefined}
-        className={`justify-center whitespace-normal leading-[18px] tracking-[0.02em] [&_svg]:hidden ${statusColors[status]}`}
+        labelOverride={status === 'failed' ? 'Thất bại' : status === 'pending' ? 'Chờ thanh toán' : undefined}
+        list
       />
     ) : '—',
   },
@@ -91,9 +77,7 @@ const fields: DataTableColumn<Transaction>[] = [
 
 const columns: DataTableColumn<Transaction>[] = fields.map((field) => ({
   ...field,
-  align: 'center',
-  headerAlign: 'center',
-  className: 'px-1 py-1 text-center align-middle xl:px-2',
+  className: 'py-3 align-middle',
 }));
 
 export function TransactionsTable({
@@ -106,36 +90,28 @@ export function TransactionsTable({
   onPageSizeChange,
 }: TransactionsTableProps) {
   return (
-    <DataTable<Transaction>
-      data={data}
-      columns={columns}
-      rowKey={(row) => row.id}
-      mode="server"
-      className="
-        min-w-0 [container-type:inline-size]
-        [&_table]:min-w-0 [&_thead_tr]:whitespace-normal
-        [&>div]:rounded-2xl [&>div]:border-primary-100 [&_.custom-scrollbar]:rounded-2xl
-        [&_thead_tr]:h-14 [&_thead_tr]:bg-primary-50/20 [&_th]:font-bold [&_th]:leading-[18px]
-        [&_th]:tracking-[0.02em] [&_th]:text-neutral-700 [&_tbody]:divide-neutral-100
-        [&_tbody_tr]:h-14 [&_tbody_tr:hover]:bg-primary-50/40
-        [&_td:not([colspan])]:text-sm [&_td:not([colspan])]:leading-[22px] [&_td:not([colspan])]:text-neutral-900
-        [&_td_h3]:text-base [&_td_p]:leading-[18px] [&_td_p]:tracking-[0.01em]
-        [&_.border-t]:rounded-b-2xl [&_.border-t]:leading-[18px] [&_.border-t]:tracking-[0.01em]
-        [&_nav]:gap-2 [&_button]:h-10 [&_button]:px-3 [&_button]:py-2
-        [&_button]:leading-[18px] [&_button]:tracking-[0.02em] [&_button[aria-current]]:bg-primary-700
-      "
-      isLoading={isLoading}
-      searchable={false}
-      page={page}
-      pageSize={pageSize}
-      total={total}
-      onPageChange={onPageChange}
-      onPageSizeChange={onPageSizeChange}
-      entityName="giao dịch"
-      emptyState={{
-        title: 'Chưa có giao dịch nào.',
-        description: 'Hãy chọn khoảng thời gian khác để xem giao dịch.',
-      }}
-    />
+    <section className="min-w-0 rounded-xl border border-neutral-200 bg-white">
+      <h2 className="px-5 py-4 text-lg font-semibold leading-[26px] text-neutral-900">Giao dịch</h2>
+      <DataTable<Transaction>
+        data={data}
+        columns={columns}
+        rowKey={(row) => row.id}
+        mode="server"
+        integrated
+        className={`${styles.transactions} min-w-0 rounded-t-none border-0`}
+        isLoading={isLoading}
+        searchable={false}
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        entityName="giao dịch"
+        emptyState={{
+          title: 'Chưa có giao dịch nào.',
+          description: 'Hãy chọn khoảng thời gian khác để xem giao dịch.',
+        }}
+      />
+    </section>
   );
 }

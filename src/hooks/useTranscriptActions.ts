@@ -59,6 +59,7 @@ export function useTranscriptActions(videoId: string | null) {
   const save = useMutation({
     mutationFn: (segments: TranscriptSegment[]) => {
       const current = queryClient.getQueryData<Transcript | null>(["transcript", normalizedId]);
+      if (!current || current.readOnlyReason) throw new Error("Không thể ghi đè phụ đề chưa được xác minh.");
       return transcriptService.saveTranscript(
         normalizedId as string,
         segments,

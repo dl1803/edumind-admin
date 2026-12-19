@@ -1,14 +1,17 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { ExtendedChapter, ExtendedLesson } from "@/hooks/useCourse";
 import { CourseLessonDrawer } from "./CourseLessonDrawer";
 import { StatusText } from "@/components/ui/StatusText";
-import {
-  PlayCircle,
-  ArrowSquareOut,
-  FolderSimplePlus,
-  DotsSixVertical,
-  CaretDown,
-} from "@phosphor-icons/react";
+import { CaretRight, Eye, FolderSimplePlus } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
+
+const columns = "lg:grid lg:grid-cols-[4rem_repeat(4,minmax(0,1fr))_1.5rem] lg:text-center lg:[overflow-wrap:anywhere] lg:items-center lg:gap-3";
+const statusLabels = {
+  READY: "Vector Index Sẵn sàng",
+  COMPLETED: "Hoàn tất",
+  PROCESSING: "Đang xử lý AI",
+  FAILED: "Xử lý thất bại",
+};
 
 interface CourseOutlineReadOnlyProps {
   chapters?: ExtendedChapter[];
@@ -41,163 +44,145 @@ export function CourseOutlineReadOnly({
     }));
   };
 
+
+  const closeLesson = useCallback(() => setSelectedLesson(null), []);
+
   if (chapters.length === 0) {
     return (
-      <div className="bg-white rounded-2xl p-12 text-center max-w-5xl mx-auto space-y-3 shadow-xs">
-        <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto text-xl">
-          <FolderSimplePlus size={28} />
-        </div>
-        <h3 className="text-sm font-bold text-neutral-800">Chưa có đề cương bài giảng</h3>
-        <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-          Khóa học này hiện chưa được thiết lập chương và bài học. Hãy sử dụng chức năng thêm chương để bắt đầu.
+      <div className="space-y-3 rounded-xl border border-neutral-200 bg-white px-4 py-12 text-center">
+        <FolderSimplePlus size={32} aria-hidden="true" className="mx-auto text-primary-700" />
+        <h2 className="text-lg font-semibold leading-[26px] text-neutral-900">Chưa có đề cương bài giảng</h2>
+        <p className="text-sm leading-[22px] text-neutral-600">
+          Khóa học này hiện chưa được thiết lập chương và bài học.
         </p>
         {onAddChapter && (
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onAddChapter}
-              className="px-4 py-2 rounded-xl text-white grad-nebula text-xs font-bold inline-flex items-center gap-1.5 shadow-nebula hover:opacity-95 transition cursor-pointer"
-            >
-              <FolderSimplePlus size={16} weight="bold" />
-              <span>Thêm chương học đầu tiên</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onAddChapter}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 active:bg-primary-900"
+          >
+            <FolderSimplePlus size={16} aria-hidden="true" />
+            <span>Thêm chương học đầu tiên</span>
+          </button>
         )}
       </div>
     );
   }
 
   return (
-    <>
-      <div className="max-w-5xl mx-auto space-y-4">
-      {chapters.map((chapter, cIdx) => {
-        const isExpanded = expandedChapterIds[chapter.id] ?? true;
-        const lessonList = chapter.lessons || [];
-        const chapterNumber = cIdx + 1;
+    <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 text-sm leading-[22px] text-neutral-900 [overflow-wrap:anywhere] sm:p-6">
+      <h2 className="text-lg font-semibold leading-[26px]">Cấu trúc bài giảng</h2>
+      {!onAddChapter && (
+        <p className="text-xs leading-[18px] text-neutral-600">
+          Chỉ xem. Chọn một bài học để xem chi tiết. Để thay đổi cấu trúc, chọn Chỉnh sửa thông tin.
+        </p>
+      )}
+      <div className="divide-y divide-neutral-200 overflow-hidden rounded-lg border border-neutral-200">
+        <div aria-hidden="true" className={cn(columns, "hidden bg-neutral-50 p-3 text-[13px] font-semibold leading-5 text-neutral-700")}>
+          <span>Thứ tự</span>
+          <span>Tên bài học</span>
+          <span>Thời lượng</span>
+          <span>Học thử</span>
+          <span>Video &amp; đồng bộ AI</span>
+        </div>
+        {chapters.map((chapter, cIdx) => {
+          const isExpanded = expandedChapterIds[chapter.id] ?? true;
+          const lessonList = chapter.lessons || [];
+          const chapterNumber = cIdx + 1;
 
-        return (
-          <div
-            key={chapter.id}
-            className="bg-white rounded-2xl shadow-xs overflow-hidden"
-          >
-            <div
-              onClick={() => toggleChapter(chapter.id)}
-              className="p-4 flex items-center justify-between cursor-pointer select-none hover:bg-neutral-50/70 transition"
-            >
-              <div className="flex items-center gap-2.5">
-                <DotsSixVertical
-                  size={16}
-                  className="text-slate-300 hover:text-slate-600 shrink-0"
-                />
-                <div className="w-7 h-7 rounded-lg bg-purple-600 text-white font-mono font-bold text-xs flex items-center justify-center shadow-2xs shrink-0">
-                  {chapterNumber}
-                </div>
-                <h4 className="text-xs font-bold text-neutral-900">{chapter.title}</h4>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-lg">
-                  {lessonList.length} bài học
-                </span>
-                <CaretDown
-                  size={14}
-                  weight="bold"
-                  className={`text-slate-400 transition-transform duration-200 ${
-                    isExpanded ? "rotate-180" : ""
-                  }`}
-                />
-              </div>
-            </div>
-
-            {isExpanded && (
-              <>
-                {lessonList.length === 0 ? (
-                  <div className="p-4 pt-1 pb-4">
-                    <div className="bg-neutral-50 rounded-xl p-3 text-center">
-                      <span className="text-xs text-neutral-400 font-medium">
-                        Chưa có bài học nào trong chương này
+          return (
+            <div key={chapter.id} className="divide-y divide-neutral-200">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => toggleChapter(chapter.id)}
+                  className="flex min-h-12 w-full items-center gap-2 bg-neutral-50 p-3 text-left hover:bg-neutral-100 focus-visible:-outline-offset-2 focus-visible:outline-primary-700"
+                >
+                  <CaretRight
+                    size={16}
+                    aria-hidden="true"
+                    className={cn("shrink-0 text-neutral-600 motion-safe:transition-transform", isExpanded && "rotate-90")}
+                  />
+                  <span className="font-medium">{chapter.title}</span>
+                  <span className="shrink-0 text-xs leading-[18px] text-neutral-600">{lessonList.length} bài học</span>
+                </button>
+              </h3>
+              {isExpanded && (lessonList.length === 0 ? (
+                <p className="p-4 text-center text-neutral-600">Chưa có bài học nào trong chương này</p>
+              ) : (
+                lessonList.map((lesson, lIdx) => {
+                  const lessonNumber = lIdx + 1;
+                  const preview = lesson.isPreview ?? lesson.isFreeTrial;
+                  const status = lesson.pipelineStatus;
+                  return (
+                    <button
+                      key={lesson.id}
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setSelectedLesson({
+                          lesson,
+                          chapterTitle: chapter.title,
+                          chapterOrder: chapterNumber,
+                          lessonOrder: lessonNumber,
+                        });
+                      }}
+                      className={cn(columns, "group flex min-h-12 w-full flex-wrap items-center gap-2 p-3 text-left hover:bg-primary-50 focus-visible:-outline-offset-2 focus-visible:outline-primary-700")}
+                    >
+                      <span className="tabular-nums text-neutral-600">{chapterNumber}.{lessonNumber}</span>
+                      <span className="font-medium group-hover:text-primary-700 max-lg:basis-3/4">{lesson.title}</span>
+                      <span className="font-mono text-[13px] leading-5 text-neutral-700">
+                        <span className="sr-only">Thời lượng </span>
+                        {lesson.durationSeconds != null
+                          ? `${Math.floor(lesson.durationSeconds / 60)}:${String(lesson.durationSeconds % 60).padStart(2, "0")}`
+                          : "—"}
                       </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-neutral-100 px-4 pb-2 text-xs">
-                    {lessonList.map((lesson, lIdx) => {
-                      const lessonNumber = lIdx + 1;
-
-                      return (
-                        <div
-                          key={lesson.id}
-                          onClick={() =>
-                            setSelectedLesson({
-                              lesson,
-                              chapterTitle: chapter.title,
-                              chapterOrder: chapterNumber,
-                              lessonOrder: lessonNumber,
-                            })
-                          }
-                          className="py-3 px-2 hover:bg-neutral-50/70 rounded-xl transition flex items-center justify-between group cursor-pointer"
-                        >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <DotsSixVertical
-                            size={14}
-                            className="text-slate-300 hover:text-slate-600 shrink-0"
+                      <span>
+                        {preview ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-primary-100 px-2 py-1 text-xs font-medium leading-[18px] text-primary-800">
+                            Học thử
+                          </span>
+                        ) : (
+                          <span className="text-xs leading-[18px] text-neutral-600">
+                            <span className="sr-only">Học thử </span>
+                            {preview === false ? "Không" : "—"}
+                          </span>
+                        )}
+                      </span>
+                      <span>
+                        <span className="sr-only">Video và đồng bộ AI </span>
+                        {status ? (
+                          <StatusText
+                            status={status}
+                            labelOverride={statusLabels[status]}
+                            list
                           />
-                          <PlayCircle size={22} weight="fill" className="text-blue-600 shrink-0" />
-                          <div className="min-w-0">
-                            <div className="font-bold text-neutral-900 group-hover:text-purple-700 transition-colors flex items-center gap-1.5">
-                              <span className="truncate">{lesson.title}</span>
-                              <ArrowSquareOut
-                                size={12}
-                                className="text-purple-400 opacity-0 group-hover:opacity-100 transition shrink-0"
-                              />
-                            </div>
-                            {lesson.durationSeconds != null && (
-                              <span className="text-xs leading-[18px] text-neutral-500">
-                                {Math.floor(lesson.durationSeconds / 60)}:{String(lesson.durationSeconds % 60).padStart(2, "0")}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 shrink-0">
-                          {lesson.pipelineStatus && <StatusText
-                            status={lesson.pipelineStatus}
-                            labelOverride={
-                              lesson.pipelineStatus === "PROCESSING"
-                                ? "Đang xử lý AI"
-                                : lesson.pipelineStatus === "FAILED"
-                                ? "Xử lý thất bại"
-                                : lesson.pipelineStatus === "COMPLETED"
-                                ? "Hoàn tất"
-                                : "Vector Index Sẵn sàng"
-                            }
-                          />}
-                        </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        );
-      })}
+                        ) : (
+                          <span className="text-xs leading-[18px] text-neutral-600">Chưa có trạng thái</span>
+                        )}
+                      </span>
+                      <Eye size={20} aria-hidden="true" className="ml-auto text-neutral-600 group-hover:text-primary-700" />
+                    </button>
+                  );
+                })
+              ))}
+            </div>
+          );
+        })}
+      </div>
 
       {onAddChapter && (
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onAddChapter}
-            className="w-full py-3 bg-white hover:bg-purple-50/40 rounded-2xl text-purple-700 font-bold text-xs flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
-          >
-            <FolderSimplePlus size={16} weight="bold" />
-            <span>+ Thêm chương học mới</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onAddChapter}
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-neutral-300 px-4 text-sm font-medium text-primary-700 hover:bg-primary-50"
+        >
+          <FolderSimplePlus size={16} aria-hidden="true" />
+          <span>+ Thêm chương học mới</span>
+        </button>
       )}
-
-      </div>
 
       <CourseLessonDrawer
         open={Boolean(selectedLesson)}
@@ -205,8 +190,8 @@ export function CourseOutlineReadOnly({
         chapterTitle={selectedLesson?.chapterTitle}
         chapterOrder={selectedLesson?.chapterOrder}
         lessonOrder={selectedLesson?.lessonOrder}
-        onClose={() => setSelectedLesson(null)}
+        onClose={closeLesson}
       />
-    </>
+    </section>
   );
 }

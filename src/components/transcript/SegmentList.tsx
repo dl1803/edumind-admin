@@ -43,7 +43,7 @@ export function SegmentList({
   }, [activeId, autoScroll]);
 
   return (
-    <ul ref={listRef} className="space-y-3">
+    <ul ref={listRef} className="divide-y divide-neutral-200">
       {segments.map((segment) => {
         const isActive = segment.id === activeId;
         const startLabel = formatTranscriptTime(segment.startMs);
@@ -59,11 +59,11 @@ export function SegmentList({
             aria-current={isActive ? "true" : undefined}
             onClick={editable ? undefined : () => onSeek(segment)}
             className={cn(
-              "rounded-xl transition group",
-              editable ? "space-y-2" : "space-y-1.5 cursor-pointer select-none",
+              "group min-w-0 border-l-4 p-3 transition sm:p-4",
+              editable ? "space-y-2" : "grid cursor-pointer select-none items-start gap-2 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4",
               isActive
-                ? "p-3.5 bg-purple-50 border-2 border-purple-500 shadow-xs relative"
-                : "p-3 bg-neutral-50/70 hover:bg-neutral-100/70 border border-neutral-200"
+                ? "border-primary-700 bg-primary-50"
+                : "border-transparent hover:bg-neutral-50"
             )}
           >
             {editable ? (
@@ -76,14 +76,14 @@ export function SegmentList({
               />
             ) : (
               <>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isActive ? (
                       <span
-                        className="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-xs shrink-0"
-                        title="Đang phát đoạn này"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-700 text-white"
+                        title="Đoạn hiện tại"
                       >
-                        <SpeakerHigh size={12} weight="fill" className="animate-pulse" />
+                        <SpeakerHigh size={12} weight="fill" aria-hidden="true" />
                       </span>
                     ) : (
                       <button
@@ -93,7 +93,7 @@ export function SegmentList({
                           onSeek(segment);
                         }}
                         aria-label={`Tua video đến ${startLabel}`}
-                        className="w-6 h-6 rounded-lg bg-neutral-200 text-neutral-700 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-700 group-hover:bg-primary-700 group-hover:text-white"
                         title="Nhảy video đến mốc này"
                       >
                         <Play size={10} weight="fill" />
@@ -102,23 +102,17 @@ export function SegmentList({
 
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded font-mono text-[11px] tabular-nums",
+                        "font-mono text-xs leading-[18px] tabular-nums [overflow-wrap:anywhere]",
                         isActive
-                          ? "bg-white border-2 border-purple-400 text-purple-900 font-bold"
-                          : "bg-white border border-neutral-200 text-neutral-600 font-semibold"
+                          ? "font-semibold text-primary-900"
+                          : "font-medium text-primary-700"
                       )}
                     >
                       {startLabel} – {endLabel}
                     </span>
 
-                    {isActive && (
-                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 uppercase tracking-wide shrink-0">
-                        Đang phát
-                      </span>
-                    )}
-
                     {segment.edited && (
-                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
+                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
                         Đã sửa
                       </span>
                     )}
@@ -127,7 +121,7 @@ export function SegmentList({
 
                 <p
                   className={cn(
-                    "text-xs leading-relaxed font-sans whitespace-pre-wrap break-words",
+                  "min-w-0 whitespace-pre-wrap text-sm leading-[22px] [overflow-wrap:anywhere] sm:pt-1",
                     isActive ? "text-neutral-900 font-medium" : "text-neutral-800"
                   )}
                 >
@@ -135,7 +129,7 @@ export function SegmentList({
                     part.match ? (
                       <mark
                         key={index}
-                        className="rounded-xs bg-amber-200 text-neutral-900 px-0.5 font-semibold"
+                        className="bg-primary-100 font-semibold text-primary-900 underline decoration-primary-600 underline-offset-2"
                       >
                         {part.text}
                       </mark>

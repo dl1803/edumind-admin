@@ -61,23 +61,24 @@ export function isVideoMockEnabled(): boolean {
 }
 
 function normalizeStepName(value: string | undefined): PipelineStepName | null {
-  const name = (value ?? "").toLowerCase();
+  const name = typeof value === "string" ? value.toLowerCase() : "";
   if (name === "stt") return "transcribe";
   return PIPELINE_STEP_ORDER.find((candidate) => candidate === name) ?? null;
 }
 
-function normalizeStepStatus(value: string | undefined): PipelineStepStatus {
-  const status = (value ?? "").toLowerCase();
-  return STEP_STATUSES.find((candidate) => candidate === status) ?? "pending";
+function normalizeStepStatus(value: string | undefined): PipelineStepStatus | undefined {
+  const status = typeof value === "string" ? value.toLowerCase() : "";
+  return STEP_STATUSES.find((candidate) => candidate === status);
 }
 
 function mapPipelineStep(raw: BackendPipelineStep | null | undefined): PipelineStep | null {
   if (!raw || typeof raw !== "object") return null;
   const step = normalizeStepName(raw.step);
-  if (!step) return null;
+  const status = normalizeStepStatus(raw.status);
+  if (!step || !status) return null;
   return {
     step,
-    status: normalizeStepStatus(raw.status),
+    status,
     progress: typeof raw.progress === "number" ? raw.progress : null,
     errorMessage: raw.error_message ?? null,
     startedAt: raw.started_at ?? null,
@@ -127,8 +128,6 @@ export function mapVideoListItem(raw: BackendPipelineStatus): VideoListItem {
   const resolvedStartedAt =
     pipeline.startedAt ||
     pipeline.steps.find((s) => Boolean(s.startedAt))?.startedAt ||
-    (raw as any).created_at ||
-    (raw as any).createdAt ||
     null;
 
   return {
@@ -176,6 +175,11 @@ export const videoService = {
       content_type: request.contentType,
     });
     const raw = unwrap<BackendInitUploadResponse>(response.data, "upload_id");
+    if (!raw?.video_id || !raw.upload_id || !Number.isSafeInteger(raw.part_size) || raw.part_size <= 0 ||
+        raw.total_parts !== Math.ceil(request.fileSize / raw.part_size) ||
+        (raw.parts_uploaded != null && !Array.isArray(raw.parts_uploaded))) {
+      throw new Error("Thông tin phiên tải video không hợp lệ.");
+    }
     return {
       videoId: raw.video_id,
       uploadId: raw.upload_id,

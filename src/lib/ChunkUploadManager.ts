@@ -117,12 +117,10 @@ export class ChunkUploadManager {
     this.onPartCompleted = options.onPartCompleted;
 
     const serverParts = new Set(options.partsUploaded ?? []);
-    const hasServerParts = Boolean(options.partsUploaded && options.partsUploaded.length > 0);
     for (const part of options.knownParts ?? []) {
-      if (part.partNumber >= 1 && part.partNumber <= totalParts) {
-        if (!hasServerParts || serverParts.has(part.partNumber)) {
-          this.completed.set(part.partNumber, part.etag);
-        }
+      if (Number.isInteger(part.partNumber) && part.partNumber >= 1 && part.partNumber <= totalParts &&
+          serverParts.has(part.partNumber) && part.etag?.trim()) {
+        this.completed.set(part.partNumber, part.etag);
       }
     }
 

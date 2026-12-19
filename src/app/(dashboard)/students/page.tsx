@@ -2,12 +2,13 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowClockwise, CaretRight, Eye, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, Eye, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
 import { AccountStatusBadge, EmailVerificationBadge } from "./StudentBadges";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { TableEmail } from "@/components/data-table/TableEmail";
 import { DataTable } from "@/components/data-table/DataTable";
 import type { DataTableColumn } from "@/components/data-table/types";
-import { TopBarContent } from "@/context/TopBarContext";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useStudents, useUpdateStudentLock } from "@/hooks/useStudents";
 import { formatDate } from "@/lib/utils";
@@ -29,7 +30,7 @@ const STATUS_OPTIONS = [
 ] satisfies { label: string; value: StudentStatusFilter }[];
 
 const ACTION_BUTTON_CLASS =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:text-primary-700 hover:bg-primary-50 transition cursor-pointer";
+  "inline-flex h-8 items-center justify-start gap-1 rounded-lg px-2 text-sm font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-primary-700";
 
 function parseStatus(value: string | null): StudentStatusFilter | "" {
   const matched = STATUS_OPTIONS.find((option) => option.value === value);
@@ -118,72 +119,54 @@ function StudentsContent() {
   const columns: DataTableColumn<Student>[] = [
     {
       key: "fullName",
-      header: "HỌC VIÊN",
-      width: "16%",
-      align: "center",
-      headerAlign: "center",
+      header: "Học viên",
+      width: "232px",
       cell: (row) => (
-        <span className="block truncate" title={row.fullName}>
-          {row.fullName || "—"}
-        </span>
-      ),
-    },
-    {
-      key: "email",
-      header: "EMAIL",
-      width: "19%",
-      align: "center",
-      headerAlign: "center",
-      cell: (row) => (
-        <span className="truncate block" title={row.email}>
-          {row.email || "—"}
-        </span>
+        <div className={`mx-auto grid max-w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 text-left ${data?.items.length === 1 ? "w-fit" : "w-48"}`}>
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 font-semibold text-primary-800">
+            {row.fullName.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+          <div className="min-w-0 select-text [overflow-wrap:anywhere]">
+            <p className="font-medium text-neutral-900">{row.fullName || "—"}</p>
+            <TableEmail email={row.email} />
+          </div>
+        </div>
       ),
     },
     {
       key: "emailVerified",
-      header: "XÁC THỰC EMAIL",
-      width: "14%",
-      align: "center",
+      header: "Xác thực email",
+      className: "px-1 [&>span]:w-28",
       cell: (row) => <EmailVerificationBadge verified={row.emailVerified} />,
     },
     {
       key: "enrolledCourses",
-      header: "KHÓA ĐÃ ĐĂNG KÝ",
-      width: "15%",
-      align: "center",
-      headerAlign: "center",
+      header: "Khóa đã đăng ký",
+      className: "px-1",
       cell: (row) => (
         <span className="tabular-nums">{row.enrolledCourses}</span>
       ),
     },
     {
       key: "status",
-      header: "TRẠNG THÁI",
-      width: "12%",
-      align: "center",
-      headerAlign: "center",
+      header: "Tài khoản",
+      className: "[&>span]:w-24",
       cell: (row) => <AccountStatusBadge status={row.status} />,
     },
     {
       key: "createdAt",
-      header: "NGÀY ĐĂNG KÝ",
-      width: "14%",
-      align: "center",
-      headerAlign: "center",
+      header: "Ngày đăng ký",
       cell: (row) => (
         <span className="tabular-nums">{formatDate(row.createdAt)}</span>
       ),
     },
     {
       key: "actions",
-      header: "THAO TÁC",
-      width: "10%",
-      align: "center",
-      headerAlign: "center",
+      header: "Thao tác",
+      width: "184px",
       cell: (row) => (
         <div
-          className="inline-flex items-center justify-center gap-2 align-middle"
+          className="grid grid-cols-[4rem_6rem] items-center justify-center gap-1 whitespace-nowrap"
           onClick={(event) => event.stopPropagation()}
         >
           <button
@@ -193,7 +176,7 @@ function StudentsContent() {
             title="Xem chi tiết"
             aria-label={`Xem chi tiết học viên ${row.fullName}`}
           >
-            <Eye size={18} />
+            <Eye size={16} aria-hidden="true" /> Xem
           </button>
           {row.role === "student" && row.status && (
             <button
@@ -207,7 +190,7 @@ function StudentsContent() {
                   : `Khóa tài khoản ${row.fullName}`
               }
             >
-              {row.status === "LOCKED" ? <LockOpen size={18} /> : <Lock size={18} />}
+              {row.status === "LOCKED" ? <><LockOpen size={16} /> Mở khóa</> : <><Lock size={16} /> Khóa</>}
             </button>
           )}
         </div>
@@ -216,19 +199,11 @@ function StudentsContent() {
   ];
 
   return (
-    <div className="space-y-6 [contain:inline-size]">
-      <TopBarContent
-        breadcrumb={
-          <div className="flex items-center gap-2 text-xs leading-[18px]">
-            <span className="text-neutral-500 font-medium">Học viên</span>
-            <CaretRight size={12} className="text-neutral-400" />
-            <h1 className="text-neutral-500">Danh sách học viên</h1>
-          </div>
-        }
-      />
+    <div className="min-w-0 space-y-4 sm:space-y-6">
+      <PageHeader title="Danh sách học viên" description="Theo dõi đăng ký khóa học, xác thực email và quyền truy cập tài khoản." />
 
       {isError && (
-        <div role="alert" className="p-4 bg-error-100 border border-red-200 rounded-xl flex items-center justify-between gap-4 text-sm leading-[22px] text-error-700">
+        <div role="alert" className="p-4 bg-error-100 border border-red-200 rounded-xl flex flex-wrap items-center justify-between gap-4 text-sm leading-[22px] text-error-700">
           <div className="flex items-center gap-2">
             <WarningCircle size={20} className="text-error-600" />
             <span>Không thể tải danh sách học viên. Vui lòng thử lại.</span>
@@ -245,6 +220,8 @@ function StudentsContent() {
       )}
 
       <DataTable<Student>
+        integrated
+        className="[&_table]:min-w-[896px]"
         data={data?.items ?? []}
         columns={columns}
         rowKey={(row) => row.id}
@@ -284,6 +261,8 @@ function StudentsContent() {
         open={studentToToggle !== null}
         cancelLabel="Hủy"
         title={isLocking ? "Khóa tài khoản?" : "Mở khóa tài khoản?"}
+        subject={studentToToggle?.fullName || studentToToggle?.id}
+        detail={studentToToggle?.email || undefined}
         description={
           isLocking
             ? "Học viên sẽ không đăng nhập được vào hệ thống."
@@ -300,7 +279,7 @@ function StudentsContent() {
 }
 
 function StudentsLoadingSkeleton() {
-  return <div className="h-96 bg-white rounded-xl border border-purple-100 animate-pulse" />;
+  return <div className="h-96 bg-white rounded-xl border border-neutral-200 animate-pulse" />;
 }
 
 export default function StudentsPage() {

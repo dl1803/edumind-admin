@@ -6,6 +6,37 @@ import { X } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { useAdminTokens } from "@/context/AdminStyleContext";
 
+export function DialogSurface(props: React.HTMLAttributes<HTMLDivElement>) {
+  const surface = React.useRef<HTMLDivElement>(null);
+  // Capture before mounting children so an autoFocus input can't replace the opener.
+  const [opener] = React.useState(() => document.activeElement);
+
+  React.useEffect(() => {
+    const panel = surface.current;
+    if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
+
+  function keepFocus(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab" || event.defaultPrevented) return;
+    const panel = event.currentTarget;
+    const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+      'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]'
+    )).filter(el => el.tabIndex >= 0 && !el.matches(":disabled") &&
+      el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (!first || event.target === panel || event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  }
+
+  return <div {...props} ref={surface} role="dialog" aria-modal="true" tabIndex={-1} onKeyDown={keepFocus} />;
+}
+
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -59,9 +90,7 @@ export function Modal({
   };
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <DialogSurface
       aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
@@ -100,7 +129,7 @@ export function Modal({
         <div className={cn(!hideHeader && "py-4", "text-neutral-700")}>{children}</div>
         {footer && <div className="pt-3 border-t border-neutral-100 flex justify-end gap-3">{footer}</div>}
       </div>
-    </div>,
+    </DialogSurface>,
     document.body
   );
 }

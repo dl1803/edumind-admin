@@ -39,9 +39,9 @@ export function RevenueLineChart({
   const singlePoint = isRevenue && data.length === 1;
   const axisStyle = isRevenue
     ? { stroke: '#737373', fontSize: 12, fontFamily: 'var(--font-jetbrains-mono), monospace', letterSpacing: '0.01em' }
-    : { stroke: '#9CA3AF', fontSize: 10, fontFamily: 'JetBrains Mono' };
+    : { stroke: '#525252', fontSize: 12, fontFamily: 'var(--font-inter), sans-serif' };
   const useMillions = isRevenue && data.some(({ revenue }) => revenue >= 1_000_000);
-  const showMarkers = isRevenue && data.length <= 31;
+  const showMarkers = data.length <= 31;
   const gradientId = isRevenue ? 'dailyRevenueGrad' : 'chartRevenueGrad';
 
   // Custom Tooltip Recharts hiển thị tiếng Việt và định dạng VND
@@ -58,9 +58,9 @@ export function RevenueLineChart({
         );
       }
       return (
-        <div className="bg-[#4C1D95] text-white px-3 py-1.5 rounded-lg shadow-lg text-xs font-mono font-bold">
-          <p className="text-[10px] text-purple-200 font-sans">Ngày {label}</p>
-          <p className="mt-0.5">{formatCurrency(payload[0].value)}</p>
+        <div className="rounded-lg bg-neutral-900 px-3 py-2 text-xs leading-[18px] text-white shadow-lg">
+          <p className="text-neutral-200">Ngày {label}</p>
+          <p className="mt-1 text-sm font-semibold tabular-nums">{formatCurrency(payload[0].value)}</p>
         </div>
       );
     }
@@ -69,6 +69,7 @@ export function RevenueLineChart({
 
   return (
     <ChartWrapper
+      stretch={!isRevenue}
       title={title}
       subtitle={subtitle}
       actions={isRevenue && data.length > 1 ? (
@@ -79,44 +80,50 @@ export function RevenueLineChart({
           {useMillions ? 'Triệu đồng' : 'Đồng'}
         </div>
       ) : actions}
-      className={isRevenue ? `!rounded-2xl !border-primary-100 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-7 ${singlePoint ? '[&>div>div.relative]:min-h-0' : ''}` : undefined}
+      className={isRevenue ? `!rounded-2xl !border-primary-100 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-7 ${singlePoint ? '[&>div>div.relative]:min-h-0' : ''}` : '!border-neutral-200 !p-4 sm:!p-5 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:leading-[26px] [&_h3+p]:leading-[18px] [&_h3+p]:text-neutral-600'}
       footer={averagePerDay !== undefined && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs leading-[18px] text-neutral-600">
           <span className="w-3 h-1 bg-primary-700 rounded-sm" />
           <span>
             Doanh thu trung bình/ngày:{' '}
-            <strong className="text-neutral-900 font-mono tabular-nums">{formatCurrency(averagePerDay)}</strong>
+            <strong className="text-neutral-900 tabular-nums">{formatCurrency(averagePerDay)}</strong>
           </span>
         </div>
       )}
     >
+      {!isRevenue && (
+        <div className="mb-4 flex items-center gap-2 text-xs leading-[18px] text-neutral-700">
+          <span aria-hidden="true" className="size-2 rounded-full bg-primary-700" />
+          Doanh thu (triệu đồng)
+        </div>
+      )}
       {data.length === 0 ? (
-        <p className="h-52 flex items-center justify-center text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
+        <p className="flex h-52 flex-1 items-center justify-center text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
           {emptyMessage}
         </p>
       ) : (
-        <div className={singlePoint ? 'h-24 w-full' : 'h-52 w-full'}>
-          <ResponsiveContainer width="100%" height="100%">
+        <div className={singlePoint ? 'h-24 w-full' : isRevenue ? 'h-52 w-full' : 'relative min-h-56 w-full flex-1 sm:min-h-72'}>
+          <ResponsiveContainer width="100%" height="100%" style={isRevenue ? undefined : { position: 'absolute', inset: 0 }}>
             <AreaChart data={data} margin={singlePoint
               ? { top: 40, right: 32, left: 32, bottom: 0 }
               : isRevenue
               ? { top: 8, right: 32, left: 0, bottom: 8 }
-              : { top: 10, right: 10, left: -10, bottom: 0 }}>
+              : { top: 8, right: 20, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.25} />
-                  <stop offset="100%" stopColor={isRevenue ? '#F3E8FF' : '#8B5CF6'} stopOpacity={isRevenue ? 0.25 : 0} />
+                  <stop offset="100%" stopColor={isRevenue ? '#F3E8FF' : '#8B5CF6'} stopOpacity={isRevenue ? 0.25 : 0.08} />
                 </linearGradient>
               </defs>
-              {!singlePoint && <CartesianGrid strokeDasharray={isRevenue ? '4 4' : '3 3'} stroke={isRevenue ? '#E9D5FF' : '#F5F3FF'} vertical={false} />}
+              {!singlePoint && <CartesianGrid strokeDasharray={isRevenue ? '4 4' : '3 3'} stroke={isRevenue ? '#E9D5FF' : '#E5E5E5'} vertical={false} />}
               <XAxis
                 dataKey="date"
                 {...axisStyle}
                 height={isRevenue ? 36 : undefined}
-                axisLine={isRevenue ? { stroke: '#E9D5FF' } : true}
-                minTickGap={isRevenue ? 32 : undefined}
-                interval={isRevenue ? 'preserveStartEnd' : 'preserveEnd'}
-                tickMargin={isRevenue ? 8 : undefined}
+                axisLine={{ stroke: isRevenue ? '#E9D5FF' : '#E5E5E5' }}
+                minTickGap={isRevenue ? 32 : 16}
+                interval="preserveStartEnd"
+                tickMargin={8}
                 tickLine={false}
               />
               <YAxis
@@ -127,14 +134,15 @@ export function RevenueLineChart({
                 axisLine={false}
                 tickFormatter={isRevenue
                   ? (val) => formatNumber(useMillions ? val / 1_000_000 : val)
-                  : (val) => `${val / 1_000_000}tr`}
+                  : (val) => String(val / 1_000_000).replace('.', ',')}
               />
               {!singlePoint && <Tooltip content={<CustomTooltip />} />}
               <Area
                 type="monotone"
+                isAnimationActive={isRevenue}
                 dataKey="revenue"
                 stroke="#7C3AED"
-                strokeWidth={isRevenue ? 2 : 3}
+                strokeWidth={2}
                 fillOpacity={1}
                 fill={`url(#${gradientId})`}
                 dot={showMarkers ? { r: singlePoint ? 5 : 3, fill: '#FFFFFF', strokeWidth: 2 } : false}

@@ -20,12 +20,11 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { DotsSixVertical, Plus, WarningCircle, X } from "@phosphor-icons/react";
 import { QuestionLessonLabel } from "@/components/question/QuestionLessonLabel";
-import { Badge } from "@/components/ui/Badge";
+import { DifficultyBadge, QuestionTypeBadge } from "@/components/question/QuestionBadges";
 import { Button } from "@/components/ui/Button";
-import { DIFFICULTY_TONES } from "@/lib/exercise";
 import { cn } from "@/lib/utils";
 import { ExerciseQuestionSummary } from "@/types/exercise.types";
-import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, QuestionType } from "@/types/question.types";
+import { QuestionType } from "@/types/question.types";
 
 interface SortableQuestionRowProps {
   question: ExerciseQuestionSummary;
@@ -49,7 +48,7 @@ function SortableQuestionRow({ question, index, isAllowed, onRemove }: SortableQ
       ref={setNodeRef}
       style={style}
       className={cn(
-        "flex items-center gap-3 rounded-xl border bg-white p-3 text-xs",
+        "grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border bg-white p-2 text-sm sm:p-3 md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]",
         isAllowed ? "border-neutral-200" : "border-error-600",
         isDragging && "relative z-10 shadow-lg"
       )}
@@ -58,39 +57,37 @@ function SortableQuestionRow({ question, index, isAllowed, onRemove }: SortableQ
         type="button"
         {...attributes}
         {...listeners}
-        aria-label="Kéo để đổi thứ tự câu hỏi"
+        aria-label={`Kéo để đổi thứ tự câu hỏi ${index + 1}`}
         title="Kéo để đổi thứ tự câu hỏi"
-        className="shrink-0 cursor-grab touch-none text-neutral-400 transition hover:text-neutral-600 active:cursor-grabbing"
+        className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-neutral-500 hover:bg-neutral-100 transition hover:text-neutral-600 active:cursor-grabbing"
       >
         <DotsSixVertical size={18} />
       </button>
-      <span className="w-6 shrink-0 text-center font-mono text-[11px] font-semibold tabular-nums text-neutral-400">
+      <span className="shrink-0 text-center font-mono text-sm tabular-nums text-neutral-600">
         {String(index + 1).padStart(2, "0")}
       </span>
       <div className="min-w-0 flex-1">
-        <p title={question.content} className="line-clamp-2 font-medium text-neutral-900">
+        <p title={question.content} className="line-clamp-2 [overflow-wrap:anywhere] font-medium text-neutral-900">
           {question.content}
         </p>
-        <QuestionLessonLabel question={question} className="mt-0.5 block truncate text-[11px] text-neutral-500" />
+        <QuestionLessonLabel question={question} className="mt-1 block truncate text-xs text-neutral-500" />
         {!isAllowed && (
-          <p role="alert" className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-error-600">
+          <p role="alert" className="mt-0.5 flex items-center gap-1 text-xs font-medium text-error-600">
             <WarningCircle size={13} weight="fill" className="shrink-0 text-error-600" />
             <span>Không dùng được cho quiz giữa video</span>
           </p>
         )}
       </div>
-      <span className="w-24 shrink-0 text-center font-medium text-neutral-700">
-        {QUESTION_TYPE_LABELS[question.type]}
-      </span>
-      <Badge tone={DIFFICULTY_TONES[question.difficulty]} className="w-20 shrink-0 text-center text-xs">
-        {DIFFICULTY_LABELS[question.difficulty]}
-      </Badge>
+      <div className="col-span-3 row-start-2 flex flex-wrap gap-2 md:col-span-1 md:row-auto md:grid md:grid-cols-[8rem_6rem] md:justify-items-center">
+        <QuestionTypeBadge type={question.type} showIcon={false} />
+        <DifficultyBadge difficulty={question.difficulty} showIcon={false} />
+      </div>
       <button
         type="button"
         onClick={() => onRemove(question.id)}
-        aria-label="Gỡ câu hỏi khỏi bài tập"
+        aria-label={`Gỡ câu hỏi ${index + 1} khỏi bài tập`}
         title="Gỡ câu hỏi khỏi bài tập"
-        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition hover:bg-rose-50 hover:text-rose-600"
+        className="col-start-4 row-start-1 flex size-9 md:col-start-5 shrink-0 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition hover:bg-rose-50 hover:text-rose-600"
       >
         <X size={16} />
       </button>
@@ -137,25 +134,39 @@ export function SelectedQuestionList({
   const choiceCount = questions.length - essayCount;
 
   return (
-    <div className="space-y-4 rounded-2xl border border-purple-100 bg-white p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-purple-100 pb-3">
-        <h2 className="text-sm font-bold text-neutral-900">2. Danh sách câu hỏi trong bài tập</h2>
+    <div className="min-w-0 space-y-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-2">
+          <h2 className="text-base font-semibold text-neutral-900">2. Danh sách câu hỏi</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-neutral-600">
+            <span className="font-semibold text-neutral-900">Tổng cộng: {questions.length} câu</span>
+            <span>Trắc nghiệm: {choiceCount}</span>
+            <span>Tự luận: {essayCount}</span>
+            <span>Điểm đạt: {Number.isFinite(passingScore) ? `${passingScore}%` : "—"}</span>
+          </div>
+        </div>
         <Button
           variant="outlined"
           size="sm"
           onClick={onOpenPicker}
           leftIcon={<Plus size={14} weight="bold" />}
-          className="h-9 whitespace-nowrap rounded-xl px-4 text-xs font-semibold"
+          className="min-h-10 whitespace-nowrap rounded-lg px-3 text-sm font-medium"
         >
           Chọn câu hỏi từ Ngân hàng
         </Button>
       </div>
 
+      {!allowedTypes.includes("essay") && (
+        <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+          Quiz giữa video chỉ nhận câu hỏi đơn lựa chọn và đúng / sai.
+        </p>
+      )}
+
       {questions.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-purple-200 bg-purple-50/20 px-6 py-10 text-center">
-          <p className="text-sm font-bold text-neutral-800">Bài tập chưa có câu hỏi nào</p>
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-10 text-center">
+          <p className="text-sm font-semibold text-neutral-800">Bài tập chưa có câu hỏi nào</p>
           <p className="max-w-md text-xs text-neutral-500">
-            Nhấn nút &ldquo;Chọn câu hỏi từ Ngân hàng&rdquo; ở góc trên bên phải để bắt đầu thêm câu hỏi vào bài tập này.
+            Chọn câu hỏi từ ngân hàng để bắt đầu tạo bài tập.
           </p>
         </div>
       ) : (
@@ -178,39 +189,9 @@ export function SelectedQuestionList({
               </div>
             </SortableContext>
           </DndContext>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-100 bg-purple-50/50 px-4 py-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-1.5">
-                <span className="font-medium text-neutral-600">Tổng cộng:</span>
-                <span className="inline-flex items-center justify-center rounded-md bg-primary-700 px-2 py-0.5 font-mono text-xs font-bold text-white tabular-nums shadow-xs">
-                  {questions.length}
-                </span>
-                <span className="font-medium text-neutral-600">câu hỏi</span>
-              </div>
-
-              <span className="text-neutral-300">|</span>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-white px-2.5 py-1 text-xs text-neutral-700 shadow-2xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
-                  <span>Trắc nghiệm:</span>
-                  <strong className="font-mono font-bold text-primary-700 tabular-nums">{choiceCount}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs text-neutral-700 shadow-2xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                  <span>Tự luận:</span>
-                  <strong className="font-mono font-bold text-sky-700 tabular-nums">{essayCount}</strong>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="font-medium text-neutral-500">Điểm đạt yêu cầu:</span>
-              <span className="font-mono text-xs font-bold text-primary-700 tabular-nums">
-                {Number.isFinite(passingScore) ? `${passingScore}%` : "—"}
-              </span>
-            </div>
-          </div>
+          <p className="text-xs leading-5 text-neutral-600">
+            Kéo tay nắm để sắp xếp hoặc nhấn phím cách, dùng phím mũi tên rồi nhấn phím cách để thả.
+          </p>
         </>
       )}
 

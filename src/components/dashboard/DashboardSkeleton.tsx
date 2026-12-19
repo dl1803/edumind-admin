@@ -1,54 +1,48 @@
-'use client';
-
 import React from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function DashboardKpiSkeleton() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-busy="true">
-      {['border-l-emerald-300', 'border-l-purple-300', 'border-l-purple-300', 'border-l-amber-300'].map(
-        (borderCol, idx) => (
-          <div
-            key={idx}
-            className={`bg-white rounded-xl border border-purple-100/80 border-l-4 ${borderCol} p-5 space-y-3`}
-          >
-            <div className="flex justify-between items-center">
-              <Skeleton className="w-24 h-3 rounded" />
-              <Skeleton className="w-8 h-8 rounded-lg" />
-            </div>
-            <Skeleton className="w-32 h-6 rounded" />
-            <Skeleton className="w-28 h-3 rounded" />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(272px,1fr)_repeat(3,minmax(0,1fr))]" role="status" aria-label="Đang tải thống kê" aria-busy="true">
+      {[1, 2, 3, 4].map((key) => (
+        <div key={key} className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4 2xl:p-5">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="size-10 rounded-xl" />
           </div>
-        )
-      )}
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-6 w-32" />
+        </div>
+      ))}
     </div>
   );
 }
 
 export function DashboardChartSkeleton() {
   return (
-    <div className="bg-white p-6 rounded-xl border border-purple-100/80 shadow-xs space-y-4" aria-busy="true">
-      <div className="flex justify-between items-center">
-        <div className="space-y-2">
-          <Skeleton className="w-36 h-4 rounded" />
-          <Skeleton className="w-56 max-w-full h-3 rounded" />
-        </div>
-        <Skeleton className="w-40 h-7 rounded-lg" />
-      </div>
-      <Skeleton className="w-full h-52 rounded-lg" />
+    <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5" role="status" aria-label="Đang tải biểu đồ" aria-busy="true">
+      <Skeleton className="h-6 w-48 max-w-full" />
+      <Skeleton className="h-4 w-2/3" />
+      <Skeleton className="h-56 w-full sm:h-72" />
+      <Skeleton className="h-4 w-1/2" />
     </div>
   );
 }
 
 export function DashboardPipelineSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-purple-100/80 shadow-xs p-6 space-y-4" aria-busy="true">
-      <Skeleton className="w-44 h-4 rounded" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-xl" />
-        ))}
+    <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white px-4 sm:px-5" role="status" aria-label="Đang tải tiến trình video" aria-busy="true">
+      <div className="space-y-2 py-4">
+        <Skeleton className="h-6 w-44" />
+        <Skeleton className="h-4 w-3/4" />
       </div>
+      {[1, 2, 3, 4].map((key) => (
+        <div key={key} className="space-y-3 py-4">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-8 w-full" />
+        </div>
+      ))}
     </div>
   );
 }

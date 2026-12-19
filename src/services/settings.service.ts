@@ -59,11 +59,10 @@ export const settingsService = {
     if (
       !isRecord(result) ||
       !Array.isArray(result.updated_keys) ||
-      !result.updated_keys.every((key) => typeof key === 'string') ||
-      typeof result.message !== 'string'
+      !result.updated_keys.every((key) => typeof key === 'string')
     ) {
       throw new Error('Phản hồi cập nhật cấu hình hệ thống không hợp lệ.');
     }
-    return { updatedKeys: result.updated_keys, message: result.message };
+    return { updatedKeys: result.updated_keys, message: typeof result.message === "string" ? result.message : "" };
   },
 };

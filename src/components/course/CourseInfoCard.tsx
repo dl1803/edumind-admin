@@ -1,15 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
+import { BookOpen, Check, Image as ImageIcon, Tag, User } from "@phosphor-icons/react";
 import { CourseDetailExtended } from "@/hooks/useCourse";
 import { EnrollmentStats } from "./EnrollmentStats";
 import { StatusText } from "@/components/ui/StatusText";
-import { ChalkboardTeacher, Check, Code } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
 
 interface CourseInfoCardProps {
   course: CourseDetailExtended;
+  heading?: string;
 }
 
-export function CourseInfoCard({ course }: CourseInfoCardProps) {
+export function CourseStatusBadge({ course }: Pick<CourseInfoCardProps, "course">) {
+  if (course.hasPublicationStatus === false) return null;
+  return (
+    <StatusText
+      status={course.status}
+      className={cn(
+        "gap-1 rounded-md bg-neutral-100 px-2 py-1 leading-[18px] [&_svg]:text-current",
+        course.status === "PUBLISHED" && "bg-success-100 text-success-700",
+        course.status === "DRAFT" && "bg-warning-100 text-warning-700"
+      )}
+    />
+  );
+}
+
+export function CourseInfoCard({ course, heading = course.title }: CourseInfoCardProps) {
+  const [failedImage, setFailedImage] = useState<string>();
   const formatPrice = (val?: number) => {
     if (typeof val !== "number" || isNaN(val)) return "—";
     return `${val.toLocaleString("vi-VN")}đ`;
@@ -20,133 +37,110 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
     : "—";
 
   return (
-    <div className="grid grid-cols-12 gap-6 max-w-5xl mx-auto">
-      {/* CỘT TRÁI (5 CỘT) */}
-      <div className="col-span-12 lg:col-span-5 space-y-5">
-        {/* Ảnh bìa */}
-        <div className="bg-white p-3 rounded-2xl shadow-xs">
-          {course.thumbnailUrl ? (
-            <div className="aspect-video w-full rounded-xl overflow-hidden relative">
-              <Image
-                src={course.thumbnailUrl}
-                alt={course.title}
-                fill
-                sizes="(max-width: 1024px) 100vw, 400px"
-                className="object-cover"
-                unoptimized
-              />
+    <div className="grid gap-4 text-sm leading-[22px] text-neutral-900 [overflow-wrap:anywhere] sm:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+      <section className="min-w-0 space-y-5 rounded-xl border border-primary-200 bg-white bg-gradient-to-b from-primary-50 to-white to-30% p-4 sm:p-6">
+        <h2 className="flex items-center gap-3 text-lg font-semibold leading-[26px]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-700 text-white">
+            <BookOpen size={24} weight="duotone" aria-hidden="true" />
+          </span>
+          {heading}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:gap-6">
+          <div className="min-w-0 space-y-3">
+            <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-primary-100 via-primary-200 to-info-100 text-primary-800">
+              {course.thumbnailUrl && failedImage !== course.thumbnailUrl ? (
+                <Image
+                  src={course.thumbnailUrl}
+                  alt={course.title}
+                  fill
+                  sizes="(min-width: 640px) 30vw, 100vw"
+                  className="object-cover"
+                  unoptimized
+                  onError={() => setFailedImage(course.thumbnailUrl)}
+                />
+              ) : (
+                <span className="flex flex-col items-center gap-2 text-xs font-medium leading-[18px]">
+                  <ImageIcon size={40} weight="duotone" aria-hidden="true" />
+                  {course.thumbnailUrl ? "Không tải được ảnh bìa" : "Chưa có ảnh bìa"}
+                </span>
+              )}
             </div>
-          ) : (
-            <div className="aspect-video w-full rounded-xl overflow-hidden bg-gradient-to-br from-blue-600 via-purple-600 to-pink-500 flex flex-col items-center justify-center text-white p-4 text-center shadow-inner relative">
-              <Code size={40} weight="fill" className="mb-1 drop-shadow-md text-white/90" />
-              <h3 className="font-bold text-sm drop-shadow-md line-clamp-1">{course.title}</h3>
-              <p className="text-[10px] text-white/80 mt-0.5">EduMind E-Learning Portal</p>
-            </div>
-          )}
-        </div>
-
-        {/* Giảng viên phụ trách */}
-        <div className="bg-white p-5 rounded-2xl shadow-xs space-y-2">
-          <h4 className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5 pb-1">
-            <ChalkboardTeacher size={16} weight="fill" className="text-purple-600" />
-            <span>Giảng viên phụ trách</span>
-          </h4>
-          <div>
-            <h5 className="text-sm font-bold text-neutral-900">
-              {course.instructorName || "Chưa phân công"}
-            </h5>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              {course.instructorTitle}
-            </p>
+            <dl className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-50 px-3 py-3 text-primary-900">
+              <dt className="flex items-center gap-2 font-medium">
+                <Tag size={20} weight="duotone" aria-hidden="true" />
+                Giá bán
+              </dt>
+              <dd className="ml-auto text-lg font-semibold leading-[26px] tabular-nums">{formatPrice(course.priceVnd)}</dd>
+            </dl>
           </div>
-        </div>
-
-        {/* Thống kê 4 số liệu */}
-        <EnrollmentStats
-          studentCount={course.studentCount}
-          chapterCount={course.chapterCount}
-          lessonCount={course.lessonCount}
-          totalDurationHours={course.totalDurationHours}
-        />
-      </div>
-
-      {/* CỘT PHẢI (7 CỘT) */}
-      <div className="col-span-12 lg:col-span-7">
-        <div className="bg-white p-6 rounded-2xl shadow-xs space-y-5">
-          {/* Hàng đầu: Danh mục */}
-          <div>
-            <span className="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 font-bold text-[11px]">
-              {course.categoryName || "Chưa có danh mục"}
-            </span>
-          </div>
-
-          {/* Tên khóa học */}
-          <h2 className="text-xl font-bold text-neutral-900 leading-snug">
-            {course.title}
-          </h2>
-
-          <div className="flex items-center justify-between py-2 border-y border-neutral-100">
+          <dl className="grid divide-y divide-neutral-200 font-medium tabular-nums [&>div]:grid [&>div]:grid-cols-[minmax(0,32%)_minmax(0,1fr)] [&>div]:items-center [&>div]:gap-3 [&>div]:py-2 [&_dt]:font-normal [&_dt]:text-neutral-600">
             <div>
-              <span className="text-[10px] text-neutral-400 uppercase font-bold block">
-                Giá bán chính thức
-              </span>
-              <span className="text-2xl font-black text-neutral-900 font-mono mt-0.5 block">
-                {formatPrice(course.priceVnd)}
-              </span>
+              <dt>Danh mục</dt>
+              <dd>{course.categoryName || "Chưa có danh mục"}</dd>
             </div>
-          </div>
-
-          {/* Mô tả, mục tiêu, yêu cầu */}
-          <div className="space-y-4 pt-1">
             <div>
-              <h4 className="text-xs font-bold text-neutral-800 uppercase tracking-wider mb-2">
-                Mô tả khóa học
-              </h4>
-              <p className="text-xs text-neutral-600 leading-relaxed whitespace-pre-line">
-                {course.description || "Chưa có mô tả cho khóa học này."}
-              </p>
+              <dt>Giảng viên</dt>
+              <dd className="flex items-center gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-800">
+                  <User size={16} aria-hidden="true" />
+                </span>
+                <span>
+                  {course.instructorName || "Chưa phân công"}
+                  {course.instructorTitle && (
+                    <span className="block text-xs font-normal leading-[18px] text-neutral-600">{course.instructorTitle}</span>
+                  )}
+                </span>
+              </dd>
             </div>
-
-            {course.learningOutcomes && course.learningOutcomes.length > 0 && (
-              <div className="space-y-2 pt-3 border-t border-neutral-100">
-                <h5 className="text-xs font-bold text-neutral-800 uppercase tracking-wider">
-                  Mục tiêu &amp; Chuẩn đầu ra
-                </h5>
-                <ul className="space-y-2 text-xs text-neutral-600">
-                  {course.learningOutcomes.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <Check size={14} weight="bold" className="text-emerald-500 mt-0.5 shrink-0" />
-                      <span className="leading-relaxed">{item}</span>
-                    </li>
-                  ))}
-                </ul>
+            {course.hasPublicationStatus !== false && (
+              <div>
+                <dt>Trạng thái</dt>
+                <dd><CourseStatusBadge course={course} /></dd>
               </div>
             )}
-
-            {course.prerequisites && course.prerequisites.length > 0 && (
-              <div className="space-y-2 pt-3 border-t border-neutral-100">
-                <h5 className="text-xs font-bold text-neutral-800 uppercase tracking-wider">
-                  Yêu cầu tham gia
-                </h5>
-                <ul className="space-y-2 text-xs text-neutral-600">
-                  {course.prerequisites.map((req, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
-                      <span className="leading-relaxed">{req}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          {/* Hàng chân trang: Ngày tạo góc trái, Trạng thái góc phải */}
-          <div className="flex items-center justify-between text-xs pt-4 border-t border-neutral-100">
-            <span className="text-neutral-400">Khởi tạo ngày {formattedDate}</span>
-            {course.hasPublicationStatus !== false && <StatusText status={course.status} />}
-          </div>
+            <div>
+              <dt>Khởi tạo ngày</dt>
+              <dd>{formattedDate}</dd>
+            </div>
+          </dl>
         </div>
-      </div>
+
+        <div className="space-y-3 border-t border-neutral-200 pt-4">
+          <h3 className="text-base font-semibold">Mô tả khóa học</h3>
+          <p className="whitespace-pre-line text-neutral-700">
+            {course.description || "Chưa có mô tả cho khóa học này."}
+          </p>
+        </div>
+
+        {course.learningOutcomes && course.learningOutcomes.length > 0 && (
+          <div className="space-y-3 border-t border-neutral-200 pt-4">
+            <h3 className="text-base font-semibold">Mục tiêu &amp; Chuẩn đầu ra</h3>
+            <ul className="space-y-2 text-neutral-700">
+              {course.learningOutcomes.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <Check size={16} aria-hidden="true" className="mt-1 shrink-0 text-success-700" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {course.prerequisites && course.prerequisites.length > 0 && (
+          <div className="space-y-3 border-t border-neutral-200 pt-4">
+            <h3 className="text-base font-semibold">Yêu cầu tham gia</h3>
+            <ul className="list-disc space-y-2 pl-5 text-neutral-700">
+              {course.prerequisites.map((req, idx) => <li key={idx}>{req}</li>)}
+            </ul>
+          </div>
+        )}
+      </section>
+      <EnrollmentStats
+        studentCount={course.studentCount}
+        chapterCount={course.chapterCount}
+        lessonCount={course.lessonCount}
+        totalDurationHours={course.totalDurationHours}
+      />
     </div>
   );
 }

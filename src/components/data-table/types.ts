@@ -65,5 +65,7 @@ export interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   emptyState?: DataTableEmptyConfig;
   toolbar?: ReactNode;
+  integrated?: boolean;
+  selectionBar?: ReactNode;
   className?: string;
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Users, Folders, FilmStrip, Clock } from "@phosphor-icons/react";
+import { Books, ChartBar, Clock, PlayCircle, Users } from "@phosphor-icons/react";
 
 interface EnrollmentStatsProps {
   studentCount?: number;
@@ -19,55 +19,35 @@ export function EnrollmentStats({
     return `${num.toLocaleString("vi-VN")}${suffix}`;
   };
 
+  const stats = [
+    { label: "Số chương", value: formatNumber(chapterCount, " chương"), icon: Books },
+    { label: "Số bài học", value: formatNumber(lessonCount, " bài"), icon: PlayCircle },
+    { label: "Học viên ghi danh", value: formatNumber(studentCount), icon: Users },
+    {
+      label: "Tổng thời lượng", value: typeof totalDurationHours === "number" ? `${totalDurationHours} giờ` : "—",
+      icon: Clock,
+    },
+  ];
+
   return (
-    <div className="bg-white p-4 rounded-2xl shadow-xs grid grid-cols-2 gap-3">
-      <div className="p-3 rounded-xl bg-purple-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg shrink-0">
-          <Users size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {formatNumber(studentCount)}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Học viên ghi danh</p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-xl bg-indigo-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0">
-          <Folders size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {formatNumber(chapterCount, " chương")}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Cấu trúc bài giảng</p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-xl bg-blue-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">
-          <FilmStrip size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {formatNumber(lessonCount, " bài")}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Bài giảng video</p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-xl bg-emerald-50/40 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
-          <Clock size={20} weight="fill" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-base font-bold text-neutral-900 font-mono">
-            {typeof totalDurationHours === "number" ? `${totalDurationHours} giờ` : "—"}
-          </p>
-          <p className="text-[10px] text-neutral-500 font-medium truncate">Tổng thời lượng</p>
-        </div>
-      </div>
-    </div>
+    <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 sm:p-6">
+      <h2 className="flex items-center gap-3 text-lg font-semibold leading-[26px]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-info-100 text-info-600">
+          <ChartBar size={20} weight="duotone" aria-hidden="true" />
+        </span>
+        Số liệu khóa học
+      </h2>
+      <dl className="grid flex-1 auto-rows-fr gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
+        {stats.map(({ label, value, icon: Icon }) => (
+          <div key={label} className="flex items-center justify-between gap-2 border-t border-neutral-200 py-3">
+            <dt className="flex items-center gap-2 text-sm leading-[22px] text-neutral-700">
+              <Icon size={16} className="shrink-0 text-info-600" aria-hidden="true" />
+              {label}
+            </dt>
+            <dd className="max-w-[48%] shrink-0 text-right text-xl font-semibold leading-7 tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

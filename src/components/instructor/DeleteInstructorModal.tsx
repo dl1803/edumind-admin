@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Warning, X, Trash, ShieldWarning } from "@phosphor-icons/react";
 import { Instructor } from "@/types/instructor.types";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +20,18 @@ export function DeleteInstructorModal({
   onConfirm,
   isDeleting = false,
 }: DeleteInstructorModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -31,102 +43,84 @@ export function DeleteInstructorModal({
 
   if (!isOpen || !instructor) return null;
 
-  const hasCourses = instructor.courseCount > 0;
+  const hasCourses = instructor.hasCourseCount === false || instructor.courseCount !== 0;
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="delete-instructor-title"
+      onCancel={(event) => event.preventDefault()}
       onClick={(e) => {
         if (e.target === e.currentTarget && !isDeleting) onClose();
       }}
-      className="fixed inset-0 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 animate-in fade-in duration-150"
+      className="fixed inset-0 !m-0 h-full max-h-full w-full max-w-full items-center justify-center bg-transparent p-4 backdrop:bg-black/40 open:flex"
     >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-neutral-100 p-6 mx-4 animate-in zoom-in-95 duration-150 space-y-5">
-        <div className="flex items-start justify-between pb-3 border-b border-neutral-100">
-          <div className="flex items-center gap-3.5">
-            <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-2xl shadow-xs ${
-                hasCourses
-                  ? "bg-amber-50 text-amber-600 border border-amber-200"
-                  : "bg-rose-50 text-rose-600 border border-rose-200"
-              }`}
-            >
-              {hasCourses ? (
-                <ShieldWarning size={24} weight="bold" />
-              ) : (
-                <Trash size={24} weight="bold" />
-              )}
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-neutral-900">
-                {hasCourses ? "Không thể xóa giảng viên" : "Xác nhận xóa giảng viên?"}
-              </h3>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                {hasCourses
-                  ? "Ràng buộc dữ liệu khóa học"
-                  : "Hành động này sẽ xóa vĩnh viễn hồ sơ khỏi hệ thống"}
-              </p>
-            </div>
+      <div className="max-h-full w-full max-w-[480px] space-y-5 overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 text-sm leading-[22px] text-neutral-700 shadow-[0_12px_32px_rgba(0,0,0,0.16)] motion-safe:animate-[admin-dialog_150ms_ease-out] sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className={`grid size-10 shrink-0 place-items-center rounded-xl ${hasCourses ? "bg-warning-100 text-warning-700" : "bg-error-100 text-error-700"}`}>
+            {hasCourses ? <ShieldWarning size={20} aria-hidden="true" /> : <Trash size={20} aria-hidden="true" />}
           </div>
-
+          <h2 id="delete-instructor-title" className="flex-1 self-center text-lg font-semibold leading-[26px] text-neutral-900">
+            {hasCourses ? "Không thể xóa giảng viên" : "Xác nhận xóa giảng viên?"}
+          </h2>
           <button
             type="button"
             disabled={isDeleting}
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 flex items-center justify-center transition cursor-pointer disabled:opacity-50"
-            title="Đóng"
+            className="grid size-8 place-items-center rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:opacity-50"
+            aria-label="Đóng"
           >
-            <X size={18} weight="bold" />
+            <X size={18} />
           </button>
         </div>
 
-        {hasCourses ? (
-          <div className="space-y-3 font-sans text-xs text-neutral-600 leading-relaxed">
-            <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900">
-              Giảng viên <strong className="font-bold text-amber-950">{instructor.fullName}</strong> hiện đang phụ trách{" "}
-              <strong className="font-mono font-bold text-amber-950">{instructor.courseCount}</strong> khóa học đang phát hành.
-            </div>
-            <p className="bg-neutral-50 p-3.5 rounded-xl border border-neutral-200/80">
-              Theo quy định toàn vẹn dữ liệu, không thể xóa giảng viên khi chưa chuyển giao khóa học cho người khác.
+        {instructor.hasCourseCount === false ? (
+          <p>Chưa xác định được số khóa học giảng viên đang phụ trách.</p>
+        ) : hasCourses ? (
+          <div className="space-y-3">
+            <p className="rounded-lg bg-warning-100 p-3 text-neutral-900">
+              Giảng viên <strong className="font-semibold [overflow-wrap:anywhere]">{instructor.fullName}</strong>{" "}
+              đang phụ trách <strong className="font-semibold tabular-nums">{instructor.courseCount}</strong> khóa học.
             </p>
+            <p>Hãy chuyển giao các khóa học cho giảng viên khác trước khi xóa hồ sơ này.</p>
           </div>
         ) : (
-          <div className="space-y-3 text-xs text-neutral-600 font-sans leading-relaxed">
+          <div className="space-y-3">
             <p>
               Bạn có chắc chắn muốn xóa hồ sơ của giảng viên{" "}
-              <strong className="text-neutral-900 font-bold">{instructor.fullName}</strong>?
+              <strong className="font-semibold text-neutral-900 [overflow-wrap:anywhere]">{instructor.fullName}</strong>?
             </p>
-            <div className="p-3 bg-rose-50/70 border border-rose-200/70 rounded-xl text-rose-800 text-[11px] flex items-center gap-2 font-medium">
-              <Warning size={16} className="shrink-0 text-rose-600" weight="bold" />
-              <span>Dữ liệu hồ sơ sau khi xóa sẽ không thể phục hồi lại.</span>
+            <div className="flex items-start gap-2 rounded-lg bg-error-100 p-3 text-error-700">
+              <Warning size={20} className="shrink-0" aria-hidden="true" />
+              <span>Bạn không thể khôi phục hồ sơ sau khi xóa.</span>
             </div>
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-neutral-200 pt-4">
           <Button
             variant="outlined"
             size="sm"
             disabled={isDeleting}
             onClick={onClose}
-            className="rounded-xl text-xs font-semibold"
+            className="h-10 rounded-lg border-neutral-300 text-neutral-900 hover:bg-neutral-50"
           >
             {hasCourses ? "Đã hiểu" : "Hủy bỏ"}
           </Button>
-
           {!hasCourses && (
             <Button
               variant="destructive"
               size="sm"
               loading={isDeleting}
               onClick={() => onConfirm(instructor)}
-              className="rounded-xl text-xs font-bold gap-1.5"
+              className="h-10 gap-2 rounded-lg bg-error-700"
             >
-              <Trash size={16} weight="bold" />
+              <Trash size={16} />
               <span>Xóa hồ sơ</span>
             </Button>
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

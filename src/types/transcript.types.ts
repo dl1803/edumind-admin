@@ -25,6 +25,8 @@ export interface Transcript {
   previewUrl: string;
   segments: TranscriptSegment[];
   pipelineStatus?: VideoOverallStatus;
+  readOnlyReason?: string;
+  rejectedSource?: BackendTranscriptResponse;
 }
 
 export interface SaveTranscriptResult {

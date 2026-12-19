@@ -6,52 +6,63 @@ import { useRouter } from "next/navigation";
 import { CourseForm, CourseFormRef } from "@/components/course/CourseForm";
 import { useSaveCourse } from "@/hooks/useCourses";
 import { CourseFormValues } from "@/types/course.types";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
 import { ArrowLeft, CaretRight } from "@phosphor-icons/react";
 
 export default function NewCoursePage() {
   const router = useRouter();
   const formRef = useRef<CourseFormRef>(null);
-  const { save, isPending } = useSaveCourse();
+  const { save, isPending, error, savedDraftId } = useSaveCourse();
 
   const handleCreate = async (values: CourseFormValues) => {
     try {
       await save(values);
       router.push("/courses");
     } catch {
-      // Error is handled by mutation onError toast
+      // Form giữ bản nhập và hiển thị lỗi từ mutation.
     }
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
       <TopBarContent
         breadcrumb={
-          <div className="flex items-center gap-2 text-xs">
-            <Link href="/courses" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            <Link href="/courses" className="shrink-0 text-neutral-600 hover:text-primary-700">
               Khóa học
             </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <Link href="/courses" className="text-neutral-500 hover:text-purple-700 font-medium transition">
+            <CaretRight size={16} aria-hidden="true" className="hidden shrink-0 text-neutral-500 sm:block" />
+            <Link href="/courses" className="hidden shrink-0 text-neutral-600 hover:text-primary-700 sm:block">
               Danh sách khóa học
             </Link>
-            <CaretRight size={10} className="text-neutral-400" />
-            <h1 className="text-sm font-bold text-neutral-900">Tạo khóa học mới</h1>
+            <CaretRight size={16} aria-hidden="true" className="shrink-0 text-neutral-500" />
+            <span className="truncate font-medium text-neutral-900">Tạo khóa học mới</span>
           </div>
         }
+      />
+      <PageHeader
+        title="Tạo khóa học mới"
+        description="Nhập thông tin khóa học và sắp xếp chương, bài giảng."
         actions={
           <button
             type="button"
             onClick={() => formRef.current?.requestCancel()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white grad-nebula shadow-nebula hover:opacity-95 font-bold text-xs transition"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-primary-700"
           >
-            <ArrowLeft size={14} weight="bold" />
+            <ArrowLeft size={16} aria-hidden="true" />
             <span>Về danh sách</span>
           </button>
         }
       />
 
-      <CourseForm ref={formRef} onSubmit={handleCreate} isSubmitting={isPending} />
+      <CourseForm
+        ref={formRef}
+        onSubmit={handleCreate}
+        isSubmitting={isPending}
+        saveError={error}
+        savedDraftId={savedDraftId}
+      />
     </div>
   );
 }

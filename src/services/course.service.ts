@@ -1,3 +1,6 @@
+import { isAxiosError } from "axios";
+import { checkBaseline, syncOutline, type CourseSaveSession } from "./course-outline.service";
+import { coverError, publicationIssue } from "@/lib/validations/course.schema";
 import { apiClient } from "./api-client";
 import {
   Course,
@@ -39,6 +42,10 @@ const lessonStatus: Record<string, Lesson["pipelineStatus"]> = {
   uploaded: "PROCESSING",
 };
 
+function readCount(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
 function mapBackendCourseToCourse(item: any): Course {
   let status: Course["status"] = "DRAFT";
   const rawStatus = (item.status || "").toUpperCase();
@@ -48,11 +55,7 @@ function mapBackendCourseToCourse(item: any): Course {
     status = "ARCHIVED";
   }
 
-  // Chuẩn hóa giá VND từ BE Staging (loại bỏ sai số làm tròn tỷ giá USD -> VND do BE)
-  let price = Number(item.price ?? item.price_vnd ?? item.priceVnd ?? 0);
-  if (price > 1000 && Math.abs(price - Math.round(price / 1000) * 1000) < 100) {
-    price = Math.round(price / 1000) * 1000;
-  }
+  const price = Number(item.price ?? item.price_vnd ?? item.priceVnd ?? 0);
 
   const rawChapters = Array.isArray(item.chapters) ? item.chapters : [];
   const mappedChapters: Chapter[] | undefined =
@@ -69,7 +72,7 @@ function mapBackendCourseToCourse(item: any): Course {
                 durationSeconds: les.duration ?? les.durationSeconds ?? undefined,
                 pipelineStatus: lessonStatus[les.pipeline_status],
                 videoUrl: les.hls_stream_url || les.videoUrl,
-                isPreview: les.is_preview ?? les.isPreview,
+                isPreview: les.is_trial_allowed ?? les.is_preview ?? les.isPreview,
               }))
             : [],
         }))
@@ -95,14 +98,114 @@ function mapBackendCourseToCourse(item: any): Course {
     status,
     hasPublicationStatus: ["PUBLISHED", "DRAFT", "HIDDEN", "ARCHIVED"].includes(rawStatus),
     totalDurationSeconds: item.total_duration ?? undefined,
-    studentCount: item.enrolled_count ?? item.student_count ?? item.studentCount ?? 0,
-    lessonCount: item.lesson_count ?? item.total_lessons ?? item.lessonCount ?? 0,
-    chapterCount: item.chapter_count ?? rawChapters.length ?? item.chapterCount ?? 0,
+    studentCount: readCount(item.enrolled_count ?? item.student_count ?? item.studentCount),
+    lessonCount: readCount(item.lesson_count ?? item.total_lessons ?? item.lessonCount),
+    chapterCount: readCount(item.chapter_count ?? item.chapterCount ?? mappedChapters?.length),
     thumbnailUrl: item.thumbnail_url || item.thumbnailUrl,
     createdAt: item.created_at || item.createdAt || "",
     updatedAt: item.updated_at || item.updatedAt || "",
     chapters: mappedChapters,
   };
+}
+
+async function readForSave(id: string): Promise<Course> {
+  const { data } = await apiClient.get(`/courses/${id}`);
+  const raw = data?.data ?? data;
+  if (raw?.id !== id || !Array.isArray(raw.chapters) ||
+      !raw.chapters.every((chapter: Chapter) => chapter.id && Array.isArray(chapter.lessons) &&
+        chapter.lessons.every(lesson => lesson.id))) {
+    throw new Error("Không đọc được đầy đủ đề cương. Hãy kiểm tra lại trước khi lưu.");
+  }
+  const count = raw.chapters.reduce((sum: number, chapter: Chapter) => sum + chapter.lessons.length, 0);
+  if (raw.total_lessons != null && raw.total_lessons !== count) {
+    throw new Error("Số bài giảng không khớp với đề cương. Hãy kiểm tra lại trước khi lưu.");
+  }
+  const course = mapBackendCourseToCourse(raw);
+  if (!course.hasPublicationStatus) throw new Error("Chưa xác định được trạng thái khóa học.");
+  return course;
+}
+
+function courseFields(payload: Partial<CoursePayload>, base?: Course) {
+  const body = new FormData();
+  const fields = {
+    title: "title", description: "description", categoryId: "category_id",
+    instructorId: "instructor_id", priceVnd: "price", status: "status",
+  } as const;
+  for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
+    const value = payload[key];
+    if (value === undefined || value === base?.[key]) continue;
+    body.set(fields[key], key === "status"
+      ? value === "ARCHIVED" ? "hidden" : String(value).toLowerCase()
+      : String(value));
+  }
+  if (payload.thumbnailFile) {
+    const issue = coverError(payload.thumbnailFile);
+    if (issue) throw new Error(issue);
+    body.set("thumbnail", payload.thumbnailFile);
+  }
+  return body;
+}
+
+const multipart = { headers: { "Content-Type": "multipart/form-data" } };
+
+async function writeCourse(id: string, body: FormData) {
+  const { data } = await apiClient.put(`/admin/courses/${id}`, body, multipart);
+  return mapBackendCourseToCourse(data?.data ?? data);
+}
+
+async function saveOutlineForm(
+  id: string,
+  payload: Partial<CoursePayload>,
+  session: CourseSaveSession
+) {
+  const base = session.baseline;
+  const chapters = payload.chapters;
+  if (!base || !chapters || base.id !== id) throw new Error("Thiếu bản gốc để đối chiếu đề cương.");
+  const status = payload.status ?? base.status;
+  if (status === "PUBLISHED") {
+    const reason = publicationIssue(chapters);
+    if (reason) throw new Error(reason);
+    if (!(payload.instructorId ?? base.instructorId) || (payload.priceVnd ?? base.priceVnd) < 0) {
+      throw new Error("Kiểm tra giảng viên và giá bán trước khi xuất bản.");
+    }
+  }
+
+  let current = await readForSave(id);
+  checkBaseline(base, current, session.reorderPending);
+  const publishLast = status === "PUBLISHED" && current.status !== "PUBLISHED";
+  const body = courseFields({
+    ...payload,
+    status: publishLast ? undefined : status,
+    thumbnailFile: payload.thumbnailFile === session.uploaded ? undefined : payload.thumbnailFile,
+  }, current);
+
+  if (!body.keys().next().done) {
+    const updated = await writeCourse(id, body);
+    if (updated.id !== id || !updated.hasPublicationStatus ||
+        updated.status !== (publishLast ? current.status : status)) {
+      throw new Error("Máy chủ chưa xác nhận trạng thái khóa học. Hãy kiểm tra lại trước khi lưu.");
+    }
+    if (body.has("thumbnail")) session.uploaded = payload.thumbnailFile!;
+    checkBaseline({ ...updated, chapters: current.chapters }, updated);
+    current = updated;
+    session.baseline = updated;
+  }
+
+  current = await syncOutline(session, current, chapters, readForSave);
+  if (publishLast) {
+    if (!current.instructorId || current.instructorId !== (payload.instructorId ?? base.instructorId) ||
+        current.priceVnd !== (payload.priceVnd ?? base.priceVnd) || current.status !== base.status) {
+      throw new Error("Thông tin xuất bản đã thay đổi. Hãy kiểm tra giảng viên, giá và trạng thái khóa học.");
+    }
+    const reason = publicationIssue(current.chapters!);
+    if (reason) throw new Error(reason);
+    const published = await writeCourse(id, courseFields({ status: "PUBLISHED" }));
+    if (published.id !== id || published.status !== "PUBLISHED") {
+      throw new Error("Máy chủ chưa xác nhận xuất bản khóa học.");
+    }
+    return published;
+  }
+  return current;
 }
 
 export const courseService = {
@@ -177,206 +280,50 @@ export const courseService = {
     return mapBackendCourseToCourse(raw);
   },
 
-  async createCourse(payload: CoursePayload): Promise<Course> {
-    if (isMockEnabled()) {
-      return mockCreateCourse(payload);
+  async createCourse(payload: CoursePayload, session: CourseSaveSession = { ids: new Map() }): Promise<Course> {
+    if (isMockEnabled()) return mockCreateCourse(payload);
+    if (session.baseline) return saveOutlineForm(session.baseline.id, payload, session);
+    if (session.creating) {
+      throw new Error("Chưa xác nhận được lần tạo trước. Hãy kiểm tra danh sách khóa học để tránh tạo trùng.");
     }
-
-    const formData = new FormData();
-    formData.append("title", payload.title);
-    const desc = payload.description || payload.shortDescription || "";
-    if (desc) {
-      formData.append("description", desc);
-    }
-    formData.append("category_id", payload.categoryId);
-    if (payload.instructorId) {
-      formData.append("instructor_id", payload.instructorId);
-    }
-    formData.append("price", String(payload.priceVnd ?? 0));
-
-    const rawStatus = (payload.status || "draft").toLowerCase();
-    const status = rawStatus === "archived" ? "hidden" : rawStatus;
-    formData.append("status", status);
-
-    if (payload.thumbnailFile) {
-      formData.append("thumbnail", payload.thumbnailFile);
-    }
-
-    const response = await apiClient.post<any>("/admin/courses", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    const raw =
-      "data" in response.data && !("id" in response.data)
-        ? response.data.data
-        : response.data;
-
-    const courseId = raw?.id;
-    if (courseId && payload.chapters && payload.chapters.length > 0) {
-      await this.syncCourseChapters(courseId, payload.chapters);
-    }
-
-    return mapBackendCourseToCourse(raw);
-  },
-
-  async syncCourseChapters(courseId: string, chapters: Chapter[]): Promise<void> {
-    if (isMockEnabled() || !chapters) return;
-
+    const body = courseFields({ ...payload, status: "DRAFT" });
+    session.creating = true;
+    let data;
     try {
-      // 1. Lấy thông tin chapters hiện tại từ BE để phân loại thêm mới / sửa / xóa
-      let existingChapters: any[] = [];
-      try {
-        const currentCourseRes = await apiClient.get<any>(`/courses/${courseId}`);
-        const currentRaw =
-          "data" in currentCourseRes.data && !("id" in currentCourseRes.data)
-            ? currentCourseRes.data.data
-            : currentCourseRes.data;
-        if (Array.isArray(currentRaw.chapters)) {
-          existingChapters = currentRaw.chapters;
-        }
-      } catch (err) {
-        console.warn("Could not fetch existing chapters for diffing:", err);
-      }
-
-      // Xóa chapters không còn tồn tại trên form UI
-      const currentChapterIds = new Set(chapters.map((c) => c.id));
-      for (const exChap of existingChapters) {
-        if (!currentChapterIds.has(exChap.id)) {
-          try {
-            await apiClient.delete(`/admin/chapters/${exChap.id}`);
-          } catch (e) {
-            console.warn(`Failed to delete chapter ${exChap.id}:`, e);
-          }
-        }
-      }
-
-      // 2. Tạo mới hoặc cập nhật chapters
-      for (let cIdx = 0; cIdx < chapters.length; cIdx++) {
-        const chap = chapters[cIdx];
-        const chapterOrder = chap.order ?? cIdx + 1;
-        let realChapterId = chap.id;
-
-        if (chap.id.startsWith("chap-")) {
-          // Tạo mới chương trên BE
-          const res = await apiClient.post<any>(`/admin/courses/${courseId}/chapters`, {
-            title: chap.title.trim() || `Chương ${cIdx + 1}`,
-            order: chapterOrder,
-          });
-          const createdChap = res.data?.data || res.data;
-          realChapterId = createdChap?.id || createdChap?.chapter_id || chap.id;
-        } else {
-          // Cập nhật tên hoặc thứ tự chương
-          try {
-            await apiClient.put<any>(`/admin/chapters/${chap.id}`, {
-              title: chap.title.trim() || `Chương ${cIdx + 1}`,
-              order: chapterOrder,
-            });
-          } catch (e) {
-            console.warn(`Failed to update chapter ${chap.id}:`, e);
-          }
-        }
-
-        // 3. Xử lý các bài giảng trong chương
-        if (Array.isArray(chap.lessons) && chap.lessons.length > 0) {
-          const exChap = existingChapters.find((ec) => ec.id === chap.id);
-          const exLessons: any[] = Array.isArray(exChap?.lessons) ? exChap.lessons : [];
-          const currentLessonIds = new Set(chap.lessons.map((l) => l.id));
-
-          // Xóa bài giảng đã bị remove
-          for (const exLes of exLessons) {
-            if (!currentLessonIds.has(exLes.id)) {
-              try {
-                await apiClient.delete(`/admin/lessons/${exLes.id}`);
-              } catch (e) {
-                console.warn(`Failed to delete lesson ${exLes.id}:`, e);
-              }
-            }
-          }
-
-          // Tạo mới hoặc cập nhật bài giảng
-          for (let lIdx = 0; lIdx < chap.lessons.length; lIdx++) {
-            const les = chap.lessons[lIdx];
-            const lessonOrder = les.order ?? lIdx + 1;
-            const lessonFormData = new FormData();
-            let safeTitle = (les.title || "").trim();
-            if (safeTitle.length < 5) {
-              safeTitle = safeTitle ? `${safeTitle} (bài giảng)` : `Bài giảng ${lIdx + 1}`;
-            }
-            lessonFormData.append("title", safeTitle);
-            lessonFormData.append("order", String(lessonOrder));
-
-            try {
-              if (les.id.startsWith("les-")) {
-                // Tạo mới bài giảng
-                await apiClient.post<any>(
-                  `/admin/chapters/${realChapterId}/lessons`,
-                  lessonFormData,
-                  { headers: { "Content-Type": "multipart/form-data" } }
-                );
-              } else {
-                // Cập nhật tiêu đề bài giảng
-                await apiClient.put<any>(
-                  `/admin/lessons/${les.id}`,
-                  lessonFormData,
-                  { headers: { "Content-Type": "multipart/form-data" } }
-                );
-              }
-            } catch (err) {
-              console.warn(`Failed to sync lesson ${les.title}:`, err);
-            }
-          }
-        }
-      }
+      ({ data } = await apiClient.post("/admin/courses", body, multipart));
     } catch (error) {
-      console.error("Error syncing course chapters:", error);
+      if (isAxiosError(error) && error.response && error.response.status < 500) session.creating = false;
+      throw error;
     }
+    const created = mapBackendCourseToCourse(data?.data ?? data);
+    if (!created.id) throw new Error("Máy chủ chưa trả mã khóa học. Hãy kiểm tra danh sách trước khi tạo lại.");
+    session.creating = false;
+    session.baseline = { ...created, ...payload, id: created.id, status: "DRAFT", chapters: [] };
+    session.uploaded = payload.thumbnailFile ?? undefined;
+    if (!payload.chapters?.length) return created;
+    return saveOutlineForm(created.id, payload, session);
   },
 
-  async updateCourse(id: string, payload: Partial<CoursePayload>): Promise<Course> {
-    if (isMockEnabled()) {
-      return mockUpdateCourse(id, payload);
-    }
-
-    const formData = new FormData();
-    if (payload.title !== undefined) formData.append("title", payload.title);
-    const desc = payload.description || payload.shortDescription;
-    if (desc !== undefined) formData.append("description", desc);
-    if (payload.categoryId !== undefined) formData.append("category_id", payload.categoryId);
-    if (payload.instructorId !== undefined) formData.append("instructor_id", payload.instructorId);
-    if (payload.priceVnd !== undefined) formData.append("price", String(payload.priceVnd));
-    if (payload.status !== undefined) {
-      const s = payload.status.toLowerCase();
-      formData.append("status", s === "archived" ? "hidden" : s);
-    }
-    if (payload.thumbnailFile) {
-      formData.append("thumbnail", payload.thumbnailFile);
-    }
-
-    const response = await apiClient.put<any>(`/admin/courses/${id}`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
+  async updateCourse(id: string, payload: Partial<CoursePayload>, session?: CourseSaveSession): Promise<Course> {
+    if (isMockEnabled()) return mockUpdateCourse(id, payload);
     if (payload.chapters) {
-      await this.syncCourseChapters(id, payload.chapters);
+      if (!session) throw new Error("Thiếu bản gốc để đối chiếu đề cương.");
+      return saveOutlineForm(id, payload, session);
     }
-
-    const raw =
-      "data" in response.data && !("id" in response.data)
-        ? response.data.data
-        : response.data;
-    return mapBackendCourseToCourse(raw);
+    const saved = await writeCourse(id, courseFields(payload));
+    if (saved.id !== id || (payload.status && (!saved.hasPublicationStatus || saved.status !== payload.status))) {
+      throw new Error("Chưa xác minh được trạng thái khóa học sau khi cập nhật.");
+    }
+    return saved;
   },
 
   async deleteCourse(id: string): Promise<{ success: boolean }> {
     if (isMockEnabled()) {
       return mockDeleteCourse(id);
     }
-    const response = await apiClient.delete<{ success: boolean }>(`/admin/courses/${id}`);
-    return response.data;
+    const { data } = await apiClient.delete<{ message: string; course_id: string }>(`/admin/courses/${id}`);
+    if (data?.course_id !== id) throw new Error("Chưa xác minh được khóa học đã xóa.");
+    return { success: true };
   },
 
   async getCategories(): Promise<Category[]> {

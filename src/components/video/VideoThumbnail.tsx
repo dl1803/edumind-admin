@@ -27,7 +27,7 @@ export function VideoThumbnail({
   return (
     <div
       className={cn(
-        "relative w-16 h-10 rounded-md shrink-0 overflow-hidden flex items-center justify-center border border-purple-200/50 shadow-2xs",
+        "relative w-20 h-12 rounded-lg shrink-0 overflow-hidden flex items-center justify-center border border-purple-200/50 shadow-2xs",
         status === "completed" && "bg-gradient-to-br from-indigo-900 to-purple-800",
         status === "processing" && "bg-gradient-to-br from-amber-900 to-orange-800",
         status === "failed" && "bg-gradient-to-br from-red-950 to-neutral-900",
@@ -41,7 +41,7 @@ export function VideoThumbnail({
           src={src}
           alt={alt}
           fill
-          sizes="64px"
+          sizes="80px"
           className="object-cover opacity-80"
           unoptimized
           onError={() => setFailedSrc(src)}
@@ -49,16 +49,16 @@ export function VideoThumbnail({
       )}
 
       <div className="relative z-10 pointer-events-none">
-        {status === "completed" && <Play size={12} weight="fill" className="text-white/80" />}
+        {status === "completed" && <Play size={16} weight="fill" className="text-white/80" />}
         {status === "processing" && <Spinner size={14} className="animate-spin text-amber-300" />}
         {status === "failed" && <WarningCircle size={14} weight="fill" className="text-red-400" />}
         {(status === "uploaded" || status === "uploading") && (
-          <FilmStrip size={14} className="text-neutral-400" />
+          <FilmStrip size={14} className="text-neutral-600" />
         )}
       </div>
 
       {durationSec != null && durationSec > 0 && (
-        <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/70 text-white text-[8px] font-mono tabular-nums leading-tight z-20 pointer-events-none">
+        <span className="absolute bottom-0 right-0 px-1 rounded bg-black/70 text-white text-xs font-mono tabular-nums leading-tight z-20 pointer-events-none">
           {formatDuration(durationSec)}
         </span>
       )}

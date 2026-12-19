@@ -40,3 +40,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AI agent skills
+.agent/
+.agents/
+.gemini/skills/
+.claude/skills/
+
+# Local docs & baseline artifacts
+/docs/
