@@ -13,14 +13,14 @@ import { ArrowLeft, CaretRight } from "@phosphor-icons/react";
 export default function NewCoursePage() {
   const router = useRouter();
   const formRef = useRef<CourseFormRef>(null);
-  const { save, isPending } = useSaveCourse();
+  const { save, isPending, error, savedDraftId } = useSaveCourse();
 
   const handleCreate = async (values: CourseFormValues) => {
     try {
       await save(values);
       router.push("/courses");
     } catch {
-      // Error is handled by mutation onError toast
+      // Form giữ bản nhập và hiển thị lỗi từ mutation.
     }
   };
 
@@ -56,7 +56,13 @@ export default function NewCoursePage() {
         }
       />
 
-      <CourseForm ref={formRef} onSubmit={handleCreate} isSubmitting={isPending} />
+      <CourseForm
+        ref={formRef}
+        onSubmit={handleCreate}
+        isSubmitting={isPending}
+        saveError={error}
+        savedDraftId={savedDraftId}
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { courseFormSchema, CourseFormSchemaType } from "@/lib/validations/course.schema";
+import { courseFormSchema, CourseFormSchemaType, coverError, publicationIssue } from "@/lib/validations/course.schema";
 import { CourseFormValues } from "@/types/course.types";
 import { useCourseCategories, useCourseInstructors } from "@/hooks/useCourses";
 import { toast } from "@/hooks/useToast";
@@ -34,7 +34,7 @@ const errorClass = "mt-1 text-xs leading-[18px] text-error-700";
 const inputClass = "h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm leading-[22px] text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-600";
 const selectClass = "h-10 !rounded-lg !bg-white !px-3 !py-2 !text-sm !font-normal !leading-[22px] focus:!border-primary-700 focus:!ring-primary-300 [&_.text-neutral-400]:text-neutral-600";
 const menuClass = "!max-h-[min(15rem,40dvh)] !rounded-[10px] !border-neutral-200 !p-1 !shadow-[0_4px_12px_rgba(0,0,0,0.10)] [&_[role=option]]:text-sm [&_[role=option]]:font-normal [&_[role=option]_span]:whitespace-normal [&_[role=option]_span]:[overflow-wrap:anywhere]";
-const tabClass = "flex min-h-12 items-center justify-center gap-2 border-b-2 border-transparent px-1 py-2 text-center text-sm font-medium text-neutral-600 hover:text-primary-700 focus-visible:outline-primary-700 aria-pressed:border-primary-700 aria-pressed:text-primary-700 sm:px-4";
+const tabClass = "flex min-h-12 min-w-0 w-full items-center justify-center gap-2 border-b-2 border-transparent px-1 py-2 text-center text-sm font-medium text-neutral-600 hover:text-primary-700 focus-visible:outline-primary-700 aria-pressed:border-primary-700 aria-pressed:text-primary-700 sm:px-4";
 
 const RichTextEditor = dynamic(
   () => import("@/components/editor/RichTextEditor").then((m) => m.RichTextEditor),
@@ -54,11 +54,13 @@ interface CourseFormProps {
   initialValues?: Partial<CourseFormValues>;
   onSubmit: (values: CourseFormValues) => void;
   isSubmitting?: boolean;
+  saveError?: string;
+  savedDraftId?: string;
   isEditMode?: boolean;
 }
 
 export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function CourseForm(
-  { initialValues, onSubmit, isSubmitting = false, isEditMode = false },
+  { initialValues, onSubmit, isSubmitting = false, isEditMode = false, saveError, savedDraftId },
   ref
 ) {
   const router = useRouter();
@@ -66,6 +68,8 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<"info" | "syllabus">("info");
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const notice = useRef<HTMLDivElement>(null);
+  const [imageError, setImageError] = useState<string>();
   const [isDragging, setIsDragging] = useState(false);
   const [previewThumbnail, setPreviewThumbnail] = useState<string>(
     initialValues?.thumbnailUrl || ""
@@ -148,11 +152,18 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
 
   const chapters = watch("chapters");
   const currentStatus = watch("status");
-  const hasChapters =
-    (initialValues?.chapters?.length ||
-      (initialValues as any)?.chapterCount ||
-      chapters?.length ||
-      0) > 0;
+  const blocked = currentStatus === "PUBLISHED" ? publicationIssue(chapters) : undefined;
+  const unknownVideo = currentStatus === "PUBLISHED" && chapters.some(ch => ch.lessons.some(l => !l.pipelineStatus));
+
+  useEffect(() => {
+    if (formElement.current) formElement.current.inert = isSubmitting;
+    if (!isSubmitting && saveError) notice.current?.focus();
+  }, [saveError, isSubmitting]);
+
+  useEffect(() => {
+    if (!previewThumbnail.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(previewThumbnail);
+  }, [previewThumbnail]);
 
   const isFormModified = () => {
     const vals = getValues();
@@ -174,6 +185,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
   };
 
   const handleCancelClick = () => {
+    if (isSubmitting) return false;
     if (isFormModified()) {
       setShowCancelModal(true);
       return false;
@@ -186,38 +198,36 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
     requestCancel: handleCancelClick,
   }));
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setThumbnailFile(file);
-      const objectUrl = URL.createObjectURL(file);
-      setPreviewThumbnail(objectUrl);
-      setValue("thumbnailUrl", objectUrl, { shouldDirty: true });
-    }
+  const chooseCover = (file?: File) => {
+    if (!file) return;
+    const issue = coverError(file);
+    setImageError(issue);
+    if (issue) return;
+    setThumbnailFile(file);
+    const url = URL.createObjectURL(file);
+    setPreviewThumbnail(url);
+    setValue("thumbnailUrl", url, { shouldDirty: true });
   };
 
   const handleRemoveThumbnail = () => {
+    setImageError(undefined);
     setThumbnailFile(null);
-    setPreviewThumbnail("");
-    setValue("thumbnailUrl", "", { shouldDirty: true });
+    const original = initialValues?.thumbnailUrl || "";
+    setPreviewThumbnail(original);
+    setValue("thumbnailUrl", original, { shouldDirty: true });
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const onFormSubmit = (data: CourseFormSchemaType) => {
-    if (data.status === "PUBLISHED" && !hasChapters) {
-      toast.error(
-        "Không thể xuất bản: Khóa học phải có tối thiểu 01 chương và bài học."
-      );
+    if (isSubmitting) return;
+    if (data.status === "PUBLISHED" && publicationIssue(data.chapters)) {
+      notice.current?.focus();
       return;
     }
-    onSubmit({
-      ...data,
-      thumbnailFile,
-    } as CourseFormValues);
+    onSubmit({ ...data, thumbnailFile });
   };
 
   const onFormError = (formErrors: any) => {
-    console.error("CourseForm validation errors:", formErrors);
     const errorKeys = Object.keys(formErrors);
     if (errorKeys.length > 0) {
       const firstField = errorKeys[0];
@@ -250,7 +260,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
     if (!submitCount) return;
     const frame = requestAnimationFrame(() => {
       const field = formElement.current?.querySelector<HTMLElement>(
-        'input[aria-invalid="true"], [data-invalid="true"]'
+        'input[aria-invalid="true"], textarea[aria-invalid="true"], [data-invalid="true"]'
       );
       if (!field) return;
       const control = field.querySelector<HTMLElement>(
@@ -266,13 +276,14 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
   return (
     <form
       ref={formElement}
+      aria-busy={isSubmitting}
       onSubmit={handleSubmit(onFormSubmit, onFormError)}
-      className="space-y-4 pb-24 sm:space-y-6 [&_:is(input,button,a,[contenteditable])]:scroll-my-24"
+      className="space-y-4 pb-24 sm:space-y-6 [&_:is(input,textarea,button,a,[contenteditable])]:scroll-my-24"
     >
       <div
         role="group"
         aria-label="Nội dung khóa học"
-        className="grid grid-cols-2 rounded-t-xl border-b border-neutral-200 bg-white sm:flex sm:gap-4 sm:px-4"
+        className="grid w-full grid-cols-2 rounded-t-xl border-b border-neutral-200 bg-white"
       >
         <button
           type="button"
@@ -293,6 +304,30 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
           <span>Cấu trúc bài giảng ({chapters?.length || 0})</span>
         </button>
       </div>
+
+      {(blocked || saveError) && (
+        <div
+          ref={notice}
+          role="alert"
+          tabIndex={-1}
+          className={`flex scroll-my-24 items-start gap-3 rounded-xl border p-4 text-sm leading-[22px] text-neutral-900 outline-none ${blocked ? "border-amber-200 bg-warning-100" : "border-red-200 bg-error-100"}`}
+        >
+          <WarningCircle size={20} className={blocked ? "shrink-0 text-warning-700" : "shrink-0 text-error-700"} aria-hidden="true" />
+          <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+            <p className="font-semibold">
+              {blocked ? "Chưa đủ điều kiện xuất bản" : savedDraftId ? "Đã tạo bản nháp, chưa lưu xong đề cương" : "Chưa lưu xong khóa học"}
+            </p>
+            <p>{blocked || saveError}</p>
+            <p className="text-neutral-700">
+              {blocked
+                ? "Bạn có thể tiếp tục chỉnh sửa hoặc lưu nháp."
+                : savedDraftId
+                ? "Khi bạn lưu lại, hệ thống sẽ tiếp tục trên bản nháp này."
+                : "Nội dung bạn nhập vẫn còn trên trang này."}
+            </p>
+          </div>
+        </div>
+      )}
 
       {activeTab === "info" && (
         <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-12">
@@ -368,7 +403,10 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
               <input
                 type="file"
                 ref={fileInputRef}
-                onChange={handleFileChange}
+                onChange={event => {
+                  chooseCover(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
                 aria-label="Ảnh bìa khóa học"
@@ -391,14 +429,16 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
                       <ArrowsClockwise size={16} aria-hidden="true" />
                       Đổi ảnh
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleRemoveThumbnail}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-error-700 hover:bg-error-100"
-                    >
-                      <Trash size={16} aria-hidden="true" />
-                      Xóa ảnh
-                    </button>
+                    {thumbnailFile && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveThumbnail}
+                        className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-error-700 hover:bg-error-100"
+                      >
+                        <Trash size={16} aria-hidden="true" />
+                        {initialValues?.thumbnailUrl ? "Giữ ảnh cũ" : "Xóa ảnh"}
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -419,17 +459,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
                     e.preventDefault();
                     e.stopPropagation();
                     setIsDragging(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (
-                      file &&
-                      (file.type === "image/jpeg" ||
-                        file.type === "image/png" ||
-                        file.type === "image/webp")
-                    ) {
-                      const objectUrl = URL.createObjectURL(file);
-                      setPreviewThumbnail(objectUrl);
-                      setValue("thumbnailUrl", objectUrl, { shouldDirty: true });
-                    }
+                    chooseCover(e.dataTransfer.files?.[0]);
                   }}
                   className={`flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-center text-sm font-medium text-primary-800 focus-visible:outline-primary-700 ${
                     isDragging
@@ -440,6 +470,12 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
                   <UploadSimple size={24} aria-hidden="true" className="pointer-events-none" />
                   <span className="pointer-events-none">Chọn ảnh hoặc kéo thả vào đây</span>
                 </button>
+              )}
+              {imageError && (
+                <div role="alert" className="mt-2 flex items-start gap-2 rounded-lg bg-error-100 p-3 text-sm leading-[22px] text-error-700">
+                  <WarningCircle size={20} className="shrink-0" aria-hidden="true" />
+                  <span>{imageError}{previewThumbnail ? " Ảnh trước vẫn được giữ lại." : ""}</span>
+                </div>
               )}
               <p className={hintClass}>JPG, PNG hoặc WebP, tối đa 5 MB. Khuyến nghị 1280 × 720 px (16:9).</p>
             </div>
@@ -528,9 +564,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
                 options={[
                   { label: "Bản nháp (Đang soạn thảo)", value: "DRAFT" },
                   {
-                    label: hasChapters
-                      ? "Công khai (Đã xuất bản)"
-                      : "Công khai (Cần tối thiểu 1 chương)",
+                    label: "Công khai",
                     value: "PUBLISHED",
                   },
                   { label: "Lưu trữ / Ẩn", value: "ARCHIVED" },
@@ -551,7 +585,7 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
               ) : (
                 <>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs leading-[18px] text-neutral-600">
-                    <span>Trạng thái hiện tại</span>
+                    <span>Trạng thái đã chọn</span>
                     <span
                       className={`rounded-md px-2 py-1 font-medium ${
                         currentStatus === "PUBLISHED"
@@ -562,21 +596,15 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
                       }`}
                     >
                       {currentStatus === "PUBLISHED"
-                        ? "Đã xuất bản"
+                        ? "Công khai"
                         : currentStatus === "DRAFT"
                         ? "Bản nháp"
                         : "Lưu trữ"}
                     </span>
                   </div>
 
-                  {currentStatus === "PUBLISHED" && !hasChapters && (
-                    <div className="mt-2 flex items-start gap-2 rounded-lg bg-warning-100 p-3 text-xs leading-[18px] text-neutral-900">
-                      <WarningCircle size={16} className="shrink-0 text-warning-700" aria-hidden="true" />
-                      <div>
-                        <span className="block font-medium">Chưa đủ điều kiện xuất bản</span>
-                        <p className="mt-1">Thêm chương và bài giảng trong phần Cấu trúc bài giảng trước khi xuất bản.</p>
-                      </div>
-                    </div>
+                  {!blocked && unknownVideo && (
+                    <p className={hintClass}>Máy chủ sẽ kiểm tra trạng thái video khi bạn lưu.</p>
                   )}
                 </>
               )}
@@ -589,7 +617,11 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
         <SyllabusEditor
           chapters={chapters || []}
           errors={errors.chapters}
-          onChange={(newChaps) => setValue("chapters", newChaps, { shouldDirty: true })}
+          onChange={items => setValue("chapters", items.map((chapter, order) => ({
+            ...chapter,
+            order,
+            lessons: chapter.lessons.map((lesson, order) => ({ ...lesson, order })),
+          })), { shouldDirty: true })}
         />
       )}
 
@@ -616,14 +648,16 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center justify-center gap-2 bg-primary-700 text-white hover:bg-primary-800 active:bg-primary-900 disabled:opacity-50"
+              disabled={isSubmitting || Boolean(blocked)}
+              className="inline-flex items-center justify-center gap-2 bg-primary-700 text-white hover:bg-primary-800 active:bg-primary-900 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
                   <CircleNotch size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
                   <span>{isEditMode ? "Đang cập nhật..." : "Đang tạo khóa học..."}</span>
                 </>
+              ) : savedDraftId ? (
+                <span>Tiếp tục lưu</span>
               ) : isEditMode ? (
                 <>
                   <Check size={16} aria-hidden="true" className="hidden sm:block" />
@@ -649,7 +683,9 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
           <div className="flex items-start gap-3 rounded-lg bg-warning-100 p-3 text-neutral-900">
             <Warning size={20} className="shrink-0 text-warning-700" aria-hidden="true" />
             <p className="text-sm leading-[22px]">
-              {isEditMode
+              {savedDraftId
+                ? "Bản nháp trên máy chủ sẽ được giữ lại. Những thay đổi chưa lưu sẽ mất khi bạn rời trang."
+                : isEditMode
                 ? "Các thay đổi bạn vừa chỉnh sửa sẽ không được lưu nếu bạn rời đi mà không nhấn Cập nhật thông tin."
                 : "Các thông tin bạn vừa nhập sẽ bị hủy bỏ nếu bạn rời đi mà không nhấn Tạo khóa học."}
             </p>

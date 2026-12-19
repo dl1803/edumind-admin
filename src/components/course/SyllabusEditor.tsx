@@ -21,14 +21,46 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { DotsSixVertical, Trash, Plus, PencilSimple } from "@phosphor-icons/react";
 import type { FieldErrors } from "react-hook-form";
 import type { CourseFormSchemaType } from "@/lib/validations/course.schema";
 
-const handleClass = "grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-neutral-600 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-primary-700 active:cursor-grabbing";
-const deleteClass = "grid size-10 shrink-0 place-items-center rounded-lg text-error-700 hover:bg-error-100 focus-visible:outline-error-700";
+const rowClass = "grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)_auto_2.5rem] items-center gap-1 border-b border-neutral-200 p-2 sm:grid-cols-[2.5rem_5.5rem_minmax(0,1fr)_5.5rem_2.5rem] sm:gap-2";
+const titleClass = "col-span-full row-start-2 min-w-0 sm:col-[3/4] sm:row-start-1";
+const detailClass = "col-start-3 row-start-1 justify-self-end text-xs leading-[18px] sm:col-start-4 sm:justify-self-center";
+const handleClass = "col-start-1 row-start-1 grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-neutral-600 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-primary-700 active:cursor-grabbing";
+const deleteClass = "col-start-4 row-start-1 grid size-10 sm:col-start-5 shrink-0 place-items-center rounded-lg text-error-700 hover:bg-error-100 focus-visible:outline-error-700";
 const modalActions = "flex flex-wrap justify-end gap-2 pt-2 [&_button]:h-10 [&_button]:rounded-lg";
+
+type TitleFieldProps = Pick<React.ComponentProps<"textarea">,
+  "id" | "aria-label" | "aria-invalid" | "aria-describedby" | "placeholder" | "autoFocus"
+> & {
+  value: string;
+  onTitleChange: (title: string) => void;
+  isChapter?: boolean;
+};
+
+function TitleField({ value, onTitleChange, isChapter, ...props }: TitleFieldProps) {
+  const sizing = `min-h-10 whitespace-pre-wrap rounded-lg border py-2 pl-3 text-sm leading-[22px] [overflow-wrap:anywhere] ${isChapter ? "pr-8 font-medium" : "pr-3"}`;
+
+  return (
+    <div className="relative">
+      {/* Đo chiều cao theo đúng độ rộng và kiểu chữ của ô nhập, kể cả khi đổi kích thước màn hình. */}
+      <div aria-hidden="true" className={`invisible ${sizing}`}>{value || props.placeholder}</div>
+      <textarea
+        {...props}
+        rows={1}
+        value={value}
+        onChange={(event) => onTitleChange(event.target.value.replace(/[\r\n]+/g, " "))}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
+        className={`absolute inset-0 h-full w-full resize-none overflow-hidden border-neutral-300 bg-white text-neutral-900 hover:border-primary-400 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-600 ${sizing}`}
+      />
+      {isChapter && <PencilSimple size={16} aria-hidden="true" className="pointer-events-none absolute right-2 top-3 text-neutral-600" />}
+    </div>
+  );
+}
 
 interface SyllabusEditorProps {
   errors?: FieldErrors<CourseFormSchemaType>["chapters"];
@@ -53,12 +85,6 @@ const SortableLessonItem: React.FC<SortableLessonItemProps> = ({
   onUpdateTitle,
   onDelete,
 }) => {
-  const [title, setTitle] = useState(lesson.title);
-
-  React.useEffect(() => {
-    setTitle(lesson.title);
-  }, [lesson.title]);
-
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: lesson.id,
   });
@@ -72,44 +98,37 @@ const SortableLessonItem: React.FC<SortableLessonItemProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex min-h-12 items-center border-b border-neutral-200 bg-white px-1 py-1 sm:gap-2 sm:pl-10 sm:pr-2"
+      className={`${rowClass} bg-white`}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 sm:flex-nowrap sm:gap-2">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className={handleClass}
-          aria-label={`Sắp xếp bài giảng ${chapterIndex + 1}.${index + 1}`}
-          title="Kéo thả sắp xếp thứ tự bài giảng"
-        >
-          <DotsSixVertical size={16} aria-hidden="true" />
-        </button>
-        <span className="shrink-0 text-sm tabular-nums text-neutral-600">
-          {chapterIndex + 1}.{index + 1}
-        </span>
-        <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              onUpdateTitle(e.target.value);
-            }}
-            aria-label={`Tên bài giảng ${chapterIndex + 1}.${index + 1}`}
-            aria-invalid={!!error}
-            aria-describedby={error ? `lesson-error-${lesson.id}` : undefined}
-            className="h-10 w-full rounded-lg border border-neutral-300 px-2 text-sm leading-[22px] text-neutral-900 hover:border-primary-400 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-600"
-            placeholder="Nhập tên bài giảng..."
-          />
-          {error && <p id={`lesson-error-${lesson.id}`} className="mt-1 text-xs leading-[18px] text-error-700">{error}</p>}
-        </div>
-        {lesson.isPreview && (
-          <span className="ml-auto shrink-0 rounded-md bg-primary-100 px-2 py-1 text-xs font-medium leading-[18px] text-primary-800">
-            Học thử
-          </span>
-        )}
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        className={handleClass}
+        aria-label={`Sắp xếp bài giảng ${chapterIndex + 1}.${index + 1}`}
+        title="Kéo thả sắp xếp thứ tự bài giảng"
+      >
+        <DotsSixVertical size={16} aria-hidden="true" />
+      </button>
+      <span className="col-start-2 row-start-1 text-sm tabular-nums sm:pl-4 text-neutral-600">
+        {chapterIndex + 1}.{index + 1}
+      </span>
+      <div className={titleClass}>
+        <TitleField
+          value={lesson.title}
+          onTitleChange={onUpdateTitle}
+          aria-label={`Tên bài giảng ${chapterIndex + 1}.${index + 1}`}
+          aria-invalid={!!error}
+          aria-describedby={error ? `lesson-error-${lesson.id}` : undefined}
+          placeholder="Nhập tên bài giảng..."
+        />
+        {error && <p id={`lesson-error-${lesson.id}`} className="mt-1 text-xs leading-[18px] text-error-700">{error}</p>}
       </div>
+      {lesson.isPreview && (
+        <span className={`${detailClass} rounded-md bg-primary-100 px-2 py-1 font-medium text-primary-800`}>
+          Học thử
+        </span>
+      )}
       <button
         type="button"
         onClick={onDelete}
@@ -145,12 +164,6 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
   onUpdateLessonTitle,
   onDeleteLesson,
 }) => {
-  const [title, setTitle] = useState(chapter.title);
-
-  React.useEffect(() => {
-    setTitle(chapter.title);
-  }, [chapter.title]);
-
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: chapter.id,
   });
@@ -178,40 +191,33 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
       style={style}
       className="rounded-xl border border-neutral-200 bg-white"
     >
-      <div className="flex min-h-12 items-center rounded-t-xl border-b border-neutral-200 bg-neutral-50 px-1 py-1 sm:gap-2 sm:px-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 sm:flex-nowrap sm:gap-2">
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            className={handleClass}
-            aria-label={`Sắp xếp chương ${chapterIndex + 1}`}
-            title="Kéo thả sắp xếp thứ tự chương"
-          >
-            <DotsSixVertical size={16} aria-hidden="true" />
-          </button>
-          <span className="shrink-0 text-sm font-semibold leading-[22px] text-neutral-900">
-            Chương {chapterIndex + 1}
-          </span>
-          <div className="relative order-last min-w-0 basis-full sm:order-none sm:flex-1">
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                onUpdateTitle(e.target.value);
-              }}
-              aria-label={`Tên chương ${chapterIndex + 1}`}
-              aria-invalid={!!error}
-              aria-describedby={error ? `chapter-error-${chapter.id}` : undefined}
-              className="h-10 w-full rounded-lg border border-neutral-300 bg-white pl-2 pr-8 text-sm font-medium leading-[22px] text-neutral-900 hover:border-primary-400 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300 aria-[invalid=true]:border-error-600"
-              placeholder="Nhập tiêu đề chương học..."
-            />
-            <PencilSimple size={16} aria-hidden="true" className="pointer-events-none absolute right-2 top-3 text-neutral-600" />
-            {error && <p id={`chapter-error-${chapter.id}`} className="mt-1 text-xs leading-[18px] text-error-700">{error}</p>}
-          </div>
-          <span className="ml-auto shrink-0 text-xs leading-[18px] text-neutral-600">{chapter.lessons.length} bài giảng</span>
+      <div className={`${rowClass} rounded-t-xl bg-neutral-50`}>
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className={handleClass}
+          aria-label={`Sắp xếp chương ${chapterIndex + 1}`}
+          title="Kéo thả sắp xếp thứ tự chương"
+        >
+          <DotsSixVertical size={16} aria-hidden="true" />
+        </button>
+        <span className="col-start-2 row-start-1 text-sm font-semibold leading-[22px] text-neutral-900">
+          Chương {chapterIndex + 1}
+        </span>
+        <div className={titleClass}>
+          <TitleField
+            isChapter
+            value={chapter.title}
+            onTitleChange={onUpdateTitle}
+            aria-label={`Tên chương ${chapterIndex + 1}`}
+            aria-invalid={!!error}
+            aria-describedby={error ? `chapter-error-${chapter.id}` : undefined}
+            placeholder="Nhập tiêu đề chương học..."
+          />
+          {error && <p id={`chapter-error-${chapter.id}`} className="mt-1 text-xs leading-[18px] text-error-700">{error}</p>}
         </div>
+        <span className={`${detailClass} text-neutral-600`}>{chapter.lessons.length} bài giảng</span>
         <button
           type="button"
           onClick={onDeleteChapter}
@@ -238,7 +244,7 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
                   chapterIndex={chapterIndex}
                   index={lIdx}
                   onUpdateTitle={(newTitle) => onUpdateLessonTitle(lIdx, newTitle)}
-                  error={lesson.title.trim() ? undefined : lessonErrors?.[lIdx]?.title?.message}
+                  error={lessonErrors?.[lIdx]?.title?.message}
                   onDelete={() => onDeleteLesson(lesson.id)}
                 />
               ))}
@@ -249,7 +255,7 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
         <button
           type="button"
           onClick={() => setIsAddingLesson(true)}
-          className="mx-1 mt-1 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-left text-sm font-medium text-primary-700 hover:bg-primary-50 focus-visible:outline-primary-700 sm:ml-10"
+          className="mx-1 mt-1 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-left text-sm font-medium text-primary-700 hover:bg-primary-50 focus-visible:outline-primary-700 sm:ml-12"
         >
           <Plus size={16} aria-hidden="true" />
           <span>Thêm bài giảng vào chương</span>
@@ -266,12 +272,11 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
             <label htmlFor={`lesson-title-${chapter.id}`} className="mb-2 block text-[13px] font-medium leading-5 text-neutral-700">
               Tiêu đề bài giảng <span className="text-error-600">*</span>
             </label>
-            <Input
+            <TitleField
               id={`lesson-title-${chapter.id}`}
               autoFocus
-              className="h-10 border-neutral-300 text-sm leading-[22px] focus:border-primary-700 focus:ring-primary-300"
               value={newLessonTitle}
-              onChange={(e) => setNewLessonTitle(e.target.value)}
+              onTitleChange={setNewLessonTitle}
               placeholder="Ví dụ: 1.1 Khởi tạo môi trường phát triển..."
             />
           </div>
@@ -340,9 +345,9 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
 
   const handleAddChapter = () => {
     const newChap: Chapter = {
-      id: `chap-${Date.now()}`,
+      id: `chap-new-${crypto.randomUUID()}`,
       title: "Tiêu đề chương mới",
-      order: chapters.length + 1,
+      order: chapters.length,
       lessons: [],
     };
     onChange([...chapters, newChap]);
@@ -383,10 +388,10 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
     const updated = chapters.map((c, cIdx) => {
       if (cIdx !== chapterIndex) return c;
       const newLesson: Lesson = {
-        id: `les-${Date.now()}`,
+        id: `les-new-${crypto.randomUUID()}`,
         title,
         isPreview,
-        order: c.lessons.length + 1,
+        order: c.lessons.length,
       };
       return {
         ...c,
@@ -408,7 +413,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 rounded-xl border border-neutral-200 bg-white p-3 sm:p-6">
+    <div className="w-full min-w-0 space-y-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold leading-[26px] text-neutral-900">
@@ -449,7 +454,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
               {chapters.map((chapter, index) => (
                 <SortableChapterItem
                   key={chapter.id}
-                  error={chapter.title.trim() ? undefined : errors?.[index]?.title?.message}
+                  error={errors?.[index]?.title?.message}
                   lessonErrors={errors?.[index]?.lessons}
                   chapter={chapter}
                   chapterIndex={index}

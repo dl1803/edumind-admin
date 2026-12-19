@@ -18,14 +18,14 @@ export default function EditCoursePage() {
   const formRef = useRef<CourseFormRef>(null);
 
   const { data: course, isLoading, isError } = useCourseDetail(courseId);
-  const { save, isPending } = useSaveCourse(courseId, course);
+  const { save, isPending, error, savedDraftId } = useSaveCourse(courseId, course);
 
   const handleUpdate = async (values: CourseFormValues) => {
     try {
       await save(values);
       router.push("/courses");
     } catch {
-      // Error is handled by mutation onError toast
+      // Form giữ bản nhập và hiển thị lỗi từ mutation.
     }
   };
 
@@ -140,6 +140,8 @@ export default function EditCoursePage() {
         initialValues={course}
         onSubmit={handleUpdate}
         isSubmitting={isPending}
+        saveError={error}
+        savedDraftId={savedDraftId}
         isEditMode={true}
       />
     </div>
