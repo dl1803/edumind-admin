@@ -27,7 +27,7 @@ export default function SettingsPage() {
             <Skeleton key={key} className="h-48 rounded-xl from-neutral-200 via-neutral-100 to-neutral-200" />
           ))}
         </div>
-      ) : query.isError || !query.data ? (
+      ) : forbidden || !query.data ? (
         <ErrorState
           className="rounded-xl [&_button]:h-11 [&_button]:py-0 [&_h2]:text-xl [&_h2]:leading-7"
           title="Không thể tải cài đặt hệ thống"
@@ -36,7 +36,15 @@ export default function SettingsPage() {
           retrying={query.isFetching}
         />
       ) : (
-        <SettingsForm settings={query.data} />
+        <>
+          {query.isError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-100 p-4 text-sm text-warning-700">
+              <span>Chưa đọc được cấu hình mới nhất. Bản nháp vẫn được giữ trên trang.</span>
+              <button type="button" disabled={query.isFetching} className="font-semibold underline" onClick={() => query.refetch()}>Tải lại cấu hình</button>
+            </div>
+          )}
+          <SettingsForm settings={query.data} readFailed={query.isError} />
+        </>
       )}
     </div>
   );

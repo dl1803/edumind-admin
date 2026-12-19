@@ -110,14 +110,6 @@ export function LearningAnalyticsView({ data, isCourseFiltered = false }: Learni
     );
   }
 
-  const missing = [
-    !dailyStudyTime.length && 'thời gian học theo ngày',
-    retentionRate === null && 'tỷ lệ quay lại học',
-    !data.completionRate.length && 'tỷ lệ hoàn thành',
-    !data.avgWatchDuration.length && 'thời lượng xem trung bình',
-    !topLessons.length && 'bài giảng được xem nhiều nhất',
-    !highDropoutLessons.length && 'bài giảng có tỷ lệ bỏ dở cao',
-  ].filter(Boolean);
   const mostViewed = [...topLessons].sort((a, b) => b.views - a.views);
   const dropouts = [...highDropoutLessons].sort((a, b) => b.dropoutRate - a.dropoutRate);
   const singleCourse = isCourseFiltered && courses.length === 1 ? courses[0] : null;
@@ -233,7 +225,7 @@ export function LearningAnalyticsView({ data, isCourseFiltered = false }: Learni
             Kết quả theo khóa học
           </h2>
           <div className="max-h-80 overflow-auto">
-            <table className={cn(TABLE_CLASS, '[&_th:first-child]:w-[42%] [&_th:first-child]:pl-4 [&_th:first-child]:text-left [&_td:first-child]:pl-4 [&_td:first-child]:text-left [&_td]:py-3')} aria-label="Kết quả theo khóa học">
+            <table className={cn(TABLE_CLASS, '[&_td]:py-3')} aria-label="Kết quả theo khóa học">
               <thead>
                 <tr>
                   <th scope="col">Khóa học</th>
@@ -296,11 +288,6 @@ export function LearningAnalyticsView({ data, isCourseFiltered = false }: Learni
             ))}
           </ol>
         </Card>
-      )}
-      {missing.length > 0 && (
-        <p role="status" className="col-span-full text-center text-xs leading-[18px] tracking-[0.01em] text-neutral-500">
-          Chưa có dữ liệu về {missing.join(', ')}.
-        </p>
       )}
     </div>
   );

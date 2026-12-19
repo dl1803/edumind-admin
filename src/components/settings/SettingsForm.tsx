@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -296,7 +296,9 @@ function SettingsField({ field, pending }: { field: SettingField; pending: boole
   );
 }
 
-export function SettingsForm({ settings }: { settings: SystemSettings }) {
+export function SettingsForm({ settings: initial, readFailed = false }: { settings: SystemSettings; readFailed?: boolean }) {
+  const [settings, setSettings] = useState(initial);
+  const saving = useRef(false);
   const fields = useMemo(() => SETTING_FIELDS.filter(({ key }) => key in settings), [settings]);
   const resolver = useMemo(
     () => zodResolver(buildSettingsSchema(fields.map(({ key }) => key))),
@@ -336,6 +338,27 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [isDirty]);
 
+  const previousReadFailed = useRef(readFailed);
+  useEffect(() => {
+    const recovered = previousReadFailed.current && !readFailed;
+    previousReadFailed.current = readFailed;
+    if (!recovered) return;
+    const draft = form.getValues();
+    const dirty = Object.keys(dirtyFields) as SettingKey[];
+    const baseline = { ...initial };
+    for (const key of dirty) {
+      if (!(key in baseline)) baseline[key] = settings[key];
+    }
+    setSettings(baseline);
+    reset(baseline);
+    for (const key of dirty) {
+      if (draft[key] !== baseline[key]) {
+        form.setValue(key, draft[key], { shouldDirty: true });
+      }
+    }
+    setFormError('');
+  }, [initial, readFailed, dirtyFields, form, reset, settings]);
+
   function switchTab(id: TabId) {
     setSelected(id);
     window.scrollTo(0, 0);
@@ -348,14 +371,14 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
       setSelected(section.tab);
       requestAnimationFrame(() => {
         setFocus(field.key);
-        document.getElementById(field.key)?.scrollIntoView({ block: 'center' });
+        document.getElementById(field.key)?.scrollIntoView?.({ block: 'center' });
       });
       break;
     }
   }
 
   function onSubmit(values: FormValues) {
-    if (!isDirty || mutation.isPending) return;
+    if (readFailed || !isDirty || saving.current || mutation.isPending) return;
     const changed: SystemSettings = {};
     for (const { key } of fields) {
       if (dirtyFields[key] && values[key] !== settings[key]) changed[key] = values[key];
@@ -366,10 +389,34 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
     }
 
     setFormError('');
+    saving.current = true;
     mutation.mutate(changed, {
-      onSuccess: () => {
-        reset(values);
-        toast.success('Đã lưu cài đặt hệ thống.');
+      onSettled: () => { saving.current = false; },
+      onSuccess: ({ updatedKeys, current }) => {
+        if (!current) {
+          setFormError('Chưa đọc lại được cấu hình. Hãy kiểm tra trước khi lưu lại.');
+          return;
+        }
+        const keys = Object.keys(changed) as SettingKey[];
+        const unverified = keys.filter(key => current[key] !== changed[key]);
+        const confirmed = keys.filter(key => updatedKeys.includes(key) && current[key] === changed[key]);
+        const baseline = { ...current };
+        for (const key of unverified) {
+          if (!(key in current)) baseline[key] = settings[key];
+        }
+        setSettings(baseline);
+        reset(baseline);
+        for (const key of unverified) {
+          form.setValue(key, values[key], { shouldDirty: true });
+        }
+        if (unverified.length) {
+          setFormError(`Chưa xác nhận được ${unverified.length}/${keys.length} thay đổi. Đã giữ nội dung chưa lưu.`);
+          focusError(Object.fromEntries(unverified.map(key => [key, true])));
+        } else if (confirmed.length !== keys.length) {
+          toast.info('Giá trị hiện tại đã khớp. Máy chủ không xác nhận cập nhật tất cả các mục.');
+        } else {
+          toast.success('Đã lưu cài đặt hệ thống.');
+        }
       },
       onError: (error) => {
         const { status, code, details } = parseSettingsApiError(error);
@@ -396,7 +443,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={handleSubmit(onSubmit, focusError)} onChange={() => setFormError('')} className="space-y-5 pb-24">
+      <form noValidate onSubmit={handleSubmit(onSubmit, focusError)} onChange={() => setFormError('')} className="space-y-5 pb-40 sm:pb-28">
         <div
           role="tablist" aria-label="Nhóm cài đặt"
           className="flex min-h-12 border-b border-neutral-200"
@@ -468,7 +515,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
             Hoàn tác thay đổi
           </Button>
           <Button
-            type="submit" disabled={!isDirty} loading={mutation.isPending}
+            type="submit" disabled={!isDirty || readFailed} loading={mutation.isPending}
             leftIcon={<FloppyDisk size={20} weight="bold" aria-hidden="true" />}
             className={cn(
               'h-10 shrink-0 rounded-lg leading-[22px] disabled:opacity-100 max-sm:[&_span:has(svg)]:hidden',

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeSlash, Lightbulb, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { Eye, EyeSlash, GraduationCap, WarningCircle } from '@phosphor-icons/react';
 import { useLogin } from '@/hooks/useAuth';
 import { loginSchema, type LoginFormData } from '@/lib/validators';
 
@@ -94,17 +94,29 @@ function LoginFormContent() {
 
   return (
     <main className="flex min-h-screen gap-6 bg-white p-4 sm:p-6">
-      <aside className="hidden w-[46%] shrink-0 flex-col justify-center gap-6 rounded-2xl bg-primary-950 p-6 text-white [@media(min-width:1280px)_and_(min-height:800px)]:p-12 [@media(min-width:1024px)_and_(min-height:720px)]:flex">
-        <div className="mx-auto w-full max-w-[640px] space-y-3">
-          <div className="flex w-fit items-center gap-2 rounded-lg bg-primary-900 px-3 py-2 text-xs leading-[18px]">
-            <Sparkle size={16} aria-hidden="true" />
-            Không gian vận hành EduMind
-          </div>
+      <aside className="relative isolate hidden w-[46%] shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-950 to-primary-950 p-6 text-white xl:px-12 [@media(min-width:1024px)_and_(min-height:720px)]:flex">
+        <svg aria-hidden="true" viewBox="0 0 640 852" preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 -z-10 size-full text-primary-300">
+          <g fill="none" stroke="currentColor" strokeOpacity=".2">
+            {[200, 240, 280, 320].map(radius => (
+              <g key={radius}>
+                <circle cx="592" cy="-200" r={radius} />
+                <circle cx="48" cy="1052" r={radius} />
+              </g>
+            ))}
+          </g>
+          <g fill="currentColor">
+            <circle cx="424" cy="24" r="4" />
+            <circle cx="240" cy="796" r="4" />
+          </g>
+        </svg>
+        <div className="w-full max-w-[640px] space-y-3">
           <h2 className="text-[32px] font-bold leading-10">
-            Từ bài giảng số<br />đến trợ giảng AI
+            Chào mừng bạn đến với<br />
+            <span className="text-primary-200">EduMind</span>
           </h2>
-          <p className="text-base leading-6 text-primary-100">
-            Quản lý khóa học, theo dõi tiến độ xử lý video và tìm hiểu những chủ đề học viên thường hỏi.
+          <p className="text-pretty text-base leading-6 text-primary-100">
+            Tại đây, bạn có thể quản lý khóa học, theo dõi tiến độ của học viên và xem báo cáo doanh thu.
           </p>
         </div>
         <Image
@@ -113,30 +125,27 @@ function LoginFormContent() {
           width={1280}
           height={960}
           sizes="(min-width: 1600px) 640px, 44vw"
-          className="mx-auto h-auto max-h-[min(100vh-448px,480px)] w-auto max-w-full rounded-xl object-contain"
+          className="h-auto max-h-[calc(100vh-448px)] w-auto max-w-[min(100%,640px)] object-contain [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent),linear-gradient(transparent,black_10%,black_88%,transparent)] [mask-composite:intersect]"
         />
-        <div className="mx-auto flex w-full max-w-[640px] items-start gap-3 border-t border-primary-800 pt-4">
-          <Lightbulb size={24} weight="duotone" aria-hidden="true" className="shrink-0 text-warning-100" />
-          <div>
-            <h3 className="font-semibold leading-6">Mẹo duyệt phụ đề</h3>
-            <p className="mt-1 text-sm leading-[22px] text-primary-100">
-              Đối chiếu tên riêng, thuật ngữ và số liệu với video gốc trước khi đồng bộ nội dung cho trợ giảng AI.
-            </p>
-          </div>
-        </div>
+        <p className="flex w-full max-w-[640px] items-center justify-center gap-3 border-t border-primary-300/25 pt-5 text-base font-semibold leading-6">
+          <GraduationCap size={24} weight="duotone" aria-hidden="true" className="shrink-0 text-primary-200" />
+          <span className="text-balance">Mỗi ngày một bài học, mỗi ngày một bước tiến.</span>
+        </p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-6">
-        <div className="flex items-center gap-3 text-xl font-semibold">
-          <Image src="/Logo_khongnen.png" alt="" width={64} height={64} className="size-14 object-contain" priority />
-          EduMind
+        <div className="flex items-center justify-center gap-2">
+          <Image src="/Logo_khongnen.png" alt="" width={48} height={48} className="size-12 object-contain" priority />
+          <span className="bg-gradient-to-r from-info-600 via-primary-700 to-pink-600 bg-clip-text text-[26px] font-bold leading-[34px] text-transparent">
+            EduMind
+          </span>
         </div>
         <section
           aria-labelledby="login-title"
           className={`w-full max-w-[456px] rounded-xl border p-5 sm:p-8 ${isShaking ? 'animate-shake motion-reduce:animate-none' : ''} ${serverError ? 'border-error-600' : 'border-neutral-200'}`}
         >
-          <h1 id="login-title" className="text-[26px] font-bold leading-[34px] text-neutral-900">Quản trị hệ thống</h1>
-          <p className="mt-1 text-sm leading-[22px] text-neutral-600">Đăng nhập bằng tài khoản quản trị viên để tiếp tục.</p>
+          <h1 id="login-title" className="text-center text-[26px] font-bold leading-[34px] text-neutral-900">Quản trị hệ thống</h1>
+          <p className="mt-1 text-balance text-center text-sm leading-[22px] text-neutral-600">Đăng nhập bằng tài khoản quản trị viên để tiếp tục.</p>
 
           <form onSubmit={handleSubmit(onSubmit, onError)} className="mt-5">
             <div className="min-h-[88px]">
@@ -235,7 +244,7 @@ function LoginFormContent() {
           </form>
         </section>
         <footer className="text-center text-xs leading-[18px] text-neutral-600">
-          EduMind Admin · Phiên bản 1.0.0 · © 2026 EduMind
+          Phiên bản 1.0.0 · © 2026 EduMind
         </footer>
       </div>
     </main>

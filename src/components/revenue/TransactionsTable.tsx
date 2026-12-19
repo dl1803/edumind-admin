@@ -1,12 +1,12 @@
 'use client';
 
-import React from 'react';
+import { TableEmail } from '@/components/data-table/TableEmail';
 import styles from './TransactionsTable.module.css';
 import { DataTable } from '@/components/data-table/DataTable';
 import type { DataTableColumn } from '@/components/data-table/types';
 import { StatusText } from '@/components/ui/StatusText';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
-import type { Transaction, TransactionStatus } from '@/types/revenue.types';
+import type { Transaction } from '@/types/revenue.types';
 
 interface TransactionsTableProps {
   data: Transaction[];
@@ -18,61 +18,41 @@ interface TransactionsTableProps {
   onPageSizeChange: (pageSize: number) => void;
 }
 
-const statusColors: Record<TransactionStatus, string> = {
-  paid: 'bg-success-100 text-success-700',
-  pending: 'bg-warning-100 text-warning-700',
-  failed: 'bg-error-100 text-error-700',
-  cancelled: 'bg-neutral-100 text-neutral-700',
-  expired: 'bg-error-100 text-error-700',
-};
 
 const fields: DataTableColumn<Transaction>[] = [
   {
     key: 'orderCode',
     header: 'Mã đơn',
-    width: '13%',
     cell: (row) => <span className="block font-mono text-xs font-medium [overflow-wrap:anywhere]">{row.orderCode || '—'}</span>,
   },
   {
     key: 'student',
     header: 'Học viên',
-    width: '16%',
     cell: (row) => (
       <div>
         <span className="block break-words">{row.studentName || '—'}</span>
-        <span
-          className="block text-xs leading-[18px] tracking-[0.01em] text-neutral-500 [overflow-wrap:anywhere]"
-          title={row.studentEmail}
-        >
-          {row.studentEmail.split(/(?=@)/).map((part) => <React.Fragment key={part}><wbr />{part}</React.Fragment>)}
-        </span>
+        <TableEmail email={row.studentEmail} />
       </div>
     ),
   },
   {
     key: 'courseTitle',
     header: 'Khóa học',
-    width: '17%',
     cell: (row) => <span className="block break-words">{row.courseTitle || '—'}</span>,
   },
   {
     key: 'amount',
     header: 'Số tiền',
-    align: 'right',
-    width: '12%',
     cell: (row) => <span className="font-semibold tabular-nums text-neutral-900 [overflow-wrap:anywhere]">{formatCurrency(row.amount)}</span>,
   },
   {
     key: 'paymentMethod',
     header: 'Phương thức',
-    align: 'center',
-    width: '11%',
     cell: (row) => <span className="break-words">{row.paymentMethod || '—'}</span>,
   },
   {
     key: 'time',
     header: 'Thời gian',
-    width: '19%',
     cell: (row) => (
       <div className="space-y-1 text-xs leading-[18px] tabular-nums">
         {row.paidAt && (
@@ -85,13 +65,11 @@ const fields: DataTableColumn<Transaction>[] = [
   {
     key: 'status',
     header: 'Trạng thái',
-    align: 'center',
-    width: '12%',
     cell: ({ status }) => status ? (
       <StatusText
         status={status}
         labelOverride={status === 'failed' ? 'Thất bại' : status === 'pending' ? 'Chờ thanh toán' : undefined}
-        className={`justify-center rounded-md px-2 py-1 text-center whitespace-normal leading-[18px] tracking-[0.02em] [&_svg]:hidden ${statusColors[status]}`}
+        list
       />
     ) : '—',
   },
@@ -99,7 +77,6 @@ const fields: DataTableColumn<Transaction>[] = [
 
 const columns: DataTableColumn<Transaction>[] = fields.map((field) => ({
   ...field,
-  headerAlign: field.align ?? 'left',
   className: 'py-3 align-middle',
 }));
 

@@ -30,10 +30,9 @@ export default function AiAnalyticsPage() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <ReportTabs />
-      <div className="flex [&_[role=group]]:bg-white [&_button]:min-h-8 sm:[&_button]:text-sm">
+      <ReportTabs periodFilter={
         <SegmentedControl ariaLabel="Khoảng thời gian thống kê AI" options={PRESETS} value={preset} onChange={setPreset} />
-      </div>
+      } />
       <div className="space-y-6 [&_.animate-shimmer]:from-neutral-200 [&_.animate-shimmer]:via-neutral-100 [&_.animate-shimmer]:to-neutral-200">
         {analytics.isLoading || analytics.isPlaceholderData ? (
           <div role="status" aria-busy="true" className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-12">

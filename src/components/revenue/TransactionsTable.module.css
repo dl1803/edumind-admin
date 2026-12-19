@@ -2,11 +2,6 @@
   min-width: 960px;
 }
 
-@container (min-width: 960px) {
-  .transactions :is(th, td):first-child {
-    padding-left: 1rem;
-  }
-}
 
 @container (max-width: 959px) {
   .transactions table,

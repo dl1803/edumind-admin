@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChartLineUp, Robot } from '@phosphor-icons/react';
@@ -12,7 +13,7 @@ const TABS = [
   { href: '/reports/ai', label: 'Thống kê AI', icon: Robot },
 ];
 
-export function ReportTabs() {
+export function ReportTabs({ periodFilter }: { periodFilter: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -24,7 +25,14 @@ export function ReportTabs() {
           <span aria-current="page" className="font-medium">{TABS.find(tab => tab.href === pathname)?.label}</span>
         </nav>
       } />
-      <PageHeader title="Báo cáo & Phân tích" />
+      <PageHeader
+        title="Báo cáo & Phân tích"
+        actions={
+          <div className="max-w-full [&_[role=group]]:bg-white [&_button]:min-h-8 sm:[&_button]:text-sm">
+            {periodFilter}
+          </div>
+        }
+      />
       <nav aria-label="Báo cáo" className="flex min-h-12 border-b border-neutral-200">
         {TABS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;

@@ -28,18 +28,18 @@ export function TopQuestionsTable({ items }: { items: TopAiQuestion[] }) {
         <thead className="bg-neutral-50 text-sm font-semibold leading-[22px] text-neutral-700 [&_th]:h-12 [&_th]:px-2">
           <tr>
             <th scope="col" className="w-12"><span className="sr-only">Chi tiết</span></th>
-            <th scope="col" className="text-left">Câu hỏi</th>
-            <th scope="col" className="w-[22%] text-left">Bài giảng</th>
-            <th scope="col" className="w-20 lg:w-24">Số lần hỏi</th>
-            <th scope="col" className="w-12 lg:w-16">
+            <th scope="col">Câu hỏi</th>
+            <th scope="col">Bài giảng</th>
+            <th scope="col">Số lần hỏi</th>
+            <th scope="col">
               <ThumbsUp size={20} className="mx-auto text-success-600" aria-hidden="true" />
               <span className="sr-only">Hữu ích</span>
             </th>
-            <th scope="col" className="w-12 lg:w-16">
+            <th scope="col">
               <ThumbsDown size={20} className="mx-auto text-error-600" aria-hidden="true" />
               <span className="sr-only">Chưa hữu ích</span>
             </th>
-            <th scope="col" className="w-36">Hỏi lần đầu</th>
+            <th scope="col">Hỏi lần đầu</th>
           </tr>
         </thead>
         <tbody>
@@ -57,12 +57,12 @@ export function TopQuestionsTable({ items }: { items: TopAiQuestion[] }) {
                   <td>
                     <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? detailId : undefined}
                       aria-label={`${isOpen ? 'Thu gọn' : 'Xem chi tiết'} câu hỏi ${index + 1}`}
-                      className="grid size-8 place-items-center rounded-lg text-primary-700 hover:bg-primary-100 focus-visible:outline-primary-600">
+                      className="mx-auto grid size-8 place-items-center rounded-lg text-primary-700 hover:bg-primary-100 focus-visible:outline-primary-600">
                       {isOpen ? <CaretDown size={20} /> : <CaretRight size={20} />}
                     </button>
                   </td>
-                  <td className="py-3 text-left [overflow-wrap:anywhere]" title={row.question}>{row.question || '—'}</td>
-                  <td className="py-3 text-left [overflow-wrap:anywhere]" title={row.lessonTitle}>{row.lessonTitle || '—'}</td>
+                  <td className="py-3 [overflow-wrap:anywhere]" title={row.question}>{row.question || '—'}</td>
+                  <td className="py-3 [overflow-wrap:anywhere]" title={row.lessonTitle}>{row.lessonTitle || '—'}</td>
                   <td className="font-medium text-primary-700">{formatNumber(row.askCount)}<span className={styles.caption}> lượt hỏi</span></td>
                   <td><span className={styles.caption}>Hữu ích </span>{formatNumber(row.thumbsUp)}</td>
                   <td><span className={styles.caption}>Chưa hữu ích </span>{formatNumber(row.thumbsDown)}</td>

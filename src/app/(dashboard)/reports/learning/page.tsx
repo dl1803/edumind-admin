@@ -32,68 +32,53 @@ const menuStyle = [
   '[&_[role=option]:hover]:text-primary-700 [&_[aria-selected=true]]:text-primary-700 [&_svg]:size-5',
 ].join(' ');
 
-interface FilterProps {
-  preset: ReportPeriod;
-  onChange: (value: ReportPeriod) => void;
-}
-
-function ReportHeader({ preset, onChange, children }: FilterProps & { children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 [&_[role=group]]:max-w-full [&_[role=group]]:bg-white [&_[role=group]_button]:min-h-8 sm:[&_[role=group]_button]:text-sm">
-      <SegmentedControl ariaLabel="Khoảng thời gian học tập" options={periods} value={preset} onChange={onChange} />
-      {children}
-    </div>
-  );
-}
-
-function PreviewReport({ preset, onChange }: FilterProps) {
+function PreviewReport({ preset }: { preset: ReportPeriod }) {
   const [course, setCourse] = useState('all');
   const data = useMemo(() => mapLearningAnalytics(getMockLearningReport(course, preset)), [course, preset]);
 
   return (
     <>
-      <ReportHeader preset={preset} onChange={onChange}>
-        <div className="w-full sm:w-72">
-          <SelectDropdown
-            title="Khóa học"
-            fullWidth
-            options={reportCourses}
-            value={course}
-            onChange={setCourse}
-            className={dropdownStyle}
-            dropdownClassName={`${menuStyle} !max-w-full`}
-          />
-        </div>
-      </ReportHeader>
+      <div className="w-full sm:w-72">
+        <SelectDropdown
+          title="Khóa học"
+          fullWidth
+          options={reportCourses}
+          value={course}
+          onChange={setCourse}
+          className={dropdownStyle}
+          dropdownClassName={`${menuStyle} !max-w-full`}
+        />
+      </div>
       <LearningAnalyticsView key={`${course}:${preset}`} data={data} isCourseFiltered={course !== 'all'} />
     </>
   );
 }
 
-function LiveReport({ preset, onChange }: FilterProps) {
+function LiveReport({ preset }: { preset: ReportPeriod }) {
   const query = useLearningAnalytics(preset);
 
-  return (
-    <>
-      <ReportHeader preset={preset} onChange={onChange} />
-      {query.isLoading || query.isPlaceholderData ? (
-        <div role="status" aria-busy="true" className="grid grid-cols-1 gap-6 xl:grid-cols-12 [&>div]:from-neutral-200 [&>div]:via-neutral-100 [&>div]:to-neutral-200">
-          <span className="sr-only">Đang tải phân tích học tập…</span>
-          <Skeleton className="col-span-full h-80 rounded-xl xl:col-span-7" />
-          <Skeleton className="col-span-full h-80 rounded-xl xl:col-span-5" />
-          <Skeleton className="col-span-full h-80 rounded-xl" />
-          <Skeleton className="col-span-full h-80 rounded-xl" />
-        </div>
-      ) : query.isError || !query.data ? (
-        <ErrorState
-          title="Không thể tải phân tích học tập"
-          message="Dữ liệu tạm thời chưa khả dụng. Vui lòng thử lại sau."
-          onRetry={() => query.refetch()}
-          retrying={query.isFetching}
-        />
-      ) : <LearningAnalyticsView data={query.data} />}
-    </>
-  );
+  if (query.isLoading || query.isPlaceholderData) {
+    return (
+      <div role="status" aria-busy="true" className="grid grid-cols-1 gap-6 xl:grid-cols-12 [&>div]:from-neutral-200 [&>div]:via-neutral-100 [&>div]:to-neutral-200">
+        <span className="sr-only">Đang tải phân tích học tập…</span>
+        <Skeleton className="col-span-full h-80 rounded-xl xl:col-span-7" />
+        <Skeleton className="col-span-full h-80 rounded-xl xl:col-span-5" />
+        <Skeleton className="col-span-full h-80 rounded-xl" />
+        <Skeleton className="col-span-full h-80 rounded-xl" />
+      </div>
+    );
+  }
+  if (query.isError || !query.data) {
+    return (
+      <ErrorState
+        title="Không thể tải phân tích học tập"
+        message="Dữ liệu tạm thời chưa khả dụng. Vui lòng thử lại sau."
+        onRetry={() => query.refetch()}
+        retrying={query.isFetching}
+      />
+    );
+  }
+  return <LearningAnalyticsView data={query.data} />;
 }
 
 export default function LearningAnalyticsPage() {
@@ -102,8 +87,10 @@ export default function LearningAnalyticsPage() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <ReportTabs />
-      <Report preset={preset} onChange={setPreset} />
+      <ReportTabs periodFilter={
+        <SegmentedControl ariaLabel="Khoảng thời gian học tập" options={periods} value={preset} onChange={setPreset} />
+      } />
+      <Report preset={preset} />
     </div>
   );
 }
