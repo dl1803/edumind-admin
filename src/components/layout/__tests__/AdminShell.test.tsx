@@ -71,7 +71,8 @@ it("giữ các nhóm, đủ 10 đích và điều hướng bàn phím khi thu g�
   fireEvent.click(button("Mở rộng thanh bên"));
   const collapse = button("Thu gọn thanh bên");
   expect(menu().compareDocumentPosition(collapse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByText("Cổng quản trị")).toBeVisible();
+  expect(within(screen.getByLabelText("Thanh bên")).getByText("Portal")).toBeVisible();
+  expect(screen.queryByText("Cổng quản trị")).not.toBeInTheDocument();
   fireEvent.click(collapse);
   expect(button("Mở rộng thanh bên")).toBeInTheDocument();
 });
@@ -91,11 +92,12 @@ it.each([390, 768])("khóa cuộn, giữ focus trong menu và trả focus khi đ
   expect(background).toHaveAttribute("inert");
   expect(document.body.style.overflow).toBe("hidden");
   expect(close).toHaveFocus();
-  const last = within(drawer).getByRole("link", { name: "Cài đặt hệ thống" });
+  const first = within(drawer).getByRole("link", { name: "Tổng quan" });
   expect(within(drawer).getAllByRole("button")).toEqual([close]);
-  fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-  expect(last).toHaveFocus();
-  fireEvent.keyDown(last, { key: "Tab" });
+  expect(menu().compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.keyDown(close, { key: "Tab" });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
   expect(close).toHaveFocus();
   fireEvent.keyDown(close, { key: "Escape" });
   expect(trigger).toHaveFocus();

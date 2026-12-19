@@ -13,7 +13,7 @@ jest.mock("@/services/settings.service", () => ({
 }));
 
 jest.mock("@/hooks/useToast", () => ({
-  toast: { success: jest.fn(), error: jest.fn() },
+  toast: { success: jest.fn(), info: jest.fn(), error: jest.fn() },
 }));
 
 const settings: SystemSettings = {
@@ -53,6 +53,7 @@ afterEach(() => {
 });
 
 it("chỉ gửi giá trị thực sự đổi theo đơn vị API, chặn lưu trùng khi đang gửi và bỏ trạng thái nháp sau khi lưu", async () => {
+  jest.mocked(settingsService.getSettings).mockResolvedValueOnce({ ...settings, order_ttl_seconds: 180 });
   let resolveSave!: (result: UpdateSettingsResult) => void;
   updateSettings.mockImplementation(() => new Promise((resolve) => { resolveSave = resolve; }));
   const click = renderSettings();
@@ -173,6 +174,7 @@ it("đưa focus về lỗi máy chủ trên tab khác và giữ giá trị khi g
 });
 
 it("chỉ có tab video khi thiếu các nhóm khác, đổi MB về byte và chặn lần bấm tiếp theo", async () => {
+  jest.mocked(settingsService.getSettings).mockResolvedValueOnce({ upload_max_part_bytes: 12 * 1024 ** 2 });
   let finish!: (result: UpdateSettingsResult) => void;
   updateSettings.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
   render(
@@ -190,4 +192,53 @@ it("chỉ có tab video khi thiếu các nhóm khác, đổi MB về byte và ch
   expect(updateSettings.mock.calls).toEqual([[{ upload_max_part_bytes: 12 * 1024 ** 2 }]]);
   await act(async () => { finish({ updatedKeys: ["upload_max_part_bytes"], message: "OK" }); });
   await waitFor(() => expect(saveButton()).toHaveAttribute("aria-busy", "false"));
+});
+
+it("giữ phần chưa lưu sau khi máy chủ chỉ cập nhật một khóa", async () => {
+  const click = renderSettings();
+  const field = screen.getByRole("textbox", { name: "AI dự phòng" });
+  Object.defineProperty(field, "scrollIntoView", { value: jest.fn() });
+  fireEvent.change(field, { target: { value: "model-next" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "AI chính" }), { target: { value: "model-new" } });
+  const current = { ...settings, llm_primary_model: "model-new" };
+  jest.mocked(settingsService.getSettings).mockResolvedValue(current);
+  updateSettings.mockResolvedValueOnce({ updatedKeys: ["llm_primary_model"], message: "" })
+    .mockResolvedValueOnce({ updatedKeys: [], message: "" });
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  await click(saveButton());
+  await waitFor(() => expect(updateSettings.mock.calls[0]?.[0]).toEqual({
+    llm_primary_model: "model-new", llm_fallback_model: "model-next",
+  }));
+  expect(await screen.findByText(/Chưa xác nhận được 1\/2/)).toBeInTheDocument();
+  expect(field).toHaveValue("model-next");
+  expect(saveButton()).toBeEnabled();
+  await click(saveButton());
+  expect(await screen.findByText(/Chưa xác nhận được 1\/1/)).toBeInTheDocument();
+  expect(updateSettings.mock.calls[1][0]).toEqual({ llm_fallback_model: "model-next" });
+  expect(toast.success).not.toHaveBeenCalled();
+  expect(settingsService.getSettings).toHaveBeenCalledTimes(2);
+});
+
+it("giữ nháp và chặn gửi lại khi GET sau lưu lỗi, kiểm tra lại chỉ bằng GET", async () => {
+  const client = new QueryClient();
+  const get = jest.mocked(settingsService.getSettings);
+  get.mockResolvedValueOnce(settings)
+    .mockRejectedValueOnce({ response: { status: 500 } })
+    .mockResolvedValueOnce({ ...settings, llm_primary_model: "model-next" });
+  updateSettings.mockResolvedValueOnce({ updatedKeys: ["llm_primary_model"], message: "" });
+  render(<QueryClientProvider client={client}><SettingsPage /></QueryClientProvider>);
+  const field = await screen.findByRole("textbox", { name: "AI chính" });
+  fireEvent.change(field, { target: { value: "model-next" } });
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  fireEvent.click(saveButton());
+  const reload = await screen.findByRole("button", { name: "Tải lại cấu hình" });
+  expect(field).toHaveValue("model-next");
+  expect(saveButton()).toBeDisabled();
+  fireEvent.click(reload);
+  await waitFor(() => expect(screen.queryByText("Tải lại cấu hình")).toBeNull());
+  expect(field).toHaveValue("model-next");
+  expect(saveButton()).toBeDisabled();
+  expect(get).toHaveBeenCalledTimes(3);
+  expect(updateSettings).toHaveBeenCalledTimes(1);
+  expect(toast.success).not.toHaveBeenCalled();
 });

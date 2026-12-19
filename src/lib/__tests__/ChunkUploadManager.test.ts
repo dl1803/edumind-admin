@@ -274,6 +274,15 @@ describe("ChunkUploadManager", () => {
     expect(videoService.completeUpload).not.toHaveBeenCalled();
   });
 
+  it.each([{ partsUploaded: [] }, { partsUploaded: undefined }])("tải lại khi máy chủ không xác nhận phần nào", async ({ partsUploaded }) => {
+    FakeXhr.handler = acceptPart;
+    await createManager(10, 10, {
+      partsUploaded,
+      knownParts: [{ partNumber: 1, etag: '"old"' }],
+    }).start();
+    expect(FakeXhr.instances.map((xhr) => xhr.partNumber)).toEqual([1]);
+  });
+
   it("tiếp tục sau khi tải lại trang: bỏ qua phần đã có trên server và có ETag, tải lại phần thiếu ETag", async () => {
     FakeXhr.handler = acceptPart;
     const manager = createManager(40, 10, {

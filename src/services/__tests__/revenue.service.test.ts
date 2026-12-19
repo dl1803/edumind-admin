@@ -15,8 +15,12 @@ describe("Tổng hợp doanh thu", () => {
     });
   });
 
-  it("thay các chỉ số bị thiếu bằng 0", () => {
-    expect(mapRevenueSummary({})).toEqual({
+  it("phân biệt số 0 với trường bị thiếu", () => {
+    const zeros = { total_revenue: 0, monthly_revenue: 0, successful_transactions: 0 };
+    expect(() => mapRevenueSummary(zeros)).toThrow(/thiếu/);
+    expect(() => mapRevenueChart([{ date: "2026-12-15" }])).toThrow(/thiếu/);
+    expect(() => mapTransaction({ status: "PAID" })).toThrow(/thiếu/);
+    expect(mapRevenueSummary({ ...zeros, failed_transactions: 0 })).toEqual({
       totalRevenue: 0, monthlyRevenue: 0, successfulTransactions: 0, failedTransactions: 0,
     });
   });
@@ -40,23 +44,23 @@ describe("Biểu đồ doanh thu", () => {
 
 describe("Trạng thái giao dịch", () => {
   it("chuẩn hóa PAID thành paid", () => {
-    expect(mapTransaction({ status: "PAID" }).status).toBe("paid");
+    expect(mapTransaction({ amount: 0, status: "PAID" }).status).toBe("paid");
   });
 
   it("trả về null cho trạng thái chưa nhận diện", () => {
-    expect(mapTransaction({ status: "UNKNOWN" }).status).toBeNull();
+    expect(mapTransaction({ amount: 0, status: "UNKNOWN" }).status).toBeNull();
   });
 });
 
 describe("Phân trang danh sách giao dịch", () => {
   it("lấy tổng số giao dịch theo độ dài mảng khi không có thông tin phân trang", () => {
-    const list = parseTransactionList([{ order_code: "EM01" }, { order_code: "EM02" }], 1, 10);
+    const list = parseTransactionList([{ amount: 0, order_code: "EM01" }, { amount: 0, order_code: "EM02" }], 1, 10);
     expect(list.total).toBe(2);
     expect(list.items.map((item) => item.orderCode)).toEqual(["EM01", "EM02"]);
   });
 
   it("ưu tiên phân trang từ máy chủ và tính cả trang cuối chưa đủ 10 giao dịch", () => {
-    const list = parseTransactionList({ data: [{ status: "PAID" }], total: 25, page: 2, page_size: 10 }, 1, 20);
+    const list = parseTransactionList({ data: [{ amount: 0, status: "PAID" }], total: 25, page: 2, page_size: 10 }, 1, 20);
     expect(list).toMatchObject({ total: 25, page: 2, pageSize: 10, totalPages: 3, items: [{ status: "paid" }] });
   });
 

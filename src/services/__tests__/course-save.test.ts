@@ -172,6 +172,7 @@ it("không gửi yêu cầu nếu ảnh quá giới hạn", async () => {
 });
 
 it("không thay đổi luồng cập nhật trạng thái ở danh sách khóa học", async () => {
+  http.put.mockResolvedValueOnce({ data: { ...draft, status: "hidden" } });
   await courseService.updateCourse("c1", { status: "ARCHIVED" });
   expect(http.get).not.toHaveBeenCalled();
   expect(Object.fromEntries(http.put.mock.calls[0][1] as FormData)).toEqual({ status: "hidden" });
@@ -201,4 +202,20 @@ it("không tiếp tục xuất bản nếu GET sau reorder trả về giảng vi
   http.get.mockResolvedValueOnce({ data: { ...draft, instructorId: "other", chapters: [a] } });
   await expect(save([a], "PUBLISHED")).rejects.toThrow();
   expect(http.put.mock.calls.map(([url]) => url)).toEqual(["/admin/courses/c1/reorder"]);
+});
+
+it("giữ nguyên giá đồng và không suy diễn số liệu vắng mặt", async () => {
+  http.get.mockResolvedValueOnce({ data: { data: [
+    { id: "c1", price: 119999 },
+    { id: "c2", price: 120001, enrolled_count: 0, lesson_count: 0, chapters: [] },
+  ] } });
+  const { items } = await courseService.getCourses();
+  expect(items[0]).toMatchObject({ priceVnd: 119999, chapterCount: undefined, lessonCount: undefined, studentCount: undefined });
+  expect(items[1]).toMatchObject({ priceVnd: 120001, chapterCount: 0, lessonCount: 0, studentCount: 0 });
+});
+
+it("chỉ xác nhận xóa khi máy chủ trả đúng mã", async () => {
+  http.delete.mockResolvedValueOnce({ data: { course_id: "other" } }).mockResolvedValueOnce({ data: { course_id: "c1" } });
+  await expect(courseService.deleteCourse("c1")).rejects.toThrow(/xác minh/);
+  await expect(courseService.deleteCourse("c1")).resolves.toEqual({ success: true });
 });

@@ -110,8 +110,11 @@ it.each(EXAM_TYPES)("bảo toàn liên kết, đơn vị và thứ tự khi tạ
     trigger_timestamp: examType === "in_video_quiz" ? 275 : null,
     time_limit: 15, passing_score: 80, max_attempts: 0, question_ids: ["q2", "q0"],
   };
-  await exerciseService.createExercise(payload);
-  await exerciseService.updateExercise("ex/1", payload);
+  const receipt = { id: "ex/1", title: initial.title };
+  jest.mocked(apiClient.post).mockResolvedValueOnce({ data: receipt });
+  jest.mocked(apiClient.put).mockResolvedValueOnce({ data: receipt });
+  await expect(exerciseService.createExercise(payload)).resolves.toEqual(receipt);
+  await expect(exerciseService.updateExercise("ex/1", payload)).resolves.toEqual(receipt);
   expect(apiClient.post).toHaveBeenCalledWith("/admin/exams", expected);
   expect(apiClient.put).toHaveBeenCalledWith("/admin/exams/ex%2F1", expected);
 });

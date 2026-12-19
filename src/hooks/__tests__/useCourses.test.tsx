@@ -108,7 +108,16 @@ describe("Course Hooks", () => {
   });
 
   describe("useDeleteCourse", () => {
+    it("không xóa nếu số học viên vừa thay đổi", async () => {
+      (courseService.getCourseById as jest.Mock).mockResolvedValueOnce({ id: "crs-1", studentCount: 1 });
+      const { result } = renderHook(() => useDeleteCourse(), { wrapper: createWrapper() });
+      result.current.mutate("crs-1");
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(courseService.deleteCourse).not.toHaveBeenCalled();
+    });
+
     it("gọi courseService.deleteCourse thành công khi mutate", async () => {
+      (courseService.getCourseById as jest.Mock).mockResolvedValueOnce({ id: "crs-1", studentCount: 0 });
       (courseService.deleteCourse as jest.Mock).mockResolvedValueOnce({ success: true });
 
       const { result } = renderHook(() => useDeleteCourse(), {
