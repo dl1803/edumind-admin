@@ -16,6 +16,8 @@ export interface RevenuePoint {
   revenue: number;    // VND
 }
 
+export type DashboardStageState = 'done' | 'running' | 'error' | 'pending' | 'unknown';
+
 export interface PipelineItem {
   id: string;
   lessonName: string;
@@ -25,9 +27,10 @@ export interface PipelineItem {
   stageName: string;
   status: 'processing' | 'completed' | 'error';
   stages: {
-    upload: boolean;
-    stt: 'done' | 'running' | 'error' | 'pending';
-    vector: 'done' | 'running' | 'pending';
+    upload: DashboardStageState | boolean;
+    transcode?: DashboardStageState;
+    stt: DashboardStageState;
+    vector: DashboardStageState;
   };
 }
 

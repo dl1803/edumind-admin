@@ -12,6 +12,7 @@ import type {
   DashboardTimeRange,
   KpiStat,
   PipelineItem,
+  DashboardStageState,
 } from '@/types/dashboard.types';
 
 const PIPELINE_WIDGET_SIZE = 4;
@@ -78,8 +79,15 @@ export function mapDashboardSummary(raw: BackendDashboardResponse | null | undef
 }
 
 export function mapPipelineItem(pipeline: VideoPipeline): PipelineItem {
-  const statusOf = (name: PipelineStepName) =>
-    pipeline.steps.find((step) => step.step === name)?.status ?? 'pending';
+  const statusOf = (name: PipelineStepName): DashboardStageState => {
+    switch (pipeline.steps.find((step) => step.step === name)?.status) {
+      case 'completed': return 'done';
+      case 'processing': return 'running';
+      case 'failed': return 'error';
+      case 'pending': return 'pending';
+      default: return 'unknown';
+    }
+  };
   const progressSum = PIPELINE_STEP_ORDER.reduce((sum, name) => {
     const step = pipeline.steps.find((item) => item.step === name);
     if (!step) return sum;
@@ -92,8 +100,6 @@ export function mapPipelineItem(pipeline: VideoPipeline): PipelineItem {
   const activeStep =
     pipeline.steps.find((step) => step.status === 'failed') ??
     pipeline.steps.find((step) => step.status === 'processing');
-  const transcribe = statusOf('transcribe');
-  const index = statusOf('index');
   return {
     id: pipeline.videoId,
     lessonName: pipeline.lessonTitle,
@@ -118,16 +124,10 @@ export function mapPipelineItem(pipeline: VideoPipeline): PipelineItem {
         ? 'error'
         : 'processing',
     stages: {
-      upload: statusOf('upload') === 'completed',
-      stt:
-        transcribe === 'completed'
-          ? 'done'
-          : transcribe === 'processing'
-          ? 'running'
-          : transcribe === 'failed'
-          ? 'error'
-          : 'pending',
-      vector: index === 'completed' ? 'done' : index === 'processing' ? 'running' : 'pending',
+      upload: statusOf('upload'),
+      transcode: statusOf('transcode'),
+      stt: statusOf('transcribe'),
+      vector: statusOf('index'),
     },
   };
 }
@@ -154,7 +154,11 @@ export const dashboardService = {
 
   async getPipelineItems(): Promise<PipelineItem[]> {
     if (isDashboardMockEnabled()) {
-      return mockDashboardData.pipelineVideos;
+      // Các mẫu cũ đều đã tới bước tạo phụ đề hoặc đồng bộ AI.
+      return mockDashboardData.pipelineVideos.map(item => ({
+        ...item,
+        stages: { transcode: 'done' as const, ...item.stages },
+      }));
     }
     const response = await apiClient.get<BackendPipelineStatus[] | { data?: BackendPipelineStatus[] } | null>('/admin/pipeline', {
       params: { page: 1, page_size: PIPELINE_WIDGET_SIZE },
