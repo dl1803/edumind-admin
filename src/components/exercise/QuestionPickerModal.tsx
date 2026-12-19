@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowClockwise, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, CheckCircle, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react";
 import { QuestionLessonFilter } from "@/components/question/QuestionLessonFilter";
 import { QuestionLessonLabel } from "@/components/question/QuestionLessonLabel";
-import { Badge } from "@/components/ui/Badge";
+import { DifficultyBadge, QuestionTypeBadge } from "@/components/question/QuestionBadges";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
@@ -12,7 +12,6 @@ import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useQuestions } from "@/hooks/useQuestions";
-import { DIFFICULTY_TONES } from "@/lib/exercise";
 import { cn } from "@/lib/utils";
 import { ExerciseQuestionSummary } from "@/types/exercise.types";
 import {
@@ -56,6 +55,11 @@ function QuestionPickerDialog({
   onClose,
   onConfirm,
 }: Omit<QuestionPickerModalProps, "open">) {
+  const [trigger] = useState(() => typeof document === "undefined" ? null : document.activeElement);
+  useEffect(() => () => {
+    if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+  }, [trigger]);
+
   const [searchInput, setSearchInput] = useState("");
   const [type, setType] = useState<QuestionType | "">("");
   const [difficulty, setDifficulty] = useState<Difficulty | "">("");
@@ -105,16 +109,16 @@ function QuestionPickerDialog({
       title="Chọn câu hỏi từ Ngân hàng"
       size="lg"
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
-          <span className="text-xs font-medium text-neutral-600">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <span aria-live="polite" className="text-sm font-medium text-neutral-600">
             Đã chọn: <strong className="tabular-nums text-purple-700">{picked.size}</strong> câu hỏi mới
           </span>
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button
               variant="outlined"
               size="sm"
               onClick={onClose}
-              className="h-9 whitespace-nowrap rounded-xl px-4 text-xs font-semibold"
+              className="min-h-10 whitespace-nowrap rounded-lg px-3 text-sm font-medium"
             >
               Hủy bỏ
             </Button>
@@ -122,7 +126,7 @@ function QuestionPickerDialog({
               size="sm"
               onClick={() => onConfirm(Array.from(picked.values()))}
               disabled={picked.size === 0}
-              className="h-9 whitespace-nowrap rounded-xl px-4 text-xs font-semibold"
+              className="min-h-10 whitespace-nowrap rounded-lg bg-primary-700 bg-none px-3 text-sm font-medium hover:bg-primary-800"
             >
               Thêm vào bài tập
             </Button>
@@ -131,39 +135,46 @@ function QuestionPickerDialog({
       }
     >
       <div className="space-y-3">
-        <p className="text-xs text-neutral-500">
-          Lựa chọn các câu hỏi từ ngân hàng để bổ sung vào bài tập.
+        <p className="text-sm text-neutral-600">
+          {allowedTypes.includes("essay")
+            ? "Chọn một hoặc nhiều câu hỏi để thêm vào bài tập."
+            : "Quiz giữa video chỉ nhận câu hỏi đơn lựa chọn và đúng / sai."}
         </p>
 
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_9rem]">
+            <div className="relative col-span-2 min-w-0 sm:col-span-1">
               <MagnifyingGlass
                 size={14}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
               />
               <input
+                autoFocus
                 type="text"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Tìm câu hỏi theo từ khóa..."
                 aria-label="Tìm câu hỏi theo từ khóa"
-                className="w-full rounded-xl border border-neutral-200 bg-neutral-50 py-2 pl-8 pr-3 text-xs font-medium text-neutral-800 transition placeholder:text-neutral-400 hover:border-purple-300 focus:border-purple-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="h-10 w-full rounded-lg border border-neutral-300 bg-white py-2 pl-8 pr-3 text-sm text-neutral-800 transition placeholder:text-neutral-400 hover:border-purple-300 focus:border-purple-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
               />
             </div>
             <SelectDropdown
+              fullWidth
+              className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
               value={type}
               options={[
-                { label: "Tất cả loại câu hỏi", value: "" },
+                { label: "Tất cả loại", value: "" },
                 ...QUESTION_TYPES.map((value) => ({ label: QUESTION_TYPE_LABELS[value], value })),
               ]}
               onChange={(value) => {
                 setType(isQuestionType(value) ? value : "");
                 setPage(1);
               }}
-              placeholder="Tất cả loại câu hỏi"
+              placeholder="Tất cả loại"
             />
             <SelectDropdown
+              fullWidth
+              className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
               value={difficulty}
               options={[
                 { label: "Tất cả độ khó", value: "" },
@@ -203,7 +214,7 @@ function QuestionPickerDialog({
         ) : isLoading ? (
           <div className="space-y-2">
             {Array.from({ length: PICKER_PAGE_SIZE }).map((_, index) => (
-              <Skeleton key={index} className="h-[62px] w-full rounded-xl" />
+              <Skeleton key={index} className="h-16 w-full rounded-xl" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -211,7 +222,7 @@ function QuestionPickerDialog({
             Không tìm thấy câu hỏi phù hợp
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200">
             {items.map((question) => {
               const isAdded = selectedSet.has(question.id);
               const isAllowed = allowedTypes.includes(question.type);
@@ -222,12 +233,12 @@ function QuestionPickerDialog({
                 <label
                   key={question.id}
                   className={cn(
-                    "flex items-start gap-3 rounded-xl border p-3 text-xs transition",
+                    "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 p-3 text-sm transition focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary-400 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center",
                     isDisabled
-                      ? "cursor-not-allowed border-neutral-100 bg-neutral-50 opacity-70"
+                      ? "cursor-not-allowed bg-neutral-50 text-neutral-600"
                       : isChecked
-                      ? "cursor-pointer border-purple-300 bg-purple-50/50"
-                      : "cursor-pointer border-neutral-200 bg-white hover:border-purple-200"
+                      ? "cursor-pointer bg-primary-50"
+                      : "cursor-pointer bg-white hover:bg-neutral-50"
                   )}
                 >
                   <input
@@ -235,31 +246,30 @@ function QuestionPickerDialog({
                     checked={isChecked}
                     disabled={isDisabled}
                     onChange={() => handleToggle(question)}
-                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-purple-600 disabled:cursor-not-allowed"
+                    className="size-5 shrink-0 cursor-pointer rounded accent-purple-600 disabled:cursor-not-allowed"
                     aria-label={`Chọn câu hỏi: ${question.content}`}
                   />
                   <div className="min-w-0 flex-1">
-                    <p title={question.content} className="line-clamp-2 font-medium text-neutral-900">
+                    <p title={question.content} className="line-clamp-2 font-medium [overflow-wrap:anywhere]">
                       {question.content}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500">
-                      <Badge tone={DIFFICULTY_TONES[question.difficulty]} className="text-[11px]">
-                        {DIFFICULTY_LABELS[question.difficulty]}
-                      </Badge>
-                      <span>|</span>
-                      <span>{QUESTION_TYPE_LABELS[question.type]}</span>
-                      <span>|</span>
-                      <QuestionLessonLabel question={question} className="truncate" />
-                    </div>
+                    <QuestionLessonLabel question={question} className="mt-1 block truncate text-xs text-neutral-600" />
                     {isAdded && (
-                      <p className="mt-0.5 text-[11px] font-medium text-purple-700">Đã thêm vào bài tập</p>
-                    )}
-                    {!isAdded && !isAllowed && (
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-error-600">
-                        <WarningCircle size={13} weight="fill" className="shrink-0 text-error-600" />
-                        <span>Không dùng được cho quiz giữa video</span>
+                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-green-700">
+                        <CheckCircle size={16} aria-hidden="true" />
+                        Đã thêm vào bài tập
                       </p>
                     )}
+                    {!isAdded && !isAllowed && (
+                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-yellow-800">
+                        <WarningCircle size={13} weight="fill" className="shrink-0 text-yellow-700" />
+                        <span>Không tương thích với quiz giữa video</span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3 sm:grid sm:grid-cols-[7rem_6rem] sm:justify-items-center">
+                    <QuestionTypeBadge type={question.type} />
+                    <DifficultyBadge difficulty={question.difficulty} />
                   </div>
                 </label>
               );

@@ -29,14 +29,14 @@ const SelectedQuestionList = dynamic(
 );
 
 const FIELD_BASE =
-  "block h-[42px] w-full rounded-xl border bg-neutral-50 px-3.5 py-2.5 text-xs font-medium text-neutral-900 transition placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-1";
+  "block h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-neutral-900 transition placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-1";
 
 function fieldClass(hasError: boolean) {
   return cn(
     FIELD_BASE,
     hasError
       ? "border-error-600 focus:border-error-600 focus:ring-error-600"
-      : "border-neutral-200 focus:border-purple-500 focus:ring-purple-500"
+      : "border-neutral-300 focus:border-primary-600 focus:ring-purple-500"
   );
 }
 
@@ -129,11 +129,11 @@ export function ExerciseForm({
   return (
     <>
       <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
-        <div className="space-y-5 rounded-2xl border border-purple-100 bg-white p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-purple-100 pb-3">
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-bold text-neutral-900">1. Thiết lập thông số bài tập</h2>
-              <p className="text-xs text-neutral-500">
+        <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-neutral-900">1. Thiết lập thông số bài tập</h2>
+              <p className="text-sm text-neutral-600">
                 Cấu hình tên bài, vị trí hiển thị và quy chế làm bài của học viên.
               </p>
             </div>
@@ -145,85 +145,62 @@ export function ExerciseForm({
             )}
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-x-6 gap-y-4 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="exercise-title" className="block text-xs font-bold text-neutral-800">
+          <div className="space-y-4">
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="exercise-title" className="block text-sm font-medium text-neutral-800">
                 Tên bài tập / Bài kiểm tra <span className="text-error-600">*</span>
               </label>
               <input
                 id="exercise-title"
                 type="text"
                 aria-invalid={Boolean(errors.title)}
-                placeholder="Ví dụ: Bài tập củng cố Cú pháp Python..."
+                placeholder="Nhập tên bài tập hoặc bài kiểm tra"
                 className={fieldClass(Boolean(errors.title))}
                 {...register("title")}
               />
               <FieldError message={errors.title?.message} />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="exercise-duration" className="block text-xs font-bold text-neutral-800">
-                Thời gian làm bài (phút)
-              </label>
-              <input
-                id="exercise-duration"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                aria-invalid={Boolean(errors.durationMinutes)}
-                className={cn(fieldClass(Boolean(errors.durationMinutes)), "font-mono tabular-nums")}
-                {...register("durationMinutes", { valueAsNumber: true })}
-              />
-              <p className="text-[11px] text-neutral-400">Nhập 0 để cho phép làm bài không giới hạn.</p>
-              <FieldError message={errors.durationMinutes?.message} />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-neutral-800">
+            <div className="min-w-0 space-y-2">
+              <label className="block text-sm font-medium text-neutral-800">
                 Vị trí gắn bài tập <span className="text-error-600">*</span>
               </label>
-              <SelectDropdown
-                value={examType}
-                options={EXAM_TYPES.map((value) => ({ label: EXAM_TYPE_LABELS[value], value }))}
-                onChange={handleExamTypeChange}
-                placeholder="Chọn vị trí gắn bài tập"
-                size="lg"
-                fullWidth
-                error={Boolean(errors.examType)}
-              />
+              <div role="group" aria-label="Vị trí gắn bài tập" className="grid grid-cols-[1fr_1.1fr_1.3fr] gap-1 rounded-xl bg-neutral-100 p-1 sm:w-fit">
+                {EXAM_TYPES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={examType === value}
+                    onClick={() => handleExamTypeChange(value)}
+                    className={cn(
+                      "min-h-10 rounded-lg border px-1 py-1 text-sm font-medium transition sm:px-5",
+                      examType === value
+                        ? "border-primary-300 bg-white text-primary-700 shadow-sm"
+                        : "border-transparent text-neutral-700 hover:bg-white"
+                    )}
+                  >
+                    {EXAM_TYPE_LABELS[value]}
+                  </button>
+                ))}
+              </div>
               <FieldError message={errors.examType?.message} />
             </div>
+          </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="exercise-passing" className="block text-xs font-bold text-neutral-800">
-                Điểm đạt tối thiểu (%) <span className="text-error-600">*</span>
-              </label>
-              <input
-                id="exercise-passing"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={100}
-                step={1}
-                aria-invalid={Boolean(errors.passingScore)}
-                className={cn(fieldClass(Boolean(errors.passingScore)), "font-mono tabular-nums")}
-                {...register("passingScore", { valueAsNumber: true })}
-              />
-              <FieldError message={errors.passingScore?.message} />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-neutral-800">
+          <div className={cn("grid items-start gap-4", !isCourseLevel && "md:grid-cols-2", examType === "in_video_quiz" && "lg:grid-cols-3")}>
+            <div className="min-w-0 space-y-2">
+              <label className="block text-sm font-medium text-neutral-800">
                 {isCourseLevel ? "Khóa học áp dụng" : "Khóa học"}
                 {isCourseLevel && <span className="text-error-600"> *</span>}
               </label>
               <SelectDropdown
+                title="Khóa học"
                 value={courseId}
                 options={[{ label: "Chọn khóa học", value: "" }, ...courseOptions]}
                 onChange={handleCourseChange}
                 placeholder="Chọn khóa học"
-                size="lg"
+                className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+                dropdownClassName="[&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
                 fullWidth
                 disabled={isLoadingCourses}
                 error={Boolean(errors.courseId)}
@@ -231,37 +208,21 @@ export function ExerciseForm({
               <FieldError message={errors.courseId?.message} />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="exercise-attempts" className="block text-xs font-bold text-neutral-800">
-                Số lần làm tối đa
-              </label>
-              <input
-                id="exercise-attempts"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                aria-invalid={Boolean(errors.maxAttempts)}
-                className={cn(fieldClass(Boolean(errors.maxAttempts)), "font-mono tabular-nums")}
-                {...register("maxAttempts", { valueAsNumber: true })}
-              />
-              <p className="text-[11px] text-neutral-400">Nhập 0 để không giới hạn số lần làm.</p>
-              <FieldError message={errors.maxAttempts?.message} />
-            </div>
-
             {!isCourseLevel && (
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-neutral-800">
+              <div className="min-w-0 space-y-2">
+                <label className="block text-sm font-medium text-neutral-800">
                   Bài giảng <span className="text-error-600">*</span>
                 </label>
                 <SelectDropdown
+                  title="Bài giảng"
                   value={lessonId}
                   options={[{ label: "Chọn bài giảng", value: "" }, ...lessonOptions]}
                   onChange={(value) =>
                     setValue("lessonId", value, { shouldDirty: true, shouldValidate: isSubmitted })
                   }
                   placeholder="Chọn bài giảng"
-                  size="lg"
+                  className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
+                  dropdownClassName="[&_[role=option]>span]:whitespace-normal [&_[role=option]>span]:break-words"
                   fullWidth
                   disabled={!courseId || isLoadingLessons}
                   error={Boolean(errors.lessonId)}
@@ -271,8 +232,8 @@ export function ExerciseForm({
             )}
 
             {examType === "in_video_quiz" && (
-              <div className="space-y-1.5">
-                <label htmlFor="exercise-trigger" className="block text-xs font-bold text-neutral-800">
+              <div className="min-w-0 space-y-2">
+                <label htmlFor="exercise-trigger" className="block text-sm font-medium text-neutral-800">
                   Mốc thời gian dừng video <span className="text-error-600">*</span>
                 </label>
                 <input
@@ -286,6 +247,63 @@ export function ExerciseForm({
                 <FieldError message={errors.triggerTimestamp?.message} />
               </div>
             )}
+          </div>
+
+          <div className="grid items-start gap-4 sm:grid-cols-3">
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="exercise-duration" className="block text-sm font-medium text-neutral-800">
+                Thời gian làm bài (phút)
+              </label>
+              <input
+                id="exercise-duration"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                aria-invalid={Boolean(errors.durationMinutes)}
+                className={cn(fieldClass(Boolean(errors.durationMinutes)), "font-mono tabular-nums")}
+                {...register("durationMinutes", { valueAsNumber: true })}
+              />
+              <p className="text-xs text-neutral-600">Nhập 0 để không giới hạn thời gian.</p>
+              <FieldError message={errors.durationMinutes?.message} />
+            </div>
+
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="exercise-passing" className="block text-sm font-medium text-neutral-800">
+                Điểm đạt tối thiểu (%) <span className="text-error-600">*</span>
+              </label>
+              <input
+                id="exercise-passing"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={100}
+                step={1}
+                aria-invalid={Boolean(errors.passingScore)}
+                className={cn(fieldClass(Boolean(errors.passingScore)), "font-mono tabular-nums")}
+                {...register("passingScore", { valueAsNumber: true })}
+              />
+              <p className="text-xs text-neutral-600">Từ 1 đến 100%.</p>
+              <FieldError message={errors.passingScore?.message} />
+            </div>
+
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="exercise-attempts" className="block text-sm font-medium text-neutral-800">
+                Số lần làm tối đa
+              </label>
+              <input
+                id="exercise-attempts"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                aria-invalid={Boolean(errors.maxAttempts)}
+                className={cn(fieldClass(Boolean(errors.maxAttempts)), "font-mono tabular-nums")}
+                {...register("maxAttempts", { valueAsNumber: true })}
+              />
+              <p className="text-xs text-neutral-600">Nhập 0 để không giới hạn số lần làm.</p>
+              <FieldError message={errors.maxAttempts?.message} />
+            </div>
           </div>
         </div>
 
