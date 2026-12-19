@@ -111,12 +111,6 @@ export function SegmentList({
                       {startLabel} – {endLabel}
                     </span>
 
-                    {isActive && (
-                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-primary-700 bg-primary-50 border border-primary-200 uppercase tracking-wide shrink-0">
-                        Hiện tại
-                      </span>
-                    )}
-
                     {segment.edited && (
                       <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
                         Đã sửa

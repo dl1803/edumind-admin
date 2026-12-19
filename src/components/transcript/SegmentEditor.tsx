@@ -211,18 +211,11 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 empty:hidden">
-            {isActive && (
-              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-primary-700 bg-primary-50 border border-primary-200 uppercase tracking-wide shrink-0">
-                Hiện tại
-              </span>
-            )}
-            {segment.edited && (
-              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
-                Đã sửa
-              </span>
-            )}
-          </div>
+          {segment.edited && (
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 uppercase tracking-wide shrink-0">
+              Đã sửa
+            </span>
+          )}
         </div>
 
         {!isEditingText && canMerge && (

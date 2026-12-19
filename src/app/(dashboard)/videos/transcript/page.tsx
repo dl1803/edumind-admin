@@ -400,9 +400,7 @@ function TranscriptWorkspace({
               <span className="flex min-w-0 items-center gap-2 text-white">
                 <Code size={14} weight="fill" />
                 <span className="truncate">
-                  {transcript.lessonTitle ||
-                    transcript.videoTitle ||
-                    (isMock ? "Python 3.11 Environment Setup" : "")}
+                  {transcript.lessonTitle || transcript.videoTitle}
                 </span>
               </span>
               <div className="flex shrink-0 items-center gap-2">
@@ -416,35 +414,8 @@ function TranscriptWorkspace({
                     Tạm dừng
                   </span>
                 )}
-                {isMock && (
-                  <span className="px-2 py-0.5 rounded bg-white/10 text-xs font-mono tabular-nums text-white/90">
-                    1080p 60fps
-                  </span>
-                )}
               </div>
             </div>
-
-            {isMock && (
-              <div className="my-auto font-mono text-xs bg-black/60 p-4 rounded-xl border border-white/10 space-y-1.5 max-w-md mx-auto shadow-lg backdrop-blur-xs pointer-events-none z-10 transition">
-                <div className="flex items-center justify-between text-primary-400 pb-1 border-b border-white/10 text-xs">
-                  <span># Kiểm tra môi trường Python 3.11</span>
-                  {isPlaying && (
-                    <span className="text-xs text-emerald-400 font-mono flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Live {playbackRate}x
-                    </span>
-                  )}
-                </div>
-                <p className="text-emerald-400 flex items-center gap-1.5 pt-1">
-                  <span>$ python --version</span>
-                  {isPlaying && <span className="inline-block w-1.5 h-3.5 bg-emerald-400 animate-pulse" />}
-                </p>
-                <p className="text-neutral-300 font-mono">Python 3.11.8 (tags/v3.11.8:d7440f9)</p>
-                <p className="text-emerald-400 mt-2">
-                  $ code . <span className="text-neutral-600 font-mono"># Khởi động VS Code</span>
-                </p>
-              </div>
-            )}
 
             <video
               ref={videoRef}
@@ -564,19 +535,16 @@ function TranscriptWorkspace({
         </div>
 
         <div className="order-2 min-w-0 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 [overflow-wrap:anywhere]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-neutral-900">Thông tin bài học</h2>
-            {isMock && <span className="text-xs font-semibold text-emerald-700">Đã xuất bản</span>}
-          </div>
+          <h2 className="text-base font-semibold text-neutral-900">Thông tin bài học</h2>
           <div className="space-y-2 text-sm leading-[22px] [&>div]:grid [&>div]:grid-cols-[5rem_minmax(0,1fr)] [&>div]:gap-2">
-            {(isMock || transcript.courseTitle) && (
+            {transcript.courseTitle && (
               <div>
                 <span className="text-neutral-600 text-xs block">Khóa học</span>
                 <span
                   className="font-medium text-neutral-900"
                   title={transcript.courseTitle}
                 >
-                  {transcript.courseTitle || "Nhập môn Lập trình Python"}
+                  {transcript.courseTitle}
                 </span>
               </div>
             )}
@@ -586,21 +554,9 @@ function TranscriptWorkspace({
                 className="font-medium text-neutral-900"
                 title={transcript.lessonTitle}
               >
-                {transcript.lessonTitle || (isMock ? "Bài 1.1: Cài đặt Python 3.11" : "—")}
+                {transcript.lessonTitle || "—"}
               </span>
             </div>
-            {isMock && (
-              <div>
-                <span className="text-neutral-600 text-xs block">Giảng viên phụ trách</span>
-                <span className="font-semibold text-neutral-900">TS. Nguyễn Văn A</span>
-              </div>
-            )}
-            {isMock && (
-              <div>
-                <span className="text-neutral-600 text-xs block">Tình trạng phụ đề</span>
-                <span className="font-semibold text-primary-700">Tự động nhận diện từ âm thanh</span>
-              </div>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 pt-3">
@@ -611,10 +567,10 @@ function TranscriptWorkspace({
               type="button"
               onClick={onOpenSummary}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-50 px-3 text-sm font-medium text-primary-700 hover:bg-primary-100"
-              title="Xem ví dụ tóm tắt bài giảng"
+              title="Xem tóm tắt bài giảng"
             >
               <Sparkle size={14} weight="fill" className="text-primary-600" />
-              <span>Tóm tắt AI · Dữ liệu mẫu</span>
+              <span>Tóm tắt AI</span>
             </button>
           </div>
         </div>
@@ -1073,11 +1029,13 @@ function TranscriptContent() {
 
       <VideoSummaryDrawer
         video={{
+          videoId: data.videoId,
           videoTitle: data.videoTitle,
           lessonTitle: data.lessonTitle || "—",
           courseTitle: data.courseTitle,
         }}
         isOpen={isSummaryOpen}
+        isMock={isTranscriptMockEnabled()}
         onClose={() => setIsSummaryOpen(false)}
       />
     </div>

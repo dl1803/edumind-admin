@@ -10,12 +10,13 @@ import {
 import type { VideoListItem } from "@/types/video.types";
 
 interface VideoSummaryDrawerProps {
-  video: Pick<VideoListItem, "videoTitle" | "lessonTitle" | "courseTitle"> | null;
+  video: Pick<VideoListItem, "videoId" | "videoTitle" | "lessonTitle" | "courseTitle"> | null;
   isOpen: boolean;
+  isMock: boolean;
   onClose: () => void;
 }
 
-export function VideoSummaryDrawer({ video, isOpen, onClose }: VideoSummaryDrawerProps) {
+export function VideoSummaryDrawer({ video, isOpen, isMock, onClose }: VideoSummaryDrawerProps) {
   const panel = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = panel.current;
@@ -45,12 +46,7 @@ export function VideoSummaryDrawer({ video, isOpen, onClose }: VideoSummaryDrawe
               <Sparkle size={18} weight="fill" />
             </div>
             <div>
-            <h2 id="summary-title" className="flex flex-wrap items-center gap-2 text-base font-semibold">
-              <span>Tóm tắt bài giảng</span>
-                <span className="rounded-md bg-primary-100 px-2 py-1 text-xs font-medium text-primary-800">
-                Dữ liệu mẫu
-                </span>
-            </h2>
+              <h2 id="summary-title" className="text-base font-semibold">Tóm tắt bài giảng</h2>
               <p className="mt-1 text-sm leading-[22px] text-neutral-600 [overflow-wrap:anywhere]">
                 {video.videoTitle || video.lessonTitle} {video.courseTitle ? `• ${video.courseTitle}` : ""}
               </p>
@@ -62,78 +58,16 @@ export function VideoSummaryDrawer({ video, isOpen, onClose }: VideoSummaryDrawe
         </div>
 
         <div className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 text-sm leading-[22px] sm:p-6">
-          <p className="rounded-lg bg-blue-50 p-4 text-blue-900">Nội dung và mốc thời gian dưới đây chỉ để minh họa. Hệ thống chưa tạo tóm tắt từ video này.</p>
-          <div className="flex items-start gap-3 rounded-xl bg-primary-50 p-4">
-            <Sparkle size={16} weight="fill" className="text-primary-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-bold text-primary-950">Tổng quan nội dung chính</p>
-              <p className="text-neutral-700 leading-relaxed">
-                Bài học này hướng dẫn các khái niệm nền tảng, thiết lập môi trường và cấu trúc dữ liệu cốt lõi. Học viên sẽ nắm được cách ứng dụng thực chiến qua các ví dụ mã nguồn mẫu kèm chú thích chi tiết.
-              </p>
+          {isMock && video.videoId === "vid-01" ? (
+            <MockLessonSummary />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 py-8 text-center">
+              <div className="grid size-12 place-items-center rounded-full bg-primary-50 text-primary-700">
+                <BookmarkSimple size={24} />
+              </div>
+              <p className="font-medium text-neutral-700">Bài giảng này chưa có bản tóm tắt.</p>
             </div>
-          </div>
-
-          <div className="space-y-3">
-            <h4 className="font-bold text-neutral-900 text-sm flex items-center gap-2">
-              <Clock size={16} className="text-primary-600" />
-              <span>Mốc thời gian &amp; Điểm kiến thức quan trọng</span>
-            </h4>
-
-            <div className="space-y-2.5">
-              <div className="p-3 bg-neutral-50 hover:bg-primary-50/40 border border-neutral-200/80 rounded-xl transition flex items-start justify-between gap-4">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-primary-100 text-primary-700 font-mono font-bold text-xs tabular-nums">
-                      00:00
-                    </span>
-                    <span className="font-bold text-neutral-900">1. Giới thiệu mục tiêu và cấu trúc bài</span>
-                  </div>
-                  <p className="text-neutral-600 text-sm leading-[22px]">
-                    Tổng kết lộ trình học, chuẩn bị công cụ và thiết lập môi trường thực hành.
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3 bg-neutral-50 hover:bg-primary-50/40 border border-neutral-200/80 rounded-xl transition flex items-start justify-between gap-4">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-primary-100 text-primary-700 font-mono font-bold text-xs tabular-nums">
-                      03:16
-                    </span>
-                    <span className="font-bold text-neutral-900">2. Khái niệm cốt lõi &amp; Phân tích ví dụ mẫu</span>
-                  </div>
-                  <p className="text-neutral-600 text-sm leading-[22px]">
-                    Đi sâu vào các phương thức xử lý dữ liệu, tối ưu hóa vòng lặp và xử lý ngoại lệ an toàn.
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3 bg-neutral-50 hover:bg-primary-50/40 border border-neutral-200/80 rounded-xl transition flex items-start justify-between gap-4">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-primary-100 text-primary-700 font-mono font-bold text-xs tabular-nums">
-                      08:46
-                    </span>
-                    <span className="font-bold text-neutral-900">3. Thực hành &amp; Bài tập củng cố</span>
-                  </div>
-                  <p className="text-neutral-600 text-sm leading-[22px]">
-                    Viết mã thực tế, kiểm tra đầu ra và các lưu ý tránh bẫy lỗi thường gặp khi triển khai hệ thống.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-bold text-neutral-900 text-sm flex items-center gap-2">
-              <BookmarkSimple size={16} className="text-primary-600" />
-              <span>Ghi chú quan trọng cho giảng viên</span>
-            </h4>
-            <ul className="list-disc pl-5 space-y-1 text-neutral-600 leading-[22px] text-sm">
-              <li>Kiểm tra lại các thuật ngữ chuyên môn trong phụ đề.</li>
-              <li>Đối chiếu từng mốc thời gian với lời giảng trong video.</li>
-            </ul>
-          </div>
+          )}
         </div>
 
         <div className="flex shrink-0 justify-end border-t border-neutral-200 p-4 text-sm">
@@ -147,6 +81,53 @@ export function VideoSummaryDrawer({ video, isOpen, onClose }: VideoSummaryDrawe
         </div>
       </div>
     </dialog>
+  );
+}
+
+function MockLessonSummary() {
+  const milestones = [
+    ["00:33", "Cài đặt Python 3.11", "Tải Python từ python.org, thêm Python vào PATH rồi kiểm tra phiên bản bằng lệnh python --version."],
+    ["02:05", "Thiết lập Visual Studio Code", "Cài tiện ích Python của Microsoft và chạy tệp hello.py trong Terminal."],
+    ["04:47", "Biến và kiểu dữ liệu", "Đặt tên biến, phân biệt các kiểu dữ liệu và kiểm tra kiểu bằng hàm type()."],
+    ["06:51", "Nhập dữ liệu từ bàn phím", "Dùng input() để nhận chuỗi, sau đó chuyển sang số bằng int() hoặc float() trước khi tính toán."],
+  ];
+
+  return (
+    <>
+      <div className="flex items-start gap-3 rounded-xl bg-primary-50 p-4">
+        <Sparkle size={16} weight="fill" className="mt-1 shrink-0 text-primary-600" />
+        <div className="space-y-1">
+          <h3 className="font-semibold text-primary-950">Tổng quan bài giảng</h3>
+          <p className="text-neutral-700">
+            Học viên cài đặt Python và Visual Studio Code, chạy chương trình đầu tiên và thực hành xử lý dữ liệu nhập từ bàn phím.
+          </p>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Clock size={16} className="text-primary-600" />
+          Các mốc nội dung
+        </h3>
+        <ol className="space-y-2">
+          {milestones.map(([time, title, description]) => (
+            <li key={time} className="space-y-1 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+              <h4 className="flex items-start gap-2 font-semibold">
+                <span className="rounded-md bg-primary-100 px-2 py-1 font-mono text-xs tabular-nums text-primary-700">{time}</span>
+                {title}
+              </h4>
+              <p className="text-neutral-600">{description}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="space-y-2">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <BookmarkSimple size={16} className="text-primary-600" />
+          Bài tập cuối bài
+        </h3>
+        <p className="text-neutral-600">Viết chương trình nhận chiều dài và chiều rộng từ bàn phím rồi tính diện tích hình chữ nhật.</p>
+      </div>
+    </>
   );
 }
 
