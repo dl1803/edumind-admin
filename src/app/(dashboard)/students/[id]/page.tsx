@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import axios from "axios";
 import {
   ArrowClockwise,
+  ArrowLeft,
   CaretRight,
   ClipboardText,
   Clock,
@@ -108,13 +109,13 @@ function DetailAvatar({ name, src }: { name: string; src: string | null }) {
   const initial = (name.trim().charAt(0) || "?").toUpperCase();
 
   return (
-    <span aria-hidden="true" className="relative w-20 h-20 rounded-full overflow-hidden shrink-0 bg-primary-100 text-primary-700 text-2xl font-semibold tracking-[-0.01em] flex items-center justify-center">
+    <span aria-hidden="true" className="relative size-16 rounded-full overflow-hidden shrink-0 bg-primary-100 text-primary-700 text-2xl font-semibold tracking-[-0.01em] flex items-center justify-center">
       {src && failedSrc !== src ? (
         <Image
           src={src}
           alt=""
           fill
-          sizes="80px"
+          sizes="64px"
           className="object-cover"
           unoptimized
           onError={() => setFailedSrc(src)}
@@ -128,50 +129,29 @@ function DetailAvatar({ name, src }: { name: string; src: string | null }) {
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3 border-b border-neutral-100 last:border-b-0">
-      <dt className="text-xs font-medium leading-[18px] tracking-[0.02em] text-neutral-500">{label}</dt>
-      <dd className="text-sm font-medium leading-[22px] text-neutral-900 text-right">{value}</dd>
+    <div className="grid gap-1 border-b border-neutral-100 py-4 text-sm leading-[22px] sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-4">
+      <dt className="text-neutral-600">{label}</dt>
+      <dd className="min-w-0 font-medium text-neutral-900 [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
 
-function MetricCard({
+function Metric({
   label,
   value,
   icon,
-  cardClass,
-  iconClass,
 }: {
   label: string;
-  value: React.ReactNode;
+  value: string;
   icon: React.ReactNode;
-  cardClass: string;
-  iconClass: string;
 }) {
   return (
-    <div
-      className={cn(
-        "rounded-2xl border bg-gradient-to-br p-4 shadow-sm transition-shadow hover:shadow-md flex items-center gap-3.5",
-        cardClass
-      )}
-    >
-      <div
-        aria-hidden="true"
-        className={cn(
-          "size-11 shrink-0 rounded-2xl flex items-center justify-center shadow-sm",
-          iconClass
-        )}
-      >
-        {icon}
-      </div>
-      <div className="min-w-0 space-y-0.5">
-        <p className="text-xs font-medium leading-[18px] text-neutral-600 truncate">
-          {label}
-        </p>
-        <p className="text-xl font-bold leading-7 text-neutral-950 tabular-nums truncate">
-          {value}
-        </p>
-      </div>
+    <div className="flex min-w-0 flex-col justify-between gap-1 bg-white p-4 sm:px-6">
+      <dt className="flex items-center gap-2 text-[13px] font-medium leading-5 text-neutral-600">
+        <span aria-hidden="true" className="shrink-0 text-primary-700">{icon}</span>
+        {label}
+      </dt>
+      <dd className="text-lg font-semibold tabular-nums text-neutral-950 [overflow-wrap:anywhere] sm:text-xl">{value}</dd>
     </div>
   );
 }
@@ -196,10 +176,10 @@ function TableSkeleton({ rows = 4 }: { rows?: number }) {
 
 function StudentDetailSkeleton() {
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <TopBarContent breadcrumb={<StudentBreadcrumb current={<Skeleton className="h-4 w-32" />} />} />
       <Card padding="lg" className="rounded-xl border-neutral-200 flex flex-col sm:flex-row sm:items-center gap-5">
-        <Skeleton className="w-20 h-20 rounded-full" />
+        <Skeleton className="size-16 rounded-full" />
         <div className="min-w-0 flex-1 space-y-3">
           <Skeleton className="h-6 w-56 max-w-full" />
           <Skeleton className="h-4 w-72 max-w-full" />
@@ -288,9 +268,9 @@ function EnrollmentsTab({ studentId }: { studentId: string }) {
   return (
     <div className="space-y-4">
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full min-w-[42rem] border-collapse text-left [overflow-wrap:anywhere]">
           <thead>
-            <tr className="border-b border-neutral-200 text-xs font-medium text-neutral-500">
+            <tr className="border-b border-neutral-200 text-[13px] font-semibold text-neutral-600">
               <th className="py-3 pr-4">Khóa học</th>
               <th className="py-3 px-4">Nguồn</th>
               <th className="py-3 px-4">Tiến độ</th>
@@ -400,7 +380,7 @@ function AttemptsTab({ studentId }: { studentId: string }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[42rem] border-collapse text-left [overflow-wrap:anywhere]">
               <thead>
                 <tr className="border-b border-neutral-200 text-xs font-medium text-neutral-500">
                   <th className="py-3 pr-4">Đề kiểm tra</th>
@@ -519,7 +499,7 @@ function OrdersTab({ studentId }: { studentId: string }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[42rem] border-collapse text-left [overflow-wrap:anywhere]">
               <thead>
                 <tr className="border-b border-neutral-200 text-xs font-medium text-neutral-500">
                   <th className="py-3 pr-4">Mã đơn</th>
@@ -601,124 +581,84 @@ function StudentDetailContent({ student }: { student: StudentDetail }) {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <TopBarContent breadcrumb={<StudentBreadcrumb current={student.fullName || "—"} />} />
 
-      <Card padding="lg" className="rounded-xl border-neutral-200">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-          <DetailAvatar name={student.fullName} src={student.avatarUrl} />
-          <div className="flex-1 min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold text-neutral-950 truncate" title={student.fullName}>
-              {student.fullName || "—"}
-            </h1>
-            <p className="text-sm leading-[22px] text-neutral-600 truncate" title={student.email}>
-              {student.email || "—"}
-            </p>
-            <AccountStatusBadge status={student.status} />
+      <section aria-labelledby="student-name" className="rounded-xl border border-neutral-200 bg-white">
+        <div className="flex flex-col gap-4 p-4 sm:p-6 xl:flex-row xl:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center">
+            <DetailAvatar name={student.fullName} src={student.avatarUrl} />
+            <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+              <h1 id="student-name" className="text-[26px] font-bold leading-[34px] text-neutral-950">
+                {student.fullName || "—"}
+              </h1>
+              <p className="text-sm leading-[22px] text-neutral-600">{student.email || "—"}</p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <AccountStatusBadge status={student.status} />
+                <EmailVerificationBadge verified={student.emailVerified} />
+              </div>
+            </div>
           </div>
-          {canToggleLock && (
-            <Button
-              variant={isLocking ? "destructive" : "outlined"}
-              size="sm"
-              className={cn("leading-[22px]", !isLocking && outlinedClass)}
-              leftIcon={isLocking ? <Lock size={16} /> : <LockOpen size={16} />}
-              onClick={() => setConfirmOpen(true)}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Link
+              href="/students"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-neutral-300 px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
             >
-              {isLocking ? "Khóa tài khoản" : "Mở khóa tài khoản"}
-            </Button>
-          )}
+              <ArrowLeft size={16} aria-hidden="true" /> Về danh sách
+            </Link>
+            {canToggleLock && (
+              <Button
+                variant={isLocking ? "destructive" : "outlined"}
+                size="sm"
+                className={cn("min-h-10 rounded-lg leading-[22px]", !isLocking && outlinedClass)}
+                leftIcon={isLocking ? <Lock size={16} /> : <LockOpen size={16} />}
+                onClick={() => setConfirmOpen(true)}
+              >
+                {isLocking ? "Khóa tài khoản" : "Mở khóa tài khoản"}
+              </Button>
+            )}
+          </div>
         </div>
-      </Card>
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-b-xl border-t border-neutral-200 bg-neutral-200 lg:grid-cols-4">
+          <Metric label="Khóa học hoàn thành" value={formatNumber(student.completedCoursesCount)} icon={<GraduationCap size={20} />} />
+          <Metric label="Tổng giờ học" value={`${formatNumber(student.totalStudyHours)} giờ`} icon={<Clock size={20} />} />
+          <Metric label="Tổng lượt làm bài" value={formatNumber(student.totalAttemptsCount)} icon={<ClipboardText size={20} />} />
+          <Metric label="Tổng chi tiêu" value={formatCurrency(student.totalSpentAmount)} icon={<CurrencyCircleDollar size={20} />} />
+        </dl>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          label="Khóa học hoàn thành"
-          value={formatNumber(student.completedCoursesCount)}
-          icon={<GraduationCap size={22} weight="fill" />}
-          cardClass="from-white to-emerald-50/80 border-emerald-200/80"
-          iconClass="bg-emerald-600 text-white"
-        />
-        <MetricCard
-          label="Tổng giờ học"
-          value={`${formatNumber(student.totalStudyHours)} giờ`}
-          icon={<Clock size={22} weight="fill" />}
-          cardClass="from-white to-blue-50/80 border-blue-200/80"
-          iconClass="bg-blue-600 text-white"
-        />
-        <MetricCard
-          label="Tổng lượt làm bài"
-          value={formatNumber(student.totalAttemptsCount)}
-          icon={<ClipboardText size={22} weight="fill" />}
-          cardClass="from-white to-primary-50/90 border-primary-200/80"
-          iconClass="grad-nebula text-white"
-        />
-        <MetricCard
-          label="Tổng chi tiêu"
-          value={formatCurrency(student.totalSpentAmount)}
-          icon={<CurrencyCircleDollar size={22} weight="fill" />}
-          cardClass="from-white to-amber-50/80 border-amber-200/80"
-          iconClass="bg-amber-500 text-white"
-        />
-      </div>
-
-      <div
-        role="tablist"
-        aria-label="Chi tiết học viên"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full rounded-xl border border-neutral-200 bg-neutral-100 p-1.5"
-      >
-        {DETAIL_TAB_OPTIONS.map((tab) => {
-          const selected = activeTab === tab.value;
-          return (
+      <section className="rounded-xl border border-neutral-200 bg-white">
+        <div role="tablist" aria-label="Chi tiết học viên" className="grid grid-cols-2 gap-x-2 border-b border-neutral-200 px-2 md:flex md:gap-6 md:px-6">
+          {DETAIL_TAB_OPTIONS.map((tab) => (
             <button
               key={tab.value}
               type="button"
               role="tab"
-              aria-selected={selected}
+              id={`student-tab-${tab.value}`}
+              aria-selected={activeTab === tab.value}
+              aria-controls="student-panel"
               onClick={() => setActiveTab(tab.value)}
-              className={cn(
-                "w-full rounded-lg px-4 py-2.5 text-sm font-semibold leading-[22px] text-center transition",
-                selected
-                  ? "grad-nebula text-white shadow-sm"
-                  : "text-neutral-600 hover:bg-white/70 hover:text-neutral-950"
-              )}
+              className="min-h-12 border-b-2 border-transparent text-[13px] sm:text-sm font-medium text-neutral-600 hover:text-primary-700 focus-visible:-outline-offset-2 aria-selected:border-primary-700 aria-selected:text-primary-700"
             >
               {tab.label}
             </button>
-          );
-        })}
-      </div>
-
-      {activeTab === "overview" && (
-        <Card title="Thông tin tài khoản" padding="lg" className="[&_h4]:text-base">
-          <dl>
-            <InfoRow label="Ngày đăng ký" value={formatDate(student.createdAt)} />
-            <InfoRow label="Xác thực email" value={<EmailVerificationBadge verified={student.emailVerified} />} />
-            <InfoRow label="Vai trò" value={student.role === "admin" ? "Quản trị viên" : student.role === "student" ? "Học viên" : "—"} />
-            <InfoRow
-              label="Số khóa đã đăng ký"
-              value={<span className="tabular-nums">{student.enrolledCourses}</span>}
-            />
-          </dl>
-        </Card>
-      )}
-
-      {activeTab === "enrollments" && (
-        <Card title="Khóa học đã đăng ký & Tiến độ" padding="lg" className="[&_h4]:text-base">
-          <EnrollmentsTab studentId={student.id} />
-        </Card>
-      )}
-
-      {activeTab === "attempts" && (
-        <Card title="Lịch sử làm bài" padding="lg" className="[&_h4]:text-base">
-          <AttemptsTab studentId={student.id} />
-        </Card>
-      )}
-
-      {activeTab === "orders" && (
-        <Card title="Lịch sử mua hàng" padding="lg" className="[&_h4]:text-base">
-          <OrdersTab studentId={student.id} />
-        </Card>
-      )}
+          ))}
+        </div>
+        <div role="tabpanel" id="student-panel" aria-labelledby={`student-tab-${activeTab}`} className="p-4 sm:p-6">
+          {activeTab === "overview" && (
+            <dl className="[&>div:first-child]:pt-0 [&>div:last-child]:border-0 [&>div:last-child]:pb-0">
+              <InfoRow label="Họ và tên" value={student.fullName || "—"} />
+              <InfoRow label="Email" value={student.email || "—"} />
+              <InfoRow label="Ngày đăng ký" value={formatDate(student.createdAt)} />
+              <InfoRow label="Vai trò" value={student.role === "admin" ? "Quản trị viên" : student.role === "student" ? "Học viên" : "—"} />
+              <InfoRow label="Số khóa đã đăng ký" value={student.enrolledCourses} />
+            </dl>
+          )}
+          {activeTab === "enrollments" && <EnrollmentsTab studentId={student.id} />}
+          {activeTab === "attempts" && <AttemptsTab studentId={student.id} />}
+          {activeTab === "orders" && <OrdersTab studentId={student.id} />}
+        </div>
+      </section>
 
       <ConfirmDialog
         open={canToggleLock && confirmOpen}
