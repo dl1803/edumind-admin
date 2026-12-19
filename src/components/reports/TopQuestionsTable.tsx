@@ -1,5 +1,6 @@
 'use client';
 
+import styles from './TopQuestionsTable.module.css';
 import { Fragment, useId, useState } from 'react';
 import { CaretDown, CaretRight, Sparkle, ThumbsDown, ThumbsUp } from '@phosphor-icons/react';
 import { formatDateTime, formatNumber } from '@/lib/utils';
@@ -22,13 +23,13 @@ export function TopQuestionsTable({ items }: { items: TopAiQuestion[] }) {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table aria-label="Câu hỏi AI phổ biến" className="w-full min-w-[600px] table-fixed text-center text-sm leading-[22px] text-neutral-900">
-        <thead className="bg-neutral-50 text-xs font-bold leading-[18px] tracking-[0.02em] text-neutral-700 [&_th]:h-12 [&_th]:px-2">
+    <div className="min-w-0 [container-type:inline-size]">
+      <table aria-label="Câu hỏi AI phổ biến" className={`${styles.questions} w-full table-fixed text-center text-sm leading-[22px] text-neutral-900`}>
+        <thead className="bg-neutral-50 text-sm font-semibold leading-[22px] text-neutral-700 [&_th]:h-12 [&_th]:px-2">
           <tr>
             <th scope="col" className="w-12"><span className="sr-only">Chi tiết</span></th>
-            <th scope="col">Câu hỏi</th>
-            <th scope="col" className="w-[24%]">Bài giảng</th>
+            <th scope="col" className="text-left">Câu hỏi</th>
+            <th scope="col" className="w-[22%] text-left">Bài giảng</th>
             <th scope="col" className="w-20 lg:w-24">Số lần hỏi</th>
             <th scope="col" className="w-12 lg:w-16">
               <ThumbsUp size={20} className="mx-auto text-success-600" aria-hidden="true" />
@@ -38,7 +39,7 @@ export function TopQuestionsTable({ items }: { items: TopAiQuestion[] }) {
               <ThumbsDown size={20} className="mx-auto text-error-600" aria-hidden="true" />
               <span className="sr-only">Chưa hữu ích</span>
             </th>
-            <th scope="col" className="w-28 lg:w-44">Hỏi lần đầu</th>
+            <th scope="col" className="w-36">Hỏi lần đầu</th>
           </tr>
         </thead>
         <tbody>
@@ -60,16 +61,16 @@ export function TopQuestionsTable({ items }: { items: TopAiQuestion[] }) {
                       {isOpen ? <CaretDown size={20} /> : <CaretRight size={20} />}
                     </button>
                   </td>
-                  <td className="truncate" title={row.question}>{row.question || '—'}</td>
-                  <td className="truncate" title={row.lessonTitle}>{row.lessonTitle || '—'}</td>
-                  <td className="font-medium text-primary-700">{formatNumber(row.askCount)}</td>
-                  <td>{formatNumber(row.thumbsUp)}</td>
-                  <td>{formatNumber(row.thumbsDown)}</td>
-                  <td className="font-mono lg:whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
+                  <td className="py-3 text-left [overflow-wrap:anywhere]" title={row.question}>{row.question || '—'}</td>
+                  <td className="py-3 text-left [overflow-wrap:anywhere]" title={row.lessonTitle}>{row.lessonTitle || '—'}</td>
+                  <td className="font-medium text-primary-700">{formatNumber(row.askCount)}<span className={styles.caption}> lượt hỏi</span></td>
+                  <td><span className={styles.caption}>Hữu ích </span>{formatNumber(row.thumbsUp)}</td>
+                  <td><span className={styles.caption}>Chưa hữu ích </span>{formatNumber(row.thumbsDown)}</td>
+                  <td className="text-xs tabular-nums"><span className={styles.caption}>Hỏi lần đầu </span>{formatDateTime(row.createdAt)}</td>
                 </tr>
                 {isOpen && (
                   <tr id={detailId} className="bg-violet-50 text-left">
-                    <td colSpan={7} className="px-6 pb-5 pt-2 [overflow-wrap:anywhere]">
+                    <td colSpan={7} className="px-3 pb-4 pt-2 sm:px-5 [overflow-wrap:anywhere]">
                       <div className="space-y-4 rounded-xl border border-primary-100 bg-white p-4 motion-safe:animate-fade-in">
                         <div>
                           <p className="font-medium text-neutral-700">{row.lessonTitle}</p>
@@ -85,7 +86,7 @@ export function TopQuestionsTable({ items }: { items: TopAiQuestion[] }) {
                         {row.sources.length > 0 && (
                           <ul aria-label="Nguồn trích dẫn" className="space-y-2">
                             {row.sources.map((source, sourceIndex) => (
-                              <li key={sourceIndex} className="flex items-start gap-3 rounded-r-lg border-l-[3px] border-primary-700 bg-primary-50/60 p-3">
+                              <li key={sourceIndex} className="flex flex-col items-start gap-2 rounded-r-lg border-l-4 sm:flex-row border-primary-700 bg-primary-50/60 p-3">
                                 <span className="shrink-0 font-mono text-xs font-bold leading-[18px] tracking-[0.01em] text-primary-700">
                                   {formatSeconds(source.startTime)} – {formatSeconds(source.endTime)}
                                 </span>
