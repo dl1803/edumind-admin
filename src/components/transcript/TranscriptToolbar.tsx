@@ -40,15 +40,15 @@ export function TranscriptToolbar({
       ? "text-amber-800 bg-amber-50 border-amber-200"
       : resolvedVariant === "neutral"
       ? "text-neutral-600 bg-neutral-100 border-neutral-200"
-      : "text-purple-700 bg-purple-50 border-purple-200";
+      : "text-primary-700 bg-primary-50 border-primary-200";
 
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-purple-100 bg-purple-50/20 p-3.5 sm:p-4 shrink-0 overflow-hidden">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div className="relative w-44 sm:w-52">
+    <div className="shrink-0 space-y-3 border-b border-neutral-200 p-3 sm:p-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <div className="relative min-w-0 flex-1 basis-56">
           <MagnifyingGlass
-            size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600"
           />
           <input
             type="text"
@@ -65,33 +65,33 @@ export function TranscriptToolbar({
                 ? "Đang ở chế độ chỉnh sửa: tìm kiếm chỉ tô sáng từ khóa, không ẩn đoạn"
                 : undefined
             }
-            className="w-full rounded-xl border border-neutral-200 bg-white py-1.5 pl-8 pr-8 text-xs text-neutral-800 transition focus:border-purple-500 focus:outline-none"
+            className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-10 text-sm text-neutral-900 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-200"
           />
           {keyword && (
             <button
               type="button"
               onClick={() => onKeywordChange("")}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-400 transition hover:text-neutral-700"
+              className="absolute inset-y-0 right-0 grid size-10 place-items-center text-neutral-600 hover:text-neutral-900"
             >
               <X size={12} weight="bold" />
             </button>
           )}
         </div>
 
-        <label className="flex items-center gap-1.5 cursor-pointer text-xs text-neutral-600 select-none shrink-0">
+        <label className="flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-neutral-700">
           <input
             type="checkbox"
             checked={autoScroll}
             onChange={(e) => onAutoScrollChange(e.target.checked)}
-            className="w-3.5 h-3.5 accent-purple-600 rounded cursor-pointer"
+            className="size-4 cursor-pointer accent-primary-700"
           />
           <span>Tự động cuộn</span>
         </label>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0 ml-auto">
-        <span className="text-[11px] text-neutral-500 font-sans whitespace-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs leading-[18px] text-neutral-600">
           <strong className="text-neutral-900 font-mono tabular-nums font-semibold">
             {totalSegments}
           </strong>{" "}
@@ -111,7 +111,7 @@ export function TranscriptToolbar({
           )}
         </span>
 
-        <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap shrink-0 ${badgeClass}`}>
+        <span className={`text-xs font-semibold px-2 py-1 rounded-lg border  ${badgeClass}`}>
           {resolvedLabel}
         </span>
       </div>
