@@ -4,11 +4,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { toast } from "@/hooks/useToast";
 import { settingsService } from "@/services/settings.service";
 import type { SystemSettings, UpdateSettingsResult } from "@/types/settings.types";
+import SettingsPage from "@/app/(dashboard)/settings/page";
 import { SettingsForm } from "../SettingsForm";
 
 jest.mock("@/services/settings.service", () => ({
   ...jest.requireActual("@/services/settings.service"),
-  settingsService: { updateSettings: jest.fn() },
+  settingsService: { getSettings: jest.fn(), updateSettings: jest.fn() },
 }));
 
 jest.mock("@/hooks/useToast", () => ({
@@ -125,4 +126,68 @@ it("báo thiếu quyền 403 và giữ giá trị nháp để người dùng có
   expect(model).toHaveValue("model-example-a");
   expect(saveButton()).toBeDisabled();
   expect(unloadAttempt()).toBe(false);
+});
+
+it("ẩn cả cấu hình đã lưu trong cache khi GET trả 403", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["admin-settings"], settings);
+  jest.mocked(settingsService.getSettings).mockRejectedValueOnce({ response: { status: 403 } });
+  render(<QueryClientProvider client={client}><SettingsPage /></QueryClientProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Bạn không có quyền thực hiện");
+  expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+  expect(screen.queryByDisplayValue("model-example-a")).not.toBeInTheDocument();
+  expect(updateSettings).not.toHaveBeenCalled();
+});
+
+it("chỉ đánh dấu trường khác giá trị gốc và hoàn tác trên cả hai tab mà không gửi", async () => {
+  const click = renderSettings();
+  const primary = screen.getByLabelText("AI chính");
+  const fallback = screen.getByLabelText("AI dự phòng");
+  fireEvent.change(primary, { target: { value: "changed" } });
+  fireEvent.change(fallback, { target: { value: "another" } });
+  await waitFor(() => expect(screen.getAllByText("Đã thay đổi")).toHaveLength(2));
+  fireEvent.change(primary, { target: { value: settings.llm_primary_model } });
+  await waitFor(() => expect(screen.getAllByText("Đã thay đổi")).toHaveLength(1));
+  await click(screen.getByRole("tab", { name: "Thanh toán" }));
+  await click(screen.getByRole("button", { name: "Hoàn tác thay đổi" }));
+  expect(screen.queryByText("Đã thay đổi")).not.toBeInTheDocument();
+  expect(fallback).toHaveValue(settings.llm_fallback_model);
+  expect(saveButton()).toBeDisabled();
+  expect(updateSettings).not.toHaveBeenCalled();
+});
+
+it("đưa focus về lỗi máy chủ trên tab khác và giữ giá trị khi gửi một khóa", async () => {
+  updateSettings.mockRejectedValueOnce({ response: { status: 400, data: { error: {
+    code: "INVALID_SETTING_VALUE", details: { llm_primary_model: "Mô hình chưa khả dụng" },
+  } } } });
+  const click = renderSettings();
+  const model = screen.getByLabelText("AI chính");
+  Object.defineProperty(model, "scrollIntoView", { value: jest.fn() });
+  fireEvent.change(model, { target: { value: "new-model" } });
+  await click(screen.getByRole("tab", { name: "Thanh toán" }));
+  await click(saveButton());
+  await waitFor(() => expect(model).toHaveFocus());
+  expect(screen.getByRole("alert")).toHaveTextContent("Mô hình chưa khả dụng");
+  expect(model).toHaveValue("new-model");
+  expect(updateSettings.mock.calls).toEqual([[{ llm_primary_model: "new-model" }]]);
+});
+
+it("chỉ có tab video khi thiếu các nhóm khác, đổi MB về byte và chặn lần bấm tiếp theo", async () => {
+  let finish!: (result: UpdateSettingsResult) => void;
+  updateSettings.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SettingsForm settings={{ upload_max_part_bytes: 8 * 1024 ** 2 }} />
+    </QueryClientProvider>
+  );
+  expect(screen.getAllByRole("tab")).toHaveLength(1);
+  expect(screen.getByRole("tab", { name: "Video và lưu trữ" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "12" } });
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(saveButton()).toHaveAttribute("aria-busy", "true"));
+  fireEvent.click(saveButton());
+  expect(updateSettings.mock.calls).toEqual([[{ upload_max_part_bytes: 12 * 1024 ** 2 }]]);
+  await act(async () => { finish({ updatedKeys: ["upload_max_part_bytes"], message: "OK" }); });
+  await waitFor(() => expect(saveButton()).toHaveAttribute("aria-busy", "false"));
 });
