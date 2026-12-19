@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { FolderPlus, X, Plus } from "@phosphor-icons/react";
+import { DialogSurface } from "@/components/ui/Modal";
 
 interface AddChapterModalProps {
   open: boolean;
@@ -76,9 +77,7 @@ export function AddChapterModal({
       />
 
       {/* Centered Modal */}
-      <div
-        role="dialog"
-        aria-modal="true"
+      <DialogSurface
         aria-labelledby="add-chapter-heading"
         className="relative z-10 max-h-full w-full max-w-[480px] overflow-y-auto rounded-2xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.16)] motion-safe:animate-fade-in"
       >
@@ -167,7 +166,7 @@ export function AddChapterModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogSurface>
     </div>,
     document.body
   );

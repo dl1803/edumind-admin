@@ -55,7 +55,7 @@ export function AiAnalyticsView({ data }: { data: AiAnalytics }) {
         {days.length === 0 ? (
           <p className={emptyStyle}>Chưa có câu hỏi AI trong khoảng thời gian này.</p>
         ) : (
-          <ResponsiveContainer width="100%" height={248}>
+          <ResponsiveContainer width="100%" height={248} className="overflow-clip">
             <BarChart data={days} margin={{ top: 12, right: 24, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="#EDE9FE" strokeDasharray="4 4" />
               <XAxis {...AXIS} dataKey="date" interval="preserveStartEnd" tickFormatter={chartDate} minTickGap={20} />
