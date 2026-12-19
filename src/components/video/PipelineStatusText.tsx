@@ -1,12 +1,13 @@
+import { CheckCircle, CircleDashed, CloudArrowUp, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import type { VideoOverallStatus } from "@/types/video.types";
 
 export const PIPELINE_STATUS_DISPLAY: Record<VideoOverallStatus, { label: string; textClassName: string }> = {
-  uploading: { label: "Đang tải lên", textClassName: "text-amber-700" },
-  uploaded: { label: "Chờ xử lý", textClassName: "text-slate-500" },
-  processing: { label: "Đang xử lý", textClassName: "text-amber-700" },
-  completed: { label: "Hoàn tất", textClassName: "text-emerald-700" },
-  failed: { label: "Lỗi", textClassName: "text-rose-700" },
+  uploading: { label: "Đang tải lên", textClassName: "bg-blue-50 text-blue-800" },
+  uploaded: { label: "Chờ xử lý", textClassName: "bg-neutral-100 text-neutral-700" },
+  processing: { label: "Đang xử lý", textClassName: "bg-primary-50 text-primary-800" },
+  completed: { label: "Hoàn tất", textClassName: "bg-emerald-50 text-emerald-800" },
+  failed: { label: "Lỗi", textClassName: "bg-error-100 text-error-700" },
 };
 
 interface PipelineStatusTextProps {
@@ -17,9 +18,19 @@ interface PipelineStatusTextProps {
 export function PipelineStatusText({ status, className }: PipelineStatusTextProps) {
   const display = PIPELINE_STATUS_DISPLAY[status] ?? {
     label: status || "Không xác định",
-    textClassName: "text-slate-500",
+    textClassName: "bg-neutral-100 text-neutral-700",
   };
 
-  return <span className={cn("text-xs font-medium whitespace-nowrap", display.textClassName, className)}>{display.label}</span>;
+  const Icon = {
+    uploading: CloudArrowUp, uploaded: CircleDashed, processing: Sparkle,
+    completed: CheckCircle, failed: WarningCircle,
+  }[status] ?? CircleDashed;
+
+  return (
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium leading-[18px]", display.textClassName, className)}>
+      <Icon size={16} aria-hidden="true" />
+      {display.label}
+    </span>
+  );
 }
 

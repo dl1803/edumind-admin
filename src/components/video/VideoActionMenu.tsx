@@ -47,6 +47,7 @@ export function VideoActionMenu({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        menuRef.current?.querySelector("button")?.focus();
         handleClose();
       }
     }
@@ -62,35 +63,35 @@ export function VideoActionMenu({
   }, [isOpen, handleClose]);
 
   return (
-    <div className="relative inline-block text-left" ref={menuRef}>
+    <div className="relative grid size-10 place-items-center text-left" ref={menuRef}>
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`p-1 rounded-lg transition cursor-pointer ${
+        className={`grid size-10 place-items-center rounded-lg transition-colors focus-visible:outline-primary-700 ${
           isOpen
-            ? "text-purple-700 bg-purple-100 ring-2 ring-purple-300"
-            : "text-neutral-400 hover:text-purple-700 hover:bg-purple-50"
+            ? "text-primary-700 bg-primary-100 ring-2 ring-primary-300"
+            : "text-neutral-600 hover:text-primary-700 hover:bg-primary-50"
         }`}
         title="Tùy chọn thao tác"
         aria-haspopup="true"
         aria-expanded={isOpen}
       >
-        <DotsThreeVertical size={16} weight="bold" />
+        <DotsThreeVertical size={20} weight="bold" />
       </button>
 
       {isOpen && (
         <div
           className={`absolute right-0 ${
             dropUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
-          } w-48 bg-white rounded-xl shadow-2xl border border-purple-100 ring-1 ring-black/5 p-1.5 z-50 text-xs space-y-0.5 text-left animate-in fade-in zoom-in-95 duration-100`}
+          } w-48 bg-white rounded-xl shadow-lg border border-neutral-200 ring-1 ring-black/5 p-1 z-50 text-sm space-y-0.5 text-left animate-in fade-in zoom-in-95 duration-100`}
         >
           <Link
             href={`/videos/pipeline?videoId=${encodeURIComponent(video.videoId)}`}
             onClick={() => setIsOpen(false)}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-neutral-700 hover:bg-purple-50 hover:text-purple-800 font-medium transition"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-neutral-700 hover:bg-primary-50 hover:text-primary-800 font-medium transition"
           >
-            <Cpu size={14} className="text-purple-600" />
-            <span>Tiến trình Pipeline</span>
+            <Cpu size={14} className="text-primary-600" />
+            <span>Xem tiến trình</span>
           </Link>
         </div>
       )}
