@@ -35,7 +35,7 @@ function LoginFormContent() {
     resolver: zodResolver(loginSchema),
     mode: 'onBlur',
     defaultValues: {
-      email: 'admin@edumind.edu.vn',
+      email: '',
       password: '',
       rememberMe: true,
     },
@@ -217,15 +217,9 @@ function LoginFormContent() {
                 />
                 Ghi nhớ đăng nhập
               </label>
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                }}
-                className="font-medium text-primary-700 hover:text-primary-900 hover:underline"
-              >
-                Quên mật khẩu?
-              </a>
+              <span className="text-xs text-neutral-500">
+                Liên hệ quản trị hệ thống nếu quên mật khẩu
+              </span>
             </div>
 
             <button

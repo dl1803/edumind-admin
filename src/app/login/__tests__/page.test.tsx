@@ -55,11 +55,9 @@ beforeEach(() => {
 
 it('giữ mặc định, cho phép hiện và ẩn mật khẩu mà không gửi form', () => {
   const { emailField, passwordField, remember } = renderLogin();
-  expect(emailField).toHaveValue('admin@edumind.edu.vn');
+  expect(emailField).toHaveValue('');
   expect(remember).toBeChecked();
-  const forgot = screen.getByRole('link', { name: 'Quên mật khẩu?' });
-  expect(forgot).toHaveAttribute('href', '#');
-  expect(fireEvent.click(forgot)).toBe(false);
+  expect(screen.getByText('Liên hệ quản trị hệ thống nếu quên mật khẩu')).toBeVisible();
   expect(mockReplace).not.toHaveBeenCalled();
   expect(passwordField).toHaveValue('');
   expect(passwordField).toHaveAttribute('type', 'password');
