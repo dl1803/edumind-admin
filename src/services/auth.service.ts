@@ -6,7 +6,7 @@ import { LoginPayload, LoginResponse, AuthUser, RefreshResponse }
   from '@/types/auth.types';
 import { API_BASE_URL } from '@/lib/constants';
 
-const isUseMock = () => process.env.NEXT_PUBLIC_USE_MOCK !== 'false';
+const isUseMock = () => process.env.NEXT_PUBLIC_USE_MOCK === 'true';
 
 export const authService = {
   async login(payload: LoginPayload): Promise<LoginResponse> {
