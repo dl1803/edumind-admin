@@ -44,3 +44,28 @@ Hệ thống Quản trị & Điều hành nền tảng học trực tuyến thô
    ```bash
    npm run build
    ```
+
+## Triển khai Production
+
+1. Tạo file `.env.production` ở thư mục gốc (file này đã được gitignore, không commit):
+   ```env
+   NEXT_PUBLIC_API_BASE_URL=<URL API production, kết thúc bằng /api>
+   NEXT_PUBLIC_APP_NAME=EduMind Admin
+   NEXT_PUBLIC_USE_MOCK=false
+   NEXT_PUBLIC_USE_MOCK_TRANSCRIPT=false
+   NEXT_PUBLIC_USE_MOCK_QUESTION=false
+   NEXT_PUBLIC_USE_MOCK_EXERCISE=false
+   NEXT_PUBLIC_USE_MOCK_REPORTS=false
+   ```
+   Bắt buộc đặt `NEXT_PUBLIC_USE_MOCK=false`, nếu thiếu hệ thống sẽ đăng nhập bằng dữ liệu giả. Các cờ chuyên biệt cũng đặt `false` để tránh biến môi trường sẵn có ghi đè.
+2. Các biến `NEXT_PUBLIC_*` được nhúng vào bản build. Khi đổi giá trị phải build lại.
+3. Build và chạy:
+   ```bash
+   npm ci
+   npm run lint
+   npm run build
+   npm run start
+   ```
+   Ứng dụng chạy tại cổng 3000.
+4. Backend phải cho phép CORS với origin mà Web Admin được truy cập.
+5. Nếu Web Admin chạy qua HTTPS thì URL API cũng phải là HTTPS (trình duyệt chặn nội dung hỗn hợp).
