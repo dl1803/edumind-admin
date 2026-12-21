@@ -40,7 +40,14 @@ export function RevenueLineChart({
   const axisStyle = isRevenue
     ? { stroke: '#737373', fontSize: 12, fontFamily: 'var(--font-jetbrains-mono), monospace', letterSpacing: '0.01em' }
     : { stroke: '#525252', fontSize: 12, fontFamily: 'var(--font-inter), sans-serif' };
-  const useMillions = isRevenue && data.some(({ revenue }) => revenue >= 1_000_000);
+  const maxRevenue = data.reduce((max, point) => Math.max(max, Number(point.revenue) || 0), 0);
+  const isAllZero = maxRevenue === 0;
+  const useMillions = maxRevenue >= 1_000_000 || isAllZero;
+  const formatYAxisTick = (val: number) =>
+    useMillions
+      ? formatNumber(Number((val / 1_000_000).toFixed(2)))
+      : formatNumber(val);
+  const axisLineStroke = isRevenue ? '#D8B4FE' : '#D4D4D4';
   const showMarkers = data.length <= 31;
   const gradientId = isRevenue ? 'dailyRevenueGrad' : 'chartRevenueGrad';
 
@@ -94,7 +101,7 @@ export function RevenueLineChart({
       {!isRevenue && (
         <div className="mb-4 flex items-center gap-2 text-xs leading-[18px] text-neutral-700">
           <span aria-hidden="true" className="size-2 rounded-full bg-primary-700" />
-          Doanh thu (triệu đồng)
+          Doanh thu ({useMillions ? 'triệu đồng' : 'đồng'})
         </div>
       )}
       {data.length === 0 ? (
@@ -120,7 +127,7 @@ export function RevenueLineChart({
                 dataKey="date"
                 {...axisStyle}
                 height={isRevenue ? 36 : undefined}
-                axisLine={{ stroke: isRevenue ? '#E9D5FF' : '#E5E5E5' }}
+                axisLine={{ stroke: axisLineStroke }}
                 minTickGap={isRevenue ? 32 : 16}
                 interval="preserveStartEnd"
                 tickMargin={8}
@@ -129,12 +136,14 @@ export function RevenueLineChart({
               <YAxis
                 {...axisStyle}
                 hide={singlePoint}
-                width={isRevenue ? (useMillions ? 56 : 88) : undefined}
+                domain={isAllZero ? [0, 4_000_000] : [0, 'auto']}
+                ticks={isAllZero ? [0, 1_000_000, 2_000_000, 3_000_000, 4_000_000] : undefined}
+                allowDecimals={useMillions}
+                width={useMillions ? 56 : 88}
+                tickMargin={8}
                 tickLine={false}
-                axisLine={false}
-                tickFormatter={isRevenue
-                  ? (val) => formatNumber(useMillions ? val / 1_000_000 : val)
-                  : (val) => String(val / 1_000_000).replace('.', ',')}
+                axisLine={{ stroke: axisLineStroke }}
+                tickFormatter={formatYAxisTick}
               />
               {!singlePoint && <Tooltip content={<CustomTooltip />} />}
               <Area
