@@ -35,7 +35,6 @@ function renderLogin() {
   return {
     emailField: screen.getByLabelText(/Email/i, { selector: 'input' }),
     passwordField: screen.getByLabelText(/Mật khẩu/i, { selector: 'input' }),
-    remember: screen.getByRole('checkbox'),
     submit: screen.getByRole('button', { name: /^Đăng nhập/i }),
   };
 }
@@ -54,10 +53,11 @@ beforeEach(() => {
 });
 
 it('giữ mặc định, cho phép hiện và ẩn mật khẩu mà không gửi form', () => {
-  const { emailField, passwordField, remember } = renderLogin();
+  const { emailField, passwordField } = renderLogin();
   expect(emailField).toHaveValue('');
-  expect(remember).toBeChecked();
-  expect(screen.getByText('Liên hệ quản trị hệ thống nếu quên mật khẩu')).toBeVisible();
+  expect(emailField).toHaveAttribute('placeholder', 'Nhập email quản trị viên');
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.queryByText(/quên mật khẩu/i)).not.toBeInTheDocument();
   expect(mockReplace).not.toHaveBeenCalled();
   expect(passwordField).toHaveValue('');
   expect(passwordField).toHaveAttribute('type', 'password');
@@ -84,14 +84,12 @@ it.each<[number, string]>([
   [503, 'Mất kết nối máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.'],
 ])('giữ dữ liệu và cho phép gửi lại sau lỗi %i', async (status, message) => {
   login.mockRejectedValueOnce({ response: { status } });
-  const { emailField, passwordField, remember, submit } = fillLogin();
-  fireEvent.click(remember);
+  const { emailField, passwordField, submit } = fillLogin();
   fireEvent.click(submit);
   expect(await screen.findByText(message)).toBeVisible();
-  expect(login).toHaveBeenCalledWith({ email, password, rememberMe: false });
+  expect(login).toHaveBeenCalledWith({ email, password, rememberMe: true });
   expect(emailField).toHaveValue(email);
   expect(passwordField).toHaveValue(password);
-  expect(remember).not.toBeChecked();
   await waitFor(() => expect(submit).toBeEnabled());
   expect(mockReplace).not.toHaveBeenCalled();
   fireEvent.focus(passwordField);

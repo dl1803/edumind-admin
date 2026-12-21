@@ -157,7 +157,7 @@ function LoginFormContent() {
                 id="email"
                 onFocus={clearServerError}
                 type="email"
-                placeholder="admin@edumind.edu.vn"
+                placeholder="Nhập email quản trị viên"
                 disabled={isSubmitting}
                 aria-required="true"
                 aria-invalid={Boolean(errors.email || serverError)}
@@ -208,25 +208,11 @@ function LoginFormContent() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm leading-[22px]">
-              <label className="flex cursor-pointer items-center gap-2 text-neutral-700">
-                <input
-                  {...register('rememberMe')}
-                  type="checkbox"
-                  className="size-5 cursor-pointer rounded accent-primary-700"
-                />
-                Ghi nhớ đăng nhập
-              </label>
-              <span className="text-xs text-neutral-500">
-                Liên hệ quản trị hệ thống nếu quên mật khẩu
-              </span>
-            </div>
-
             <button
               type="submit"
               disabled={isSubmitting || loginMutation.isPending}
               aria-busy={isSubmitting || loginMutation.isPending}
-              className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 active:bg-primary-900 disabled:cursor-wait disabled:bg-primary-800"
+              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 active:bg-primary-900 disabled:cursor-wait disabled:bg-primary-800"
             >
               {isSubmitting || loginMutation.isPending ? (
                 <>
