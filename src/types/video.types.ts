@@ -190,4 +190,40 @@ export interface BackendPipelineListResponse {
   totalPages?: number;
 }
 
+export interface SummarizeLessonOptions {
+  scope?: "full" | "chapter";
+  chapterId?: string | null;
+  forceRegenerate?: boolean;
+}
+
+export interface KeyTimestamp {
+  label: string;
+  startTime: number;
+  endTime: number;
+}
+
+export interface LessonSummary {
+  summary: string;
+  keyTimestamps: KeyTimestamp[];
+  isCached: boolean;
+  generatedAt: string;
+  summariesRemaining: number;
+  dailyLimit: number;
+}
+
+export interface BackendKeyTimestamp {
+  label: string;
+  start_time: number;
+  end_time: number;
+}
+
+export interface BackendSummarizeResponse {
+  summary: string;
+  key_timestamps?: BackendKeyTimestamp[];
+  is_cached?: boolean;
+  generated_at?: string;
+  summaries_remaining?: number;
+  daily_limit?: number;
+}
+
 

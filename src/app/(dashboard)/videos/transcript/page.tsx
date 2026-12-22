@@ -1062,6 +1062,7 @@ function TranscriptContent() {
       <VideoSummaryDrawer
         video={{
           videoId: data.videoId,
+          lessonId: data.lessonId ?? "",
           videoTitle: data.videoTitle,
           lessonTitle: data.lessonTitle || "—",
           courseTitle: data.courseTitle,

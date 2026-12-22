@@ -21,16 +21,19 @@ import {
   BackendPipelineStatus,
   BackendPipelineStep,
   BackendRetryPipelineResponse,
+  BackendSummarizeResponse,
   CancelUploadResponse,
   CompleteUploadRequest,
   CompleteUploadResponse,
   InitUploadRequest,
   InitUploadResponse,
+  LessonSummary,
   PartUrlRequest,
   PartUrlResponse,
   PipelineStep,
   PipelineStepName,
   PipelineStepStatus,
+  SummarizeLessonOptions,
   VideoListItem,
   VideoListParams,
   VideoOverallStatus,
@@ -302,5 +305,42 @@ export const videoService = {
       return mockCancelPipeline(videoId);
     }
     return videoService.cancelUpload(videoId);
+  },
+
+  async summarizeLesson(
+    lessonId: string,
+    options?: SummarizeLessonOptions,
+    signal?: AbortSignal
+  ): Promise<LessonSummary> {
+    if (isVideoMockEnabled()) {
+      throw new Error("Chế độ dữ liệu mẫu không gọi API tóm tắt AI.");
+    }
+    const response = await apiClient.post<unknown>(
+      `/lessons/${encodeURIComponent(lessonId)}/summarize`,
+      {
+        scope: options?.scope ?? "full",
+        ...(options?.chapterId ? { chapter_id: options.chapterId } : {}),
+        force_regenerate: Boolean(options?.forceRegenerate),
+      },
+      { ...(signal && { signal }) }
+    );
+    const raw = unwrap<BackendSummarizeResponse>(response.data, "summary");
+    if (!raw || typeof raw !== "object" || typeof raw.summary !== "string") {
+      throw new Error("Phản hồi tóm tắt bài giảng không đúng định dạng hợp đồng.");
+    }
+    return {
+      summary: raw.summary,
+      keyTimestamps: Array.isArray(raw.key_timestamps)
+        ? raw.key_timestamps.map((item) => ({
+            label: item.label,
+            startTime: item.start_time,
+            endTime: item.end_time,
+          }))
+        : [],
+      isCached: Boolean(raw.is_cached),
+      generatedAt: raw.generated_at ?? "",
+      summariesRemaining: raw.summaries_remaining ?? 0,
+      dailyLimit: raw.daily_limit ?? 0,
+    };
   },
 };
