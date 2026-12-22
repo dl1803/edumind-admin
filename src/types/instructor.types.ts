@@ -55,6 +55,7 @@ export interface InstructorStats {
   activeCount: number;
   suspendedCount: number;
   totalCourses: number;
+  totalStudents?: number;
 }
 
 export interface DeleteInstructorResponse {
