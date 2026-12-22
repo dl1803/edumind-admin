@@ -222,11 +222,13 @@ export const videoService = {
     }
     const page = params?.page ?? 1;
     const pageSize = params?.limit ?? DEFAULT_VIDEO_PAGE_SIZE;
+    const search = params?.search?.trim();
     const response = await apiClient.get<unknown>("/admin/pipeline", {
       params: {
         page,
         page_size: pageSize,
         ...(params?.status ? { status: params.status } : {}),
+        ...(search ? { search } : {}),
       },
     });
 

@@ -104,7 +104,8 @@ export const categoryService = {
   async updateCategory(id: string, values: CategoryFormValues): Promise<Category> {
     if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
       const response = await apiClient.put<CategoryResponse>(
-        `/admin/categories/${encodeURIComponent(id)}`, { name: values.name }
+        `/admin/categories/${encodeURIComponent(id)}`,
+        { name: values.name, slug: values.slug, description: values.description || undefined }
       );
       return mapCategory(response.data);
     }
