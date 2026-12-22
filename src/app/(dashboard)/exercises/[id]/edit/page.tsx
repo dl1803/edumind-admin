@@ -32,17 +32,6 @@ export default function EditExercisePage() {
     [exercise]
   );
 
-  if (!isExerciseMockEnabled()) {
-    return (
-      <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6">
-        <TopBarContent breadcrumb={<EditBreadcrumb />} />
-        <h1 className="text-lg font-semibold">Chưa hỗ trợ mở bài tập để chỉnh sửa</h1>
-        <p className="text-sm text-neutral-600">Hệ thống chưa hỗ trợ đọc chi tiết bài tập đã lưu. Hãy giữ lại mã bài tập để đối chiếu.</p>
-        <Link className="inline-block text-sm font-medium text-primary-700" href="/exercises">Về Bài tập &amp; Kiểm tra</Link>
-      </div>
-    );
-  }
-
   if (isLoading) {
     return (
       <div className="mx-auto max-w-[800px] space-y-6">
@@ -84,7 +73,7 @@ export default function EditExercisePage() {
       key={exercise.id}
       exerciseId={exercise.id}
       initialValues={initialValues}
-      status={exercise.status}
+      status={isExerciseMockEnabled() ? exercise.status : undefined}
     />
   );
 }

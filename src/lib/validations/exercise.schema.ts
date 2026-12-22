@@ -18,7 +18,7 @@ const exerciseQuestionSchema = z.object({
   id: z.string(),
   type: z.enum(QUESTION_TYPES),
   content: z.string(),
-  difficulty: z.enum(DIFFICULTIES),
+  difficulty: z.enum(DIFFICULTIES).optional(),
   courseId: z.string().nullish(),
   lessonId: z.string().nullish(),
   lessonTitle: z.string().nullable(),

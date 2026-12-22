@@ -166,3 +166,9 @@ export async function mockUpdateExercise(id: string, payload: ExercisePayload): 
   mockExercisesDb = mockExercisesDb.map((item, position) => (position === index ? updated : item));
   return toExercise(updated);
 }
+
+export async function mockDeleteExercise(id: string): Promise<void> {
+  await delay(400);
+  findMockExerciseIndex(id);
+  mockExercisesDb = mockExercisesDb.filter((item) => item.id !== id);
+}

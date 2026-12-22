@@ -30,6 +30,7 @@ export interface Exercise {
   durationMinutes: number;
   passingScore: number;
   maxAttempts: number;
+  attemptsCount?: number;
   status: ExerciseStatus;
 }
 
@@ -54,8 +55,8 @@ export const IN_VIDEO_QUIZ_QUESTION_TYPES: readonly QuestionType[] = ["single_ch
 
 export type ExerciseQuestionSummary = Pick<
   Question,
-  "id" | "type" | "content" | "difficulty" | "lessonTitle"
-> & Partial<Pick<Question, "courseId" | "lessonId">>;
+  "id" | "type" | "content" | "lessonTitle"
+> & Partial<Pick<Question, "difficulty" | "courseId" | "lessonId">>;
 
 export interface ExerciseDetail extends Exercise {
   questions: ExerciseQuestionSummary[];
@@ -83,6 +84,62 @@ export interface BackendExamBody {
   passing_score: number;
   max_attempts: number;
   question_ids: string[];
+}
+
+export interface BackendExamListItem {
+  id: string;
+  title: string;
+  lesson_id?: string | null;
+  lesson_title?: string | null;
+  course_id?: string | null;
+  course_title?: string | null;
+  exam_type: ExamType;
+  trigger_timestamp?: number | null;
+  time_limit: number;
+  passing_score: number;
+  max_attempts: number;
+  total_questions?: number;
+  attempts_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendExamListResponse {
+  data: BackendExamListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface BackendExamQuestionItem {
+  question_id: string;
+  order: number;
+  points: number;
+  type: QuestionType;
+  content: string;
+  theory_timestamp?: number | null;
+}
+
+export interface BackendExamDetail {
+  id: string;
+  title: string;
+  lesson_id?: string | null;
+  course_id?: string | null;
+  exam_type: ExamType;
+  trigger_timestamp?: number | null;
+  time_limit: number;
+  passing_score: number;
+  max_attempts: number;
+  questions?: BackendExamQuestionItem[];
+  total_questions?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendExamDeleteResponse {
+  message: string;
+  exam_id: string;
 }
 
 export function getAllowedQuestionTypes(examType: ExamType): readonly QuestionType[] {

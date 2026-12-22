@@ -93,8 +93,8 @@ function LoginFormContent() {
   const normalClass = 'border-neutral-300 hover:border-primary-300 focus:border-primary-700';
 
   return (
-    <main className="flex min-h-screen gap-6 bg-white p-4 sm:p-6">
-      <aside className="relative isolate hidden w-[46%] shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-950 to-primary-950 p-6 text-white xl:px-12 [@media(min-width:1024px)_and_(min-height:720px)]:flex">
+    <main className="flex min-h-screen flex-col gap-6 bg-white p-4 sm:p-6 lg:flex-row">
+      <aside className="relative isolate flex w-full shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-950 to-primary-950 p-6 text-white lg:w-[46%] xl:px-12">
         <svg aria-hidden="true" viewBox="0 0 640 852" preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 -z-10 size-full text-primary-300">
           <g fill="none" stroke="currentColor" strokeOpacity=".2">
@@ -125,7 +125,7 @@ function LoginFormContent() {
           width={1280}
           height={960}
           sizes="(min-width: 1600px) 640px, 44vw"
-          className="h-auto max-h-[calc(100vh-448px)] w-auto max-w-[min(100%,640px)] object-contain [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent),linear-gradient(transparent,black_10%,black_88%,transparent)] [mask-composite:intersect]"
+          className="h-auto max-h-[max(180px,calc(100vh-420px))] w-auto max-w-[min(100%,640px)] object-contain [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent),linear-gradient(transparent,black_10%,black_88%,transparent)] [mask-composite:intersect]"
         />
         <p className="flex w-full max-w-[640px] items-center justify-center gap-3 border-t border-primary-300/25 pt-5 text-base font-semibold leading-6">
           <GraduationCap size={24} weight="duotone" aria-hidden="true" className="shrink-0 text-primary-200" />

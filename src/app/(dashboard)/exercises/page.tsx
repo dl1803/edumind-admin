@@ -9,12 +9,14 @@ import {
   GraduationCap,
   PencilSimple,
   Plus,
+  Trash,
   Video,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { DataTable } from "@/components/data-table/DataTable";
 import { DataTableColumn } from "@/components/data-table/types";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { StatusText } from "@/components/ui/StatusText";
 import styles from "@/components/question/BankTable.module.css";
 import { BankListSkeleton } from "@/components/question/BankListSkeleton";
@@ -22,7 +24,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { useCourses } from "@/hooks/useCourses";
 import { useDebounce } from "@/hooks/useDebounce";
 import { isExerciseMockEnabled } from "@/services/exercise.service";
-import { useExercises } from "@/hooks/useExercises";
+import { useDeleteExercise, useExercises } from "@/hooks/useExercises";
 import { APP_CONFIG } from "@/lib/constants";
 import {
   EXAM_TYPES,
@@ -84,6 +86,7 @@ function parseParams(source: { get(name: string): string | null }): ExercisePage
 }
 
 function ExercisesContent() {
+  const showStatus = isExerciseMockEnabled();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -136,12 +139,14 @@ function ExercisesContent() {
       search: params.search,
       examType: params.examType,
       courseId: params.courseId,
-      status: params.status,
+      ...(showStatus ? { status: params.status } : {}),
     }),
-    [params.page, params.pageSize, params.search, params.examType, params.courseId, params.status]
+    [params.page, params.pageSize, params.search, params.examType, params.courseId, params.status, showStatus]
   );
 
   const { data, isLoading, isError, refetch } = useExercises(listParams);
+  const deleteMutation = useDeleteExercise();
+  const [exerciseToDelete, setExerciseToDelete] = useState<Exercise | null>(null);
 
   useEffect(() => {
     if (!isLoading && data) {
@@ -174,7 +179,24 @@ function ExercisesContent() {
     updateParams({ search: "", examType: "", courseId: "", status: "", page: 1 });
   };
 
-  const isFiltered = Boolean(searchInput.trim() || params.examType || params.courseId || params.status);
+  const handleConfirmDelete = () => {
+    if (!exerciseToDelete || deleteMutation.isPending) return;
+    deleteMutation.mutate(exerciseToDelete.id, {
+      onSuccess: () => {
+        setExerciseToDelete(null);
+        if (items.length === 1 && params.page > 1) {
+          updateParams({ page: params.page - 1 });
+        }
+      },
+      onError: () => {
+        setExerciseToDelete(null);
+      },
+    });
+  };
+
+  const isFiltered = Boolean(
+    searchInput.trim() || params.examType || params.courseId || (showStatus && params.status)
+  );
 
   const columns: DataTableColumn<Exercise>[] = [
     {
@@ -205,17 +227,18 @@ function ExercisesContent() {
       header: "Bài giảng / Khóa học",
       cell: (row) => {
         if (row.examType === "end_course_exam") {
+          const courseLabel = row.courseTitle || "—";
           return (
             <div className="flex items-center justify-center gap-2 text-sm font-medium text-neutral-800">
               <GraduationCap size={14} className="shrink-0 text-purple-600" />
-              <span title={row.courseTitle} className="line-clamp-2 [overflow-wrap:anywhere]">
-                {row.courseTitle}
+              <span title={courseLabel} className="line-clamp-2 [overflow-wrap:anywhere]">
+                {courseLabel}
               </span>
             </div>
           );
         }
 
-        const primaryLabel = row.lessonTitle ?? row.courseTitle;
+        const primaryLabel = row.lessonTitle ?? (row.courseTitle || "—");
 
         return (
           <div>
@@ -229,9 +252,11 @@ function ExercisesContent() {
                 {primaryLabel}
               </span>
             </div>
-            <p title={row.courseTitle} className="mt-1 line-clamp-2 text-xs text-neutral-600 [overflow-wrap:anywhere]">
-              {row.courseTitle}
-            </p>
+            {row.courseTitle && (
+              <p title={row.courseTitle} className="mt-1 line-clamp-2 text-xs text-neutral-600 [overflow-wrap:anywhere]">
+                {row.courseTitle}
+              </p>
+            )}
           </div>
         );
       },
@@ -271,27 +296,43 @@ function ExercisesContent() {
         </>
       ),
     },
-    {
-      key: "status",
-      className: styles.status,
-      header: "Trạng thái",
-      cell: (row) => (
-        <StatusText list status={row.status} labelOverride={EXERCISE_STATUS_LABELS[row.status]} />
-      ),
-    },
+    ...(showStatus
+      ? [
+          {
+            key: "status",
+            className: styles.status,
+            header: "Trạng thái",
+            cell: (row: Exercise) => (
+              <StatusText list status={row.status} labelOverride={EXERCISE_STATUS_LABELS[row.status]} />
+            ),
+          },
+        ]
+      : []),
     {
       key: "actions",
       header: "Thao tác",
-      width: "88px",
+      width: "100px",
       cell: (row) => (
-        <Link
-          href={`/exercises/${row.id}/edit`}
-          className="mx-auto flex size-9 shrink-0 items-center justify-center rounded-lg text-neutral-700 transition hover:bg-purple-50 hover:text-purple-700"
-          title="Sửa bài tập"
-          aria-label="Sửa bài tập"
-        >
-          <PencilSimple size={16} />
-        </Link>
+        <div className="flex items-center justify-center gap-1">
+          <Link
+            href={`/exercises/${row.id}/edit`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-neutral-700 transition hover:bg-purple-50 hover:text-purple-700"
+            title="Sửa bài tập"
+            aria-label="Sửa bài tập"
+          >
+            <PencilSimple size={16} />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setExerciseToDelete(row)}
+            disabled={deleteMutation.isPending}
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-red-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Xóa bài tập"
+            aria-label="Xóa bài tập"
+          >
+            <Trash size={16} />
+          </button>
+        </div>
       ),
     },
   ];
@@ -339,19 +380,23 @@ function ExercisesContent() {
               label: "Tất cả loại bài tập",
               options: EXAM_TYPES.map((value) => ({ label: EXAM_TYPE_LABELS[value], value })),
             },
-            {
-              key: "status",
-              label: "Tất cả trạng thái",
-              options: EXERCISE_STATUSES.map((value) => ({
-                label: EXERCISE_STATUS_LABELS[value],
-                value,
-              })),
-            },
+            ...(showStatus
+              ? [
+                  {
+                    key: "status",
+                    label: "Tất cả trạng thái",
+                    options: EXERCISE_STATUSES.map((value) => ({
+                      label: EXERCISE_STATUS_LABELS[value],
+                      value,
+                    })),
+                  },
+                ]
+              : []),
           ]}
           filterValues={{
             courseId: params.courseId,
             examType: params.examType,
-            status: params.status,
+            ...(showStatus ? { status: params.status } : {}),
           }}
           onFilterChange={handleFilterChange}
           onResetFilters={handleResetFilters}
@@ -385,6 +430,23 @@ function ExercisesContent() {
           }
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(exerciseToDelete)}
+        title="Xác nhận xóa bài tập"
+        description="Hành động này sẽ xóa bài tập khỏi hệ thống và không thể hoàn tác."
+        subject={exerciseToDelete?.title}
+        detail={exerciseToDelete ? EXAM_TYPE_LABELS[exerciseToDelete.examType] : undefined}
+        confirmLabel="Xóa bài tập"
+        destructive
+        loading={deleteMutation.isPending}
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!deleteMutation.isPending) {
+            setExerciseToDelete(null);
+          }
+        }}
+      />
     </div>
   );
 }
@@ -408,21 +470,8 @@ function ExercisesHeader() {
 }
 
 export default function ExercisesPage() {
-  if (!isExerciseMockEnabled()) {
-    return (
-      <div className="space-y-6">
-        <ExercisesHeader />
-        <section className="space-y-2 rounded-xl border border-neutral-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-neutral-900">Chưa hỗ trợ tra cứu bài tập</h2>
-          <p className="text-sm leading-[22px] text-neutral-600">
-            Bạn vẫn có thể tạo bài tập mới. Hãy lưu lại mã bài tập sau khi tạo để đối chiếu khi cần.
-          </p>
-        </section>
-      </div>
-    );
-  }
   return (
-    <Suspense fallback={<BankListSkeleton filters={4} />}>
+    <Suspense fallback={<BankListSkeleton filters={isExerciseMockEnabled() ? 4 : 3} />}>
       <ExercisesContent />
     </Suspense>
   );
