@@ -152,7 +152,7 @@ export function Sidebar({ open, compact, onClose, onToggle }: SidebarProps) {
           ))}
         </nav>
 
-        <div className="flex shrink-0 justify-end border-t border-neutral-200">
+        <div className={`flex shrink-0 border-t border-neutral-200 ${compact ? 'justify-center' : 'justify-end'}`}>
           <button
             ref={closeButton}
             type="button"

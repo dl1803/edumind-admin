@@ -6,7 +6,7 @@ export function middleware(request: NextRequest) {
     const token = request.cookies.get('access_token')?.value;
 
     const isLoginPage = pathname === '/login';
-    const isUiDemoPage = pathname === '/ui-demo';
+    const isUiDemoPage = process.env.NODE_ENV !== 'production' && pathname === '/ui-demo';
 
     // Cho phép truy cập /ui-demo khi đang phát triển mà không bị redirect về /login
 
