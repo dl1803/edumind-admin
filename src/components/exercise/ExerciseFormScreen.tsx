@@ -79,7 +79,7 @@ export function ExerciseFormScreen({ exerciseId, initialValues, status }: Exerci
         {receipt.id && <p className="break-all text-sm">Mã bài tập <code className="rounded-md bg-primary-50 px-2 py-1 text-primary-800">{receipt.id}</code></p>}
         <p className="text-sm leading-[22px] text-neutral-600">
           {receipt.id
-            ? "Hãy lưu lại mã này trước khi rời trang. Hệ thống chưa hỗ trợ tra cứu bài tập đã lưu."
+            ? "Bạn có thể quay lại danh sách để xem hoặc chỉnh sửa bài tập đã lưu."
             : "Máy chủ đã phản hồi nhưng chưa xác nhận mã hợp lệ. Hãy đối chiếu trước khi tạo lại để tránh trùng bài."}
         </p>
         <button type="button" className="text-sm font-medium text-primary-700" onClick={leave}>Về Bài tập &amp; Kiểm tra</button>

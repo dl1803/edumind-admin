@@ -148,6 +148,7 @@ export const studentService = {
       params: {
         page,
         page_size: limit,
+        role: "student",
         ...(keyword ? { search: keyword } : {}),
         ...(params?.status ? { status: params.status } : {}),
       },

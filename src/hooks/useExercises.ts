@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { toast } from "@/hooks/useToast";
-import { exerciseService, isExerciseMockEnabled, parseExerciseApiError } from "@/services/exercise.service";
+import { exerciseService, parseExerciseApiError } from "@/services/exercise.service";
 import { ExerciseListParams, ExercisePayload } from "@/types/exercise.types";
 
 export function useExercises(params: ExerciseListParams) {
@@ -15,8 +15,29 @@ export function useExercises(params: ExerciseListParams) {
 export function useExerciseDetail(id?: string) {
   return useQuery({
     queryKey: ["exercise", id],
-    queryFn: () => exerciseService.getExerciseById(id!),
-    enabled: isExerciseMockEnabled() && Boolean(id),
+    queryFn: ({ signal }) => exerciseService.getExerciseById(id!, signal),
+    enabled: Boolean(id),
+  });
+}
+
+export function useDeleteExercise() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => exerciseService.deleteExercise(id),
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: ["exercise", id], exact: true });
+      queryClient.invalidateQueries({ queryKey: ["exercises"] });
+      toast.success("Đã xóa bài tập thành công!");
+    },
+    onError: (error) => {
+      const info = parseExerciseApiError(error);
+      const fallback =
+        info.code === "EXAM_HAS_ATTEMPTS"
+          ? "Bộ đề đã có học viên làm bài nên không thể xóa."
+          : "Không thể xóa bài tập. Vui lòng thử lại.";
+      toast.error(info.message?.trim() || fallback);
+    },
   });
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TopBarContent } from "@/context/TopBarContext";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useVideos } from "@/hooks/useVideos";
 import { toast } from "@/hooks/useToast";
 import { resolveActionErrorMessage } from "@/hooks/usePipelineActions";
@@ -44,6 +45,7 @@ interface ListQuery {
 
 const DEFAULT_PAGE_SIZE = 10;
 const DEFAULT_SORT: VideoListSort = "newest";
+const SEARCH_DEBOUNCE_MS = 300;
 
 const STATUS_OPTIONS = [
   { label: "Tất cả trạng thái", value: "" },
@@ -160,40 +162,52 @@ function VideosContent() {
     [pathname, query, router]
   );
 
-  const localSearch = !isVideoMockEnabled();
+  const [searchInput, setSearchInput] = useState(query.search);
+  const emittedSearchRef = useRef(query.search);
+  const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
+  const updateQueryRef = useRef(updateQuery);
+  updateQueryRef.current = updateQuery;
+
+  useEffect(() => {
+    if (query.search !== emittedSearchRef.current) {
+      emittedSearchRef.current = query.search;
+      setSearchInput(query.search);
+    }
+  }, [query.search]);
+
+  useEffect(() => {
+    if (debouncedSearch !== emittedSearchRef.current) {
+      emittedSearchRef.current = debouncedSearch;
+      updateQueryRef.current({ search: debouncedSearch, page: 1 });
+    }
+  }, [debouncedSearch]);
+
   const listParams: VideoListParams = useMemo(
     () => ({
-      search: localSearch ? undefined : query.search || undefined,
+      search: query.search || undefined,
       status: query.status || undefined,
       sort: query.sort,
       page: query.page,
       limit: query.pageSize,
     }),
-    [localSearch, query]
+    [query]
   );
 
   const { data, isLoading, isError, refetch } = useVideos(listParams);
 
-  const items = useMemo(() => {
-    let list = data?.items ?? [];
-    if (query.search.trim()) {
-      const s = query.search.toLowerCase().trim();
-      list = list.filter(
-        (it) =>
-          (localSearch && it.courseTitle?.toLowerCase().includes(s)) ||
-          it.lessonTitle?.toLowerCase().includes(s) ||
-          it.videoTitle?.toLowerCase().includes(s) ||
-          it.videoId?.toLowerCase().includes(s)
-      );
-    }
-    return list;
-  }, [data?.items, localSearch, query.search]);
+  const items = data?.items ?? [];
 
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / query.pageSize) || 1;
   const fromIndex = total === 0 ? 0 : (query.page - 1) * query.pageSize + 1;
   const toIndex = Math.min(query.page * query.pageSize, total);
-  const isFiltered = Boolean(query.search || query.status);
+  const resetFilters = () => {
+    emittedSearchRef.current = "";
+    setSearchInput("");
+    updateQuery({ search: "", status: "", page: 1 });
+  };
+
+  const isFiltered = Boolean(searchInput.trim() || query.status);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -245,16 +259,20 @@ function VideosContent() {
           />
           <input
             type="text"
-            value={query.search}
-            onChange={(e) => updateQuery({ search: e.target.value, page: localSearch ? query.page : 1 })}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             aria-label="Tìm video hoặc bài học"
-            placeholder={localSearch ? "Tìm trong trang này" : "Tìm tên video hoặc bài học"}
+            placeholder="Tìm tên video hoặc bài học"
             className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-10 text-sm text-neutral-900 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-200"
           />
-          {query.search && (
+          {searchInput && (
             <button
               type="button"
-              onClick={() => updateQuery({ search: "", page: localSearch ? query.page : 1 })}
+              onClick={() => {
+                emittedSearchRef.current = "";
+                setSearchInput("");
+                updateQuery({ search: "", page: 1 });
+              }}
               className="absolute inset-y-0 right-0 grid w-10 place-items-center text-neutral-600 hover:text-primary-700"
               title="Xóa tìm kiếm"
             >
@@ -279,7 +297,7 @@ function VideosContent() {
         {isFiltered && (
           <button
             type="button"
-            onClick={() => updateQuery({ search: "", status: "", page: 1 })}
+            onClick={resetFilters}
             className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-primary-700 hover:bg-primary-50"
           >
             <ArrowCounterClockwise size={13} />
@@ -288,11 +306,6 @@ function VideosContent() {
         )}
       </div>
 
-      {localSearch && query.search.trim() && !isLoading && !isError && (
-        <p role="status" className="text-sm text-neutral-600">
-          Tìm thấy {items.length} video trên trang {query.page}. Tổng số và phân trang bên dưới chưa tính từ khóa.
-        </p>
-      )}
       {(!isError || items.length > 0) && (
         <div className="rounded-xl border border-neutral-200 bg-white">
           <div className="rounded-t-xl">
@@ -302,7 +315,7 @@ function VideosContent() {
                   <th scope="col" className="rounded-tl-xl">Video và bài học</th>
                   <th scope="col">Khóa học</th>
                   <th scope="col" className="text-center">Trạng thái</th>
-                  <th scope="col" className="text-center">{localSearch ? "Bắt đầu xử lý" : "Ngày tải lên"}</th>
+                  <th scope="col" className="text-center">{isVideoMockEnabled() ? "Ngày tải lên" : "Bắt đầu xử lý"}</th>
                   <th scope="col" className="w-52 rounded-tr-xl !px-2 xl:w-56">
                     Thao tác
                   </th>
@@ -340,7 +353,7 @@ function VideosContent() {
                           <p className="text-xs text-neutral-600">Thử thay đổi từ khóa hoặc bộ lọc để xem các video khác.</p>
                           <button
                             type="button"
-                            onClick={() => updateQuery({ search: "", course: "", status: "", page: 1 })}
+                            onClick={resetFilters}
                             className="px-4 py-2 rounded-lg text-primary-700 bg-primary-50 hover:bg-primary-100 font-semibold text-xs transition cursor-pointer"
                           >
                             Xóa bộ lọc
@@ -497,14 +510,10 @@ function VideosContent() {
           {total > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 p-4 text-sm text-neutral-600">
               <div className="flex flex-wrap items-center gap-3">
-                {localSearch && query.search.trim() ? (
-                  <span>Trang {query.page}/{totalPages} · {total} video trước khi tìm</span>
-                ) : (
-                  <span>
-                    Hiển thị <strong className="tabular-nums text-neutral-800">{fromIndex} - {toIndex}</strong>{" "}
-                    trong tổng số <strong className="tabular-nums text-neutral-800">{total}</strong> video
-                  </span>
-                )}
+                <span>
+                  Hiển thị <strong className="tabular-nums text-neutral-800">{fromIndex} - {toIndex}</strong>{" "}
+                  trong tổng số <strong className="tabular-nums text-neutral-800">{total}</strong> video
+                </span>
 
                 <div className="flex items-center gap-1.5 ml-2">
                   <span>Dòng:</span>

@@ -1,3 +1,4 @@
+import { apiClient } from "../api-client";
 import { instructorService } from "../instructor.service";
 import { resetMockInstructorsDb } from "../mock/instructor.mock";
 
@@ -87,23 +88,35 @@ describe("InstructorService", () => {
   });
 
   describe("getInstructorStats", () => {
-    it("tính đủ 110 hồ sơ, từ chối trang trùng thay vì đếm hai lần", async () => {
-      const sample = (await instructorService.getInstructors()).items[0];
+    it("gọi trực tiếp /admin/instructors/stats khi tắt mock và map đủ KPI", async () => {
       process.env.NEXT_PUBLIC_USE_MOCK = "false";
-      const page = (start: number, length: number) => ({
-        items: Array.from({ length }, (_, i) => ({ ...sample, id: String(start + i), isActive: true, courseCount: 1 })),
-        page: start ? 2 : 1, pageSize: 100, totalPages: 2, total: 110,
+      const getSpy = jest.spyOn(apiClient, "get").mockResolvedValueOnce({
+        data: {
+          data: {
+            total: 110,
+            active: 98,
+            suspended: 12,
+            total_assigned_courses: 45,
+            total_students: 1230,
+          },
+          message: "OK",
+        },
       });
-      const list = jest.spyOn(instructorService, "getInstructors")
-        .mockResolvedValueOnce(page(0, 100)).mockResolvedValueOnce(page(100, 10))
-        .mockResolvedValue(page(0, 100));
       try {
         await expect(instructorService.getInstructorStats()).resolves.toEqual({
-          total: 110, activeCount: 110, suspendedCount: 0, totalCourses: 110,
+          total: 110,
+          activeCount: 98,
+          suspendedCount: 12,
+          totalCourses: 45,
+          totalStudents: 1230,
         });
+        expect(getSpy).toHaveBeenCalledTimes(1);
+        expect(getSpy).toHaveBeenCalledWith("/admin/instructors/stats");
+
+        getSpy.mockResolvedValueOnce({ data: { data: {} } });
         await expect(instructorService.getInstructorStats()).rejects.toThrow();
       } finally {
-        list.mockRestore();
+        getSpy.mockRestore();
       }
     });
 

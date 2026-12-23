@@ -1,4 +1,5 @@
 import { APP_CONFIG } from "@/lib/constants";
+import { unwrapBody } from "@/lib/unwrap";
 import { PaginatedResponse } from "@/types/api.types";
 import {
   BackendQuestionBody,
@@ -20,7 +21,6 @@ import {
   mockUpdateQuestion,
 } from "./mock/question.mock";
 
-const LOOKUP_PAGE_SIZE = 100;
 const QUESTION_NOT_FOUND_MESSAGE = "Câu hỏi không tồn tại.";
 const INVALID_LIST_MESSAGE = "Phản hồi danh sách câu hỏi không đúng định dạng hợp đồng.";
 const TRUE_FALSE_OPTIONS: QuestionOption[] = [
@@ -136,17 +136,19 @@ export const questionService = {
 
   async getQuestionById(id: string, signal?: AbortSignal): Promise<Question> {
     if (isQuestionMockEnabled()) return mockGetQuestionById(id);
-    let page = 1;
-    let totalPages = 1;
-    while (page <= totalPages) {
-      signal?.throwIfAborted();
-      const result = await fetchQuestionPage({ page, pageSize: LOOKUP_PAGE_SIZE }, signal);
-      const found = result.items.find((item) => item.id === id);
-      if (found) return found;
-      totalPages = result.totalPages;
-      page += 1;
+    try {
+      const response = await apiClient.get<BackendQuestionItem | { data: BackendQuestionItem }>(
+        `/admin/questions/${encodeURIComponent(id)}`,
+        { ...(signal && { signal }) }
+      );
+      return mapBackendQuestion(unwrapBody<BackendQuestionItem>(response.data, "id"));
+    } catch (error) {
+      const info = parseQuestionApiError(error);
+      if (info.status === 404) {
+        throw new Error(info.message || QUESTION_NOT_FOUND_MESSAGE);
+      }
+      throw error;
     }
-    throw new Error(QUESTION_NOT_FOUND_MESSAGE);
   },
 
   async createQuestion(payload: QuestionPayload): Promise<Question> {
