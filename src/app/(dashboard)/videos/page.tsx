@@ -258,6 +258,8 @@ function VideosContent() {
             className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600"
           />
           <input
+            id="video-search"
+            name="videoSearch"
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}

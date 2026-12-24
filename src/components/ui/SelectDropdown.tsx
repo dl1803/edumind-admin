@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import { CaretDown, Check } from '@phosphor-icons/react';
 import { useAdminTokens } from '@/context/AdminStyleContext';
 
@@ -23,6 +23,10 @@ export interface SelectDropdownProps {
   error?: boolean;
   title?: string;
   placement?: 'bottom' | 'top';
+  id?: string;
+  name?: string;
+  ariaLabel?: string;
+  onOpen?: () => void;
 }
 
 export function SelectDropdown({
@@ -39,7 +43,14 @@ export function SelectDropdown({
   error = false,
   title,
   placement = 'bottom',
+  id,
+  name,
+  ariaLabel,
+  onOpen,
 }: SelectDropdownProps) {
+  const generatedId = useId();
+  const selectId = id ?? `select-${generatedId}`;
+  const selectName = name ?? selectId;
   const standard = useAdminTokens();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -94,6 +105,9 @@ export function SelectDropdown({
     >
       {/* Hidden native select for standard accessibility and form testing */}
       <select
+        id={selectId}
+        name={selectName}
+        aria-label={ariaLabel || title || placeholder}
         tabIndex={-1}
         value={String(value)}
         onChange={(e) => onChange(e.target.value)}
@@ -112,7 +126,11 @@ export function SelectDropdown({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          const next = !isOpen;
+          setIsOpen(next);
+          if (next) onOpen?.();
+        }}
         aria-label={standard && title ? `${title}: ${displayLabel}` : undefined}
         className={`flex items-center justify-between gap-2 ${standard ? '' : 'bg-neutral-50 rounded-xl'} hover:bg-white border focus:outline-none focus:ring-2 font-medium text-neutral-800 transition shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${borderClasses} ${sizeClasses} ${
           fullWidth ? 'w-full' : ''

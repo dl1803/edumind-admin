@@ -49,6 +49,8 @@ export function UploadDropzone({ file, error, disabled = false, onFileSelect }: 
   return (
     <div className="space-y-2">
       <input
+        id="video-file-input"
+        name="videoFile"
         ref={inputRef}
         type="file"
         accept={VIDEO_ACCEPT_ATTRIBUTE}
