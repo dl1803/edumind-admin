@@ -89,8 +89,8 @@ export function ExerciseForm({
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
-  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons } =
-    useLessonOptions(courseId);
+  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons, ensureCoursesLoaded } =
+    useLessonOptions(courseId, { lazyCourses: Boolean(initialValues?.courseId) });
 
   const allowedTypes = getAllowedQuestionTypes(examType);
   const isCourseLevel = examType === "end_course_exam";
@@ -189,14 +189,17 @@ export function ExerciseForm({
 
           <div className={cn("grid items-start gap-4", !isCourseLevel && "md:grid-cols-2", examType === "in_video_quiz" && "lg:grid-cols-3")}>
             <div className="min-w-0 space-y-2">
-              <label className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="exercise-course-select" className="block text-sm font-medium text-neutral-800">
                 {isCourseLevel ? "Khóa học áp dụng" : "Khóa học"}
                 {isCourseLevel && <span className="text-error-600"> *</span>}
               </label>
               <SelectDropdown
+                id="exercise-course-select"
+                name="courseId"
                 title="Khóa học"
                 value={courseId}
                 options={[{ label: "Chọn khóa học", value: "" }, ...courseOptions]}
+                onOpen={ensureCoursesLoaded}
                 onChange={handleCourseChange}
                 placeholder="Chọn khóa học"
                 className="h-10 !rounded-lg !border-neutral-300 !bg-white !text-sm"
@@ -210,10 +213,12 @@ export function ExerciseForm({
 
             {!isCourseLevel && (
               <div className="min-w-0 space-y-2">
-                <label className="block text-sm font-medium text-neutral-800">
+                <label htmlFor="exercise-lesson-select" className="block text-sm font-medium text-neutral-800">
                   Bài giảng <span className="text-error-600">*</span>
                 </label>
                 <SelectDropdown
+                  id="exercise-lesson-select"
+                  name="lessonId"
                   title="Bài giảng"
                   value={lessonId}
                   options={[{ label: "Chọn bài giảng", value: "" }, ...lessonOptions]}
