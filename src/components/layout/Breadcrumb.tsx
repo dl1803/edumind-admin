@@ -66,12 +66,15 @@ export function Breadcrumb() {
           /^[0-9a-fA-F-]{8,}$/.test(segment) ||
           /^\d+$/.test(segment);
         const label = isId ? 'Chi tiết' : (PATH_LABELS[segment] || segment);
+        const hasNoDetailRoute = isId && (segments[0] === 'questions' || segments[0] === 'exercises');
 
         return (
           <React.Fragment key={href}>
             <CaretRight size={12} className="text-neutral-400" />
             {isLast ? (
               <span aria-current="page" className="font-medium text-neutral-900">{label}</span>
+            ) : hasNoDetailRoute ? (
+              <span className="text-neutral-500 font-medium">{label}</span>
             ) : (
               <Link
                 href={href}
