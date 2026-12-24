@@ -1,9 +1,22 @@
 import { QuestionFormValues } from "@/lib/validations/question.schema";
 import { OPTION_KEYS, Question, QuestionPayload, createEmptyOptions } from "@/types/question.types";
 
+function normalizeCorrectKeys(question: Question): string[] {
+  const correctAnswer = question.correctAnswer;
+  const rawKeys = Array.isArray(correctAnswer) ? correctAnswer : correctAnswer ? [correctAnswer] : [];
+  if (question.type !== "true_false") {
+    return rawKeys;
+  }
+  return rawKeys.map((key) => {
+    const normalized = key.trim().toUpperCase();
+    if (normalized === "A" || normalized === "TRUE") return "TRUE";
+    if (normalized === "B" || normalized === "FALSE") return "FALSE";
+    return key;
+  });
+}
+
 export function questionToFormValues(question: Question): QuestionFormValues {
   const isChoice = question.type === "single_choice" || question.type === "multiple_choice";
-  const correctAnswer = question.correctAnswer;
 
   return {
     type: question.type,
@@ -14,7 +27,7 @@ export function questionToFormValues(question: Question): QuestionFormValues {
           content: question.options.find((option) => option.key === key)?.content ?? "",
         }))
       : createEmptyOptions(),
-    correctKeys: Array.isArray(correctAnswer) ? correctAnswer : correctAnswer ? [correctAnswer] : [],
+    correctKeys: normalizeCorrectKeys(question),
     explanation: question.explanation ?? "",
     difficulty: question.difficulty,
     lessonId: question.lessonId ?? "",
