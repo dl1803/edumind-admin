@@ -116,8 +116,8 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
-  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons } =
-    useLessonOptions(courseId);
+  const { courseOptions, lessonOptions, isLoadingCourses, isLoadingLessons, ensureCoursesLoaded } =
+    useLessonOptions(courseId, { lazyCourses: Boolean(initialValues?.courseId) });
 
   const hasAnswerData = () => {
     const values = getValues();
@@ -342,13 +342,16 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
           </div>
 
           <div className="min-w-0 space-y-2">
-            <label className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="question-course-select" className="block text-sm font-medium text-neutral-800">
               Khóa học (tùy chọn)
             </label>
             <SelectDropdown
+              id="question-course-select"
+              name="courseId"
               title="Khóa học"
               value={courseId}
               options={[{ label: "Không gắn khóa học", value: "" }, ...courseOptions]}
+              onOpen={ensureCoursesLoaded}
               onChange={(value) => {
                 setValue("courseId", value, { shouldDirty: true });
                 setValue("lessonId", "", { shouldDirty: true });
@@ -362,7 +365,7 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
           </div>
 
           <div className="min-w-0 space-y-2">
-            <label className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="question-lesson-select" className="block text-sm font-medium text-neutral-800">
               Bài giảng liên quan (tùy chọn)
             </label>
             <Controller
@@ -370,6 +373,8 @@ export const QuestionForm = forwardRef<QuestionFormHandle, QuestionFormProps>(fu
               control={control}
               render={({ field }) => (
                 <SelectDropdown
+                  id="question-lesson-select"
+                  name="lessonId"
                   title="Bài giảng liên quan"
                   value={field.value}
                   options={[{ label: "Không gắn bài giảng", value: "" }, ...lessonOptions]}

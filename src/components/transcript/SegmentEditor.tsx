@@ -191,6 +191,8 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
 
           <div className="flex flex-wrap items-center gap-1" onBlur={handleTimeBlur}>
             <input
+              id={`segment-start-${segment.id}`}
+              name={`segmentStart-${segment.id}`}
               type="text"
               value={startInput}
               onChange={(event) => setStartInput(event.target.value)}
@@ -201,6 +203,8 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
             />
             <span className="text-xs text-neutral-600">–</span>
             <input
+              id={`segment-end-${segment.id}`}
+              name={`segmentEnd-${segment.id}`}
               type="text"
               value={endInput}
               onChange={(event) => setEndInput(event.target.value)}
@@ -233,6 +237,8 @@ export function SegmentEditor({ segment, isActive, keyword, canMerge, onSeek }: 
       {isEditingText ? (
         <div className="space-y-1.5">
           <textarea
+            id={`segment-text-${segment.id}`}
+            name={`segmentText-${segment.id}`}
             ref={textareaRef}
             rows={3}
             value={segment.text}

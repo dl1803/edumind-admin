@@ -270,4 +270,27 @@ describe("studentService (A-17 ADM-13)", () => {
       await expect(studentService.getStudentOrders("u1")).rejects.toThrow(/lịch sử mua hàng/);
     });
   });
+
+  describe("getStudents", () => {
+    it("luôn truyền role=student lên /admin/users", async () => {
+      const prevMock = process.env.NEXT_PUBLIC_USE_MOCK;
+      process.env.NEXT_PUBLIC_USE_MOCK = "false";
+      mockedGet.mockResolvedValueOnce({
+        data: { data: [], total: 0, page: 1, page_size: 10, total_pages: 1 },
+      });
+      try {
+        await studentService.getStudents({ page: 1, limit: 10, keyword: "an" });
+        expect(mockedGet).toHaveBeenCalledWith("/admin/users", {
+          params: {
+            page: 1,
+            page_size: 10,
+            role: "student",
+            search: "an",
+          },
+        });
+      } finally {
+        process.env.NEXT_PUBLIC_USE_MOCK = prevMock;
+      }
+    });
+  });
 });

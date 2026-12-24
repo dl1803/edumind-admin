@@ -124,6 +124,7 @@ function LoginFormContent() {
           alt=""
           width={1280}
           height={960}
+          priority
           sizes="(min-width: 1600px) 640px, 44vw"
           className="h-auto max-h-[max(180px,calc(100vh-420px))] w-auto max-w-[min(100%,640px)] object-contain [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent),linear-gradient(transparent,black_10%,black_88%,transparent)] [mask-composite:intersect]"
         />
@@ -155,6 +156,7 @@ function LoginFormContent() {
               <input
                 {...register('email', { onChange: clearServerError })}
                 id="email"
+                autoComplete="username"
                 onFocus={clearServerError}
                 type="email"
                 placeholder="Nhập email quản trị viên"
@@ -177,6 +179,7 @@ function LoginFormContent() {
                 <input
                   {...register('password', { onChange: clearServerError })}
                   id="password"
+                  autoComplete="current-password"
                   onFocus={clearServerError}
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Nhập mật khẩu"

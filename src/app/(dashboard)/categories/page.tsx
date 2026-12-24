@@ -143,6 +143,8 @@ export default function CategoriesPage() {
           <div className="relative w-full sm:max-w-sm sm:flex-1">
             <MagnifyingGlass size={20} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
             <input
+              id="category-search"
+              name="categorySearch"
               type="search"
               aria-label="Tìm kiếm danh mục"
               value={searchTerm}

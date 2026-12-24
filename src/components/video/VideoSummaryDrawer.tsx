@@ -11,6 +11,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { formatDateTime } from "@/lib/utils";
+import { renderSummaryMarkdown } from "@/lib/summaryMarkdown";
 import { videoService } from "@/services/video.service";
 import type { LessonSummary, VideoListItem } from "@/types/video.types";
 
@@ -244,11 +245,9 @@ function RealLessonSummary({ summary }: { summary: LessonSummary }) {
 
       <div className="flex items-start gap-3 rounded-xl bg-primary-50 p-4">
         <Sparkle size={16} weight="fill" className="mt-1 shrink-0 text-primary-600" />
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 space-y-1.5">
           <h3 className="font-semibold text-primary-950">Nội dung tóm tắt</h3>
-          <p className="whitespace-pre-wrap text-neutral-800 [overflow-wrap:anywhere]">
-            {summary.summary}
-          </p>
+          {renderSummaryMarkdown(summary.summary)}
         </div>
       </div>
 

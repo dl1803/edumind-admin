@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import {
   MagnifyingGlass,
   X,
@@ -50,6 +50,7 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   const standard = useAdminTokens() || integrated;
+  const searchInputId = useId();
   const state = useDataTableState({
     data,
     columns,
@@ -105,11 +106,13 @@ export function DataTable<T>({
                   <MagnifyingGlass size={standard ? 20 : 14} />
                 </span>
                 <input
+                  id={`table-search-${searchInputId}`}
+                  name="tableSearch"
                   type="text"
                   value={currentSearchQuery}
                   onChange={(e) => state.handleSearchChange(e.target.value)}
                   placeholder={searchPlaceholder}
-                  aria-label={standard ? searchPlaceholder : undefined}
+                  aria-label={searchPlaceholder}
                   disabled={isLoading}
                   className={cn(
                     "w-full pl-8 pr-7 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-purple-600 focus:bg-white transition-colors disabled:opacity-50",

@@ -51,6 +51,8 @@ export function TranscriptToolbar({
             className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600"
           />
           <input
+            id="transcript-search"
+            name="transcriptSearch"
             type="text"
             value={keyword}
             onChange={(event) => onKeywordChange(event.target.value)}
@@ -81,6 +83,8 @@ export function TranscriptToolbar({
 
         <label className="flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-neutral-700">
           <input
+            id="transcript-auto-scroll"
+            name="autoScroll"
             type="checkbox"
             checked={autoScroll}
             onChange={(e) => onAutoScrollChange(e.target.checked)}
