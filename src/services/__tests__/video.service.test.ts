@@ -1,5 +1,17 @@
-import { mapPipelineResponse, mapVideoListItem, isVideoMockEnabled } from "../video.service";
+import { apiClient } from "../api-client";
+import { mapPipelineResponse, mapVideoListItem, isVideoMockEnabled, videoService } from "../video.service";
 import type { BackendPipelineStatus } from "@/types/video.types";
+
+jest.mock("../api-client", () => ({
+  apiClient: {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+  },
+}));
+
+const mockedGet = apiClient.get as jest.Mock;
+const mockedPost = apiClient.post as jest.Mock;
 
 describe("videoService mappers & flags", () => {
   const originalMockFlag = process.env.NEXT_PUBLIC_USE_MOCK;
@@ -90,5 +102,53 @@ describe("videoService mappers & flags", () => {
 
     const item = mapVideoListItem(raw);
     expect(item.uploadedAt).toBe("2026-11-20T23:38:03Z");
+  });
+
+  it("getVideos truyền search lên /admin/pipeline khi tắt mock", async () => {
+    process.env.NEXT_PUBLIC_USE_MOCK = "false";
+    mockedGet.mockResolvedValueOnce({
+      data: { data: [], total: 0, page: 1, page_size: 10, total_pages: 1 },
+    });
+
+    await videoService.getVideos({ page: 1, limit: 10, search: "  FastAPI  " });
+
+    expect(mockedGet).toHaveBeenCalledWith("/admin/pipeline", {
+      params: { page: 1, page_size: 10, search: "FastAPI" },
+    });
+  });
+
+  it("summarizeLesson gọi POST /lessons/{id}/summarize và map key_timestamps", async () => {
+    process.env.NEXT_PUBLIC_USE_MOCK = "false";
+    mockedPost.mockResolvedValueOnce({
+      data: {
+        data: {
+          summary: "Tóm tắt bài học",
+          key_timestamps: [{ label: "Mở đầu", start_time: 0, end_time: 30 }],
+          is_cached: true,
+          generated_at: "2026-12-24T00:00:00Z",
+          summaries_remaining: 8,
+          daily_limit: 10,
+        },
+      },
+    });
+
+    const result = await videoService.summarizeLesson("les-01", {
+      scope: "full",
+      forceRegenerate: true,
+    });
+
+    expect(mockedPost).toHaveBeenCalledWith(
+      "/lessons/les-01/summarize",
+      { scope: "full", force_regenerate: true },
+      {}
+    );
+    expect(result).toEqual({
+      summary: "Tóm tắt bài học",
+      keyTimestamps: [{ label: "Mở đầu", startTime: 0, endTime: 30 }],
+      isCached: true,
+      generatedAt: "2026-12-24T00:00:00Z",
+      summariesRemaining: 8,
+      dailyLimit: 10,
+    });
   });
 });

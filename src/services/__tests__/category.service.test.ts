@@ -1,4 +1,16 @@
+import { apiClient } from "../api-client";
 import { categoryService } from "../category.service";
+
+jest.mock("../api-client", () => ({
+  apiClient: {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    delete: jest.fn(),
+  },
+}));
+
+const mockedPut = apiClient.put as jest.Mock;
 
 describe("categoryService", () => {
   const originalMock = process.env.NEXT_PUBLIC_USE_MOCK;
@@ -98,5 +110,35 @@ describe("categoryService", () => {
 
     const all = await categoryService.getCategories();
     expect(all.some((c) => c.id === "cat-1")).toBe(true);
+  });
+
+  it("gửi đủ name, slug, description khi updateCategory chạy API thật", async () => {
+    process.env.NEXT_PUBLIC_USE_MOCK = "false";
+    mockedPut.mockResolvedValueOnce({
+      data: {
+        id: "cat-99",
+        name: "Tên mới",
+        slug: "slug-moi",
+        description: "Mô tả mới",
+        course_count: 0,
+      },
+    });
+
+    try {
+      const updated = await categoryService.updateCategory("cat-99", {
+        name: "Tên mới",
+        slug: "slug-moi",
+        description: "Mô tả mới",
+        status: "ACTIVE",
+      });
+      expect(mockedPut).toHaveBeenCalledWith("/admin/categories/cat-99", {
+        name: "Tên mới",
+        slug: "slug-moi",
+        description: "Mô tả mới",
+      });
+      expect(updated.slug).toBe("slug-moi");
+    } finally {
+      process.env.NEXT_PUBLIC_USE_MOCK = "true";
+    }
   });
 });
