@@ -19,9 +19,9 @@ export function TrueFalseField({ correctKeys, onSelectCorrect, correctMessage }:
   return (
     <div className="space-y-3 border-t border-neutral-200 pt-6">
       <div className="space-y-1">
-        <label className="block text-base font-semibold text-neutral-900">
+        <span id="true-false-answer-label" className="block text-base font-semibold text-neutral-900">
           Đáp án đúng <span className="text-error-600">*</span>
-        </label>
+        </span>
         <span
           className={cn(
             "text-xs font-medium",
@@ -32,7 +32,7 @@ export function TrueFalseField({ correctKeys, onSelectCorrect, correctMessage }:
         </span>
       </div>
 
-      <div role="radiogroup" aria-label="Đáp án đúng" className="grid grid-cols-2 gap-3">
+      <div role="radiogroup" aria-labelledby="true-false-answer-label" className="grid grid-cols-2 gap-3">
         {TRUE_FALSE_OPTIONS.map(({ key, label }) => {
           const isCorrect = correctKeys.includes(key);
 
