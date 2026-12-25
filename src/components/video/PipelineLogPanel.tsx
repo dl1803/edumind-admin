@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "@phosphor-icons/react";
+import { ListBadge } from "@/components/ui/Badge";
+import {
+  PIPELINE_STEP_LABELS,
+  PIPELINE_STEP_ORDER,
+  formatClockTime,
+  parsePipelineTimestamp,
+} from "@/lib/pipeline";
+import type { VideoPipeline } from "@/types/video.types";
+
+interface TimelineEvent {
+  key: string;
+  timestamp: number | null;
+  order: number;
+  stage: string;
+  message: string;
+  tone: "neutral" | "success" | "error";
+}
+
+interface PipelineLogPanelProps {
+  pipeline: VideoPipeline;
+  updatedAt?: number;
+}
+
+function formatErrorEventMessage(rawMessage: string | null | undefined): string {
+  const trimmed = rawMessage?.trim();
+  if (!trimmed) return "Lỗi: Xử lý thất bại";
+  return /^lỗi\s*:/i.test(trimmed) ? trimmed : `Lỗi: ${trimmed}`;
+}
+
+function buildTimelineEvents(pipeline: VideoPipeline): TimelineEvent[] {
+  const events: TimelineEvent[] = [];
+
+  PIPELINE_STEP_ORDER.forEach((name, stepIndex) => {
+    const step = pipeline.steps.find((item) => item.step === name);
+    if (!step) return;
+
+    const stage = PIPELINE_STEP_LABELS[name];
+    const startedAt = parsePipelineTimestamp(step.startedAt);
+    const completedAt = parsePipelineTimestamp(step.completedAt);
+
+    if (startedAt !== null) {
+      events.push({
+        key: `${name}-start`,
+        timestamp: startedAt,
+        order: stepIndex * 10 + 1,
+        stage,
+        message: "Bắt đầu xử lý",
+        tone: "neutral",
+      });
+    } else if (step.status === "processing") {
+      events.push({
+        key: `${name}-start`,
+        timestamp: null,
+        order: stepIndex * 10 + 1,
+        stage,
+        message: "Bắt đầu xử lý",
+        tone: "neutral",
+      });
+    }
+
+    if (step.status === "completed") {
+      events.push({
+        key: `${name}-done`,
+        timestamp: completedAt ?? startedAt,
+        order: stepIndex * 10 + 2,
+        stage,
+        message: "Hoàn tất",
+        tone: "success",
+      });
+    }
+
+    if (step.status === "failed") {
+      events.push({
+        key: `${name}-error`,
+        timestamp: completedAt ?? startedAt,
+        order: stepIndex * 10 + 3,
+        stage,
+        message: formatErrorEventMessage(step.errorMessage),
+        tone: "error",
+      });
+    }
+  });
+
+  if (events.length === 0 && pipeline.errorMessage) {
+    events.push({
+      key: "pipeline-error",
+      timestamp: parsePipelineTimestamp(pipeline.completedAt ?? pipeline.startedAt),
+      order: 99,
+      stage: "Hệ thống",
+      message: formatErrorEventMessage(pipeline.errorMessage),
+      tone: "error",
+    });
+  }
+
+  return events.sort((a, b) => {
+    if (a.timestamp === null && b.timestamp === null) return a.order - b.order;
+    if (a.timestamp === null) return 1;
+    if (b.timestamp === null) return -1;
+    if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+    return a.order - b.order;
+  });
+}
+
+export function PipelineLogPanel({ pipeline, updatedAt = 0 }: PipelineLogPanelProps) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const events = buildTimelineEvents(pipeline);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyDetails = async () => {
+    if (events.length === 0 || !navigator.clipboard?.writeText) return;
+
+    const header = pipeline.lessonTitle
+      ? `Bài giảng: ${pipeline.lessonTitle}`
+      : `Mã video: ${pipeline.videoId}`;
+    const body = events
+      .map((event) => {
+        const clock = event.timestamp !== null ? formatClockTime(event.timestamp) : "--:--:--";
+        return `[${clock}] ${event.stage} — ${event.message}`;
+      })
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(`${header}\n${body}`);
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <section
+      aria-label="Lịch sử các mốc xử lý"
+      className="overflow-hidden rounded-xl border border-neutral-200 bg-white"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 p-4 sm:px-6">
+        <div>
+          <h2 className="text-base font-semibold text-neutral-900">Lịch sử các mốc xử lý</h2>
+          {updatedAt > 0 && (
+            <p className="text-xs font-mono tabular-nums text-neutral-600 mt-0.5">
+              Cập nhật lúc {formatClockTime(updatedAt)}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleCopyDetails}
+          disabled={events.length === 0}
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-700 hover:bg-primary-50 disabled:opacity-50"
+        >
+          {copied ? (
+            <>
+              <Check size={14} className="text-emerald-600" />
+              <span className="text-emerald-700">Đã sao chép</span>
+            </>
+          ) : (
+            <>
+              <Copy size={14} />
+              <span>Sao chép chi tiết</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {events.length === 0 ? (
+        <p className="px-6 py-6 text-xs text-neutral-600 text-center">
+          Chưa có mốc thời gian nào được ghi nhận.
+        </p>
+      ) : (
+        <div tabIndex={0} role="region" aria-label="Nhật ký xử lý video" className="max-h-96 overflow-auto">
+          <table
+            className="w-full table-fixed border-collapse text-sm [&_tr>*]:px-1 [&_tr>*]:py-3 [&_tr>*]:text-center sm:[&_tr>*]:px-4"
+            aria-label="Bảng các mốc xử lý"
+          >
+            <thead>
+              <tr className="sticky top-0 border-b border-neutral-200 bg-neutral-50 text-neutral-700 [&>th]:font-semibold">
+                <th scope="col">Thời gian</th>
+                <th scope="col">Giai đoạn</th>
+                <th scope="col">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-200 text-sm leading-[22px]">
+              {events.map((event) => (
+                <tr key={event.key} className="hover:bg-primary-50/30 transition">
+                  <td className="font-mono text-neutral-600 tabular-nums whitespace-nowrap">
+                    {event.timestamp !== null ? formatClockTime(event.timestamp) : "—"}
+                  </td>
+                  <td className="font-semibold text-neutral-900">
+                    {event.stage}
+                  </td>
+                  <td>
+                    <ListBadge tone={event.tone}>{event.message}</ListBadge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
