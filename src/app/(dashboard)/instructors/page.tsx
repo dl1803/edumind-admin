@@ -373,6 +373,8 @@ function InstructorsContent() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600 pointer-events-none"
             />
             <input
+              id="instructors-search"
+              name="search"
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -398,6 +400,8 @@ function InstructorsContent() {
           {/* Filter: Chuyên môn / Khoa */}
           <div className="relative lg:w-56">
             <select
+              id="instructors-specialty"
+              name="specialty"
               aria-label="Chuyên môn"
               value={params.specialty || ""}
               onChange={(e) => {
@@ -423,6 +427,8 @@ function InstructorsContent() {
           {/* Filter: Trạng thái (Đang cộng tác / Tạm ngưng) */}
           <div className="relative lg:w-48">
             <select
+              id="instructors-status"
+              name="status"
               aria-label="Trạng thái"
               value={params.status || ""}
               onChange={(e) => {

@@ -29,9 +29,9 @@ export function McqOptionsField({
   return (
     <div className="space-y-3 border-t border-neutral-200 pt-6">
       <div className="space-y-1">
-        <label className="block text-base font-semibold text-neutral-900">
+        <span className="block text-base font-semibold text-neutral-900">
           Phương án trả lời <span className="text-error-600">*</span>
-        </label>
+        </span>
         <span
           className={cn(
             "text-xs font-medium",
