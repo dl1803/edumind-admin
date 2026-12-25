@@ -6,15 +6,19 @@ function getCookie(name: string): string | null {
     return match ? decodeURIComponent(match[3]) : null;
 }
 
+function getSecureFlag(): string {
+    return typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+}
+
 function setCookie(name: string, value: string, days = 30): void {
     if (typeof document === 'undefined') return;
     const expires = new Date(Date.now() + days * 864e5).toUTCString();
-    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax${getSecureFlag()}`;
 }
 
 function removeCookie(name: string): void {
     if (typeof document === 'undefined') return;
-    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax${getSecureFlag()}`;
 }
 
 export const TokenStorage = {
