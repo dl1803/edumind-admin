@@ -148,7 +148,7 @@ interface SortableChapterItemProps {
   chapterIndex: number;
   onUpdateTitle: (title: string) => void;
   onDeleteChapter: () => void;
-  onAddLesson: (title: string, isPreview: boolean) => void;
+  onAddLesson: (title: string, isPreview: boolean, description: string) => void;
   onUpdateLessonTitle: (lessonIndex: number, title: string) => void;
   onDeleteLesson: (lessonId: string) => void;
 }
@@ -170,6 +170,7 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
 
   const [isAddingLesson, setIsAddingLesson] = useState(false);
   const [newLessonTitle, setNewLessonTitle] = useState("");
+  const [newLessonDescription, setNewLessonDescription] = useState("");
   const [isPreview, setIsPreview] = useState(false);
 
   const style = {
@@ -179,8 +180,9 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
 
   const handleSaveLesson = () => {
     if (!newLessonTitle.trim()) return;
-    onAddLesson(newLessonTitle.trim(), isPreview);
+    onAddLesson(newLessonTitle.trim(), isPreview, newLessonDescription.trim());
     setNewLessonTitle("");
+    setNewLessonDescription("");
     setIsPreview(false);
     setIsAddingLesson(false);
   };
@@ -278,6 +280,20 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
               value={newLessonTitle}
               onTitleChange={setNewLessonTitle}
               placeholder="Ví dụ: 1.1 Khởi tạo môi trường phát triển..."
+            />
+          </div>
+          <div>
+            <label htmlFor={`lesson-description-${chapter.id}`} className="mb-2 block text-[13px] font-medium leading-5 text-neutral-700">
+              Mô tả bài học (tùy chọn)
+            </label>
+            <textarea
+              id={`lesson-description-${chapter.id}`}
+              rows={3}
+              maxLength={5000}
+              value={newLessonDescription}
+              onChange={(e) => setNewLessonDescription(e.target.value)}
+              placeholder="Tóm tắt ngắn nội dung bài học..."
+              className="block w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 text-sm leading-[22px] text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -384,12 +400,13 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
     }
   };
 
-  const handleAddLesson = (chapterIndex: number, title: string, isPreview: boolean) => {
+  const handleAddLesson = (chapterIndex: number, title: string, isPreview: boolean, description: string) => {
     const updated = chapters.map((c, cIdx) => {
       if (cIdx !== chapterIndex) return c;
       const newLesson: Lesson = {
         id: `les-new-${crypto.randomUUID()}`,
         title,
+        description,
         isPreview,
         order: c.lessons.length,
       };
@@ -460,7 +477,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
                   chapterIndex={index}
                   onUpdateTitle={(title) => handleUpdateChapterTitle(index, title)}
                   onDeleteChapter={() => setChapterToDelete(index)}
-                  onAddLesson={(title, isPrev) => handleAddLesson(index, title, isPrev)}
+                  onAddLesson={(title, isPrev, desc) => handleAddLesson(index, title, isPrev, desc)}
                   onUpdateLessonTitle={(lessonIndex, title) =>
                     handleUpdateLessonTitle(index, lessonIndex, title)
                   }
