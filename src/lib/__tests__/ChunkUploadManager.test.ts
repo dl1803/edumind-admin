@@ -227,6 +227,7 @@ describe("ChunkUploadManager", () => {
 
     expect(error).toBeInstanceOf(UploadError);
     expect((error as UploadError).code).toBe("MISSING_ETAG");
+    expect((error as UploadError).message).not.toMatch(/S3|CORS|bucket|ETag/i);
     expect(FakeXhr.instances).toHaveLength(1);
   });
 
@@ -341,5 +342,20 @@ describe("ChunkUploadManager", () => {
 
   it("kế hoạch chia phần không khớp dung lượng file: ném INVALID_PART_PLAN", () => {
     expect(() => createManager(25, 10, { totalParts: 2 })).toThrow(UploadError);
+  });
+
+  it("thông báo lỗi thân thiện cho người quản trị (không lộ S3, CORS, bucket, ETag)", async () => {
+    skipBackoff();
+    FakeXhr.handler = (xhr) => xhr.networkError();
+    const netErr = (await createManager(5, 10).start().catch((e: unknown) => e)) as UploadError;
+    expect(netErr.code).toBe("NETWORK_ERROR");
+    expect(netErr.message).not.toMatch(/S3|CORS|bucket|ETag/i);
+
+    FakeXhr.reset();
+    FakeXhr.handler = (xhr) => xhr.respond(403);
+    const failErr = (await createManager(5, 10).start().catch((e: unknown) => e)) as UploadError;
+    expect(failErr.code).toBe("PART_UPLOAD_FAILED");
+    expect(failErr.httpStatus).toBe(403);
+    expect(failErr.message).not.toMatch(/S3|CORS|bucket|ETag/i);
   });
 });
