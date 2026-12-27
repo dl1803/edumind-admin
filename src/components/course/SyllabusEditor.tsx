@@ -74,6 +74,7 @@ interface SortableLessonItemProps {
   chapterIndex: number;
   index: number;
   onUpdateTitle: (title: string) => void;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
@@ -83,6 +84,7 @@ const SortableLessonItem: React.FC<SortableLessonItemProps> = ({
   chapterIndex,
   index,
   onUpdateTitle,
+  onEdit,
   onDelete,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
@@ -129,17 +131,35 @@ const SortableLessonItem: React.FC<SortableLessonItemProps> = ({
           Học thử
         </span>
       )}
-      <button
-        type="button"
-        onClick={onDelete}
-        className={deleteClass}
-        title="Xóa bài giảng"
-      >
-        <Trash size={16} aria-hidden="true" />
-      </button>
+      <div className="col-start-4 row-start-1 flex shrink-0 items-center sm:col-start-5">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="grid size-9 place-items-center rounded-lg text-neutral-600 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-primary-700"
+          aria-label={`Sửa chi tiết bài giảng ${chapterIndex + 1}.${index + 1}`}
+          title="Sửa mô tả và thiết lập học thử"
+        >
+          <PencilSimple size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          className="grid size-9 place-items-center rounded-lg text-error-700 hover:bg-error-100 focus-visible:outline-error-700"
+          aria-label={`Xóa bài giảng ${chapterIndex + 1}.${index + 1}`}
+          title="Xóa bài giảng"
+        >
+          <Trash size={16} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 };
+
+interface LessonDetailsUpdate {
+  title: string;
+  description: string;
+  isPreview: boolean;
+}
 
 interface SortableChapterItemProps {
   error?: string;
@@ -150,6 +170,7 @@ interface SortableChapterItemProps {
   onDeleteChapter: () => void;
   onAddLesson: (title: string, isPreview: boolean, description: string) => void;
   onUpdateLessonTitle: (lessonIndex: number, title: string) => void;
+  onUpdateLessonDetails: (lessonIndex: number, details: LessonDetailsUpdate) => void;
   onDeleteLesson: (lessonId: string) => void;
 }
 
@@ -162,6 +183,7 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
   onDeleteChapter,
   onAddLesson,
   onUpdateLessonTitle,
+  onUpdateLessonDetails,
   onDeleteLesson,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
@@ -172,6 +194,29 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
   const [newLessonTitle, setNewLessonTitle] = useState("");
   const [newLessonDescription, setNewLessonDescription] = useState("");
   const [isPreview, setIsPreview] = useState(false);
+  const [editingLessonIndex, setEditingLessonIndex] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editIsPreview, setEditIsPreview] = useState(false);
+
+  const openEditLesson = (lessonIndex: number) => {
+    const target = chapter.lessons[lessonIndex];
+    if (!target) return;
+    setEditingLessonIndex(lessonIndex);
+    setEditTitle(target.title);
+    setEditDescription(target.description ?? "");
+    setEditIsPreview(Boolean(target.isPreview));
+  };
+
+  const handleSaveLessonEdit = () => {
+    if (editingLessonIndex === null || !editTitle.trim()) return;
+    onUpdateLessonDetails(editingLessonIndex, {
+      title: editTitle.trim(),
+      description: editDescription.trim(),
+      isPreview: editIsPreview,
+    });
+    setEditingLessonIndex(null);
+  };
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -246,6 +291,7 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
                   chapterIndex={chapterIndex}
                   index={lIdx}
                   onUpdateTitle={(newTitle) => onUpdateLessonTitle(lIdx, newTitle)}
+                  onEdit={() => openEditLesson(lIdx)}
                   error={lessonErrors?.[lIdx]?.title?.message}
                   onDelete={() => onDeleteLesson(lesson.id)}
                 />
@@ -314,6 +360,65 @@ const SortableChapterItem: React.FC<SortableChapterItemProps> = ({
             </Button>
             <Button size="sm" className="bg-none bg-primary-700 hover:bg-primary-800 active:bg-primary-900" onClick={handleSaveLesson}>
               Lưu bài giảng
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={editingLessonIndex !== null}
+        onClose={() => setEditingLessonIndex(null)}
+        title={
+          editingLessonIndex !== null
+            ? `Chỉnh sửa bài giảng ${chapterIndex + 1}.${editingLessonIndex + 1}`
+            : "Chỉnh sửa bài giảng"
+        }
+      >
+        <div className="space-y-4 py-2">
+          <div>
+            <label htmlFor={`edit-lesson-title-${chapter.id}`} className="mb-2 block text-[13px] font-medium leading-5 text-neutral-700">
+              Tiêu đề bài giảng <span className="text-error-600">*</span>
+            </label>
+            <TitleField
+              id={`edit-lesson-title-${chapter.id}`}
+              autoFocus
+              value={editTitle}
+              onTitleChange={setEditTitle}
+              placeholder="Nhập tiêu đề bài giảng..."
+            />
+          </div>
+          <div>
+            <label htmlFor={`edit-lesson-description-${chapter.id}`} className="mb-2 block text-[13px] font-medium leading-5 text-neutral-700">
+              Mô tả bài học (tùy chọn)
+            </label>
+            <textarea
+              id={`edit-lesson-description-${chapter.id}`}
+              rows={4}
+              maxLength={5000}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              placeholder="Nhập nội dung giới thiệu chung cho bài học..."
+              className="block w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 text-sm leading-[22px] text-neutral-900 placeholder:text-neutral-500 focus:border-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-300"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id={`edit-preview-${chapter.id}`}
+              checked={editIsPreview}
+              onChange={(e) => setEditIsPreview(e.target.checked)}
+              className="size-4 shrink-0 cursor-pointer accent-primary-700 focus-visible:outline-primary-700"
+            />
+            <label htmlFor={`edit-preview-${chapter.id}`} className="cursor-pointer text-sm leading-[22px] text-neutral-700">
+              Cho phép học sinh xem trước miễn phí (Học thử)
+            </label>
+          </div>
+          <div className={modalActions}>
+            <Button variant="outlined" size="sm" className="border-neutral-300 text-neutral-700" onClick={() => setEditingLessonIndex(null)}>
+              Hủy
+            </Button>
+            <Button size="sm" className="bg-none bg-primary-700 hover:bg-primary-800 active:bg-primary-900" onClick={handleSaveLessonEdit}>
+              Lưu thay đổi
             </Button>
           </div>
         </div>
@@ -387,6 +492,30 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
         ...c,
         lessons: c.lessons.map((l, lIdx) =>
           lIdx === lessonIndex ? { ...l, title: newTitle } : l
+        ),
+      };
+    });
+    onChange(updated);
+  };
+
+  const handleUpdateLessonDetails = (
+    chapterIndex: number,
+    lessonIndex: number,
+    details: LessonDetailsUpdate
+  ) => {
+    const updated = chapters.map((c, cIdx) => {
+      if (cIdx !== chapterIndex) return c;
+      return {
+        ...c,
+        lessons: c.lessons.map((l, lIdx) =>
+          lIdx === lessonIndex
+            ? {
+                ...l,
+                title: details.title,
+                description: details.description,
+                isPreview: details.isPreview,
+              }
+            : l
         ),
       };
     });
@@ -480,6 +609,9 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({ chapters, onChan
                   onAddLesson={(title, isPrev, desc) => handleAddLesson(index, title, isPrev, desc)}
                   onUpdateLessonTitle={(lessonIndex, title) =>
                     handleUpdateLessonTitle(index, lessonIndex, title)
+                  }
+                  onUpdateLessonDetails={(lessonIndex, details) =>
+                    handleUpdateLessonDetails(index, lessonIndex, details)
                   }
                   onDeleteLesson={(lessonId) => handleDeleteLesson(index, lessonId)}
                 />
