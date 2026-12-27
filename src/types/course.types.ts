@@ -10,6 +10,7 @@ export interface Category {
 export interface Lesson {
   id: string;
   title: string;
+  description?: string;
   durationSeconds?: number;
   videoUrl?: string;
   isPreview?: boolean;

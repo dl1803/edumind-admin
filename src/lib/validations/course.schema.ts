@@ -37,6 +37,7 @@ export type CourseFilterValues = z.infer<typeof courseFilterSchema>;
 export const lessonSchema = z.object({
   id: z.string(),
   title: z.string().trim().min(1, "Tiêu đề bài giảng không được để trống").min(2, "Tiêu đề cần ít nhất 2 ký tự").max(200, "Tiêu đề tối đa 200 ký tự"),
+  description: z.string().trim().max(5000, "Mô tả bài giảng tối đa 5.000 ký tự").optional(),
   durationSeconds: z.number().optional(),
   videoUrl: z.string().optional(),
   pipelineStatus: z.enum(["READY", "COMPLETED", "PROCESSING", "FAILED"]).optional(),

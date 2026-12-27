@@ -48,6 +48,12 @@ export interface CompleteUploadResponse {
 export interface CancelUploadResponse {
   message: string;
   overallStatus: string;
+  deleted?: boolean;
+}
+
+export interface DeleteVideoResponse {
+  message: string;
+  videoId?: string;
 }
 
 export interface PartProgress {
@@ -86,6 +92,7 @@ export interface BackendCompleteUploadResponse {
 export interface BackendCancelUploadResponse {
   message: string;
   overall_status: string;
+  deleted?: boolean;
 }
 
 export interface PendingUpload {
