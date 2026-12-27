@@ -68,9 +68,10 @@ function mapBackendCourseToCourse(item: any): Course {
             ? ch.lessons.map((les: any, lIdx: number) => ({
                 id: les.id || `les-${lIdx + 1}`,
                 title: les.title || `Bài ${lIdx + 1}`,
+                description: typeof les.description === "string" ? les.description : "",
                 order: les.order ?? lIdx + 1,
                 durationSeconds: les.duration ?? les.durationSeconds ?? undefined,
-                pipelineStatus: lessonStatus[les.pipeline_status],
+                pipelineStatus: lessonStatus[les.video_status ?? les.pipeline_status],
                 videoUrl: les.hls_stream_url || les.videoUrl,
                 isPreview: les.is_trial_allowed ?? les.is_preview ?? les.isPreview,
               }))

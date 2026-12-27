@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowClockwise,
   ArrowLeft,
@@ -26,6 +26,7 @@ import { PipelineLogPanel } from "@/components/video/PipelineLogPanel";
 import { PipelineErrorDetails } from "@/components/video/PipelineErrorDetails";
 
 function PipelineContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const rawVideoId = searchParams.get("videoId");
   const videoId = rawVideoId?.trim() || null;
@@ -258,7 +259,12 @@ function PipelineContent() {
         size="md"
         loading={cancel.isPending}
         onConfirm={() =>
-          cancel.mutate(undefined, { onSettled: () => setIsCancelDialogOpen(false) })
+          cancel.mutate(undefined, {
+            onSuccess: (result) => {
+              if (result.deleted) router.push("/videos");
+            },
+            onSettled: () => setIsCancelDialogOpen(false),
+          })
         }
         onClose={() => setIsCancelDialogOpen(false)}
       />
