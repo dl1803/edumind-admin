@@ -92,10 +92,10 @@ export function CourseLessonDrawer({
               <dt>Chương</dt>
               <dd className="font-medium">{chapterTitle || `Chương ${chapterOrder}`}</dd>
             </div>
-            {lesson.learningObjective && (
+            {(lesson.description || lesson.learningObjective) && (
               <div>
-                <dt>Mục tiêu</dt>
-                <dd className="whitespace-pre-line">{lesson.learningObjective}</dd>
+                <dt>{lesson.description ? "Mô tả bài học" : "Mục tiêu"}</dt>
+                <dd className="whitespace-pre-line">{lesson.description || lesson.learningObjective}</dd>
               </div>
             )}
             {lesson.videoFileName && (
