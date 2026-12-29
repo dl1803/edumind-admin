@@ -36,6 +36,7 @@ export interface Question {
   lessonId: string | null;
   lessonTitle: string | null;
   courseId: string | null;
+  theoryTimestamp?: number | null;
   createdAt: string | null;
 }
 
@@ -65,6 +66,7 @@ export interface BackendQuestionItem {
   difficulty: Difficulty;
   lesson_id?: string | null;
   course_id?: string | null;
+  theory_timestamp?: number | null;
   created_at: string;
 }
 
@@ -84,6 +86,7 @@ export interface BackendQuestionBody {
   explanation: string | null;
   difficulty: Difficulty;
   lesson_id: string | null;
+  theory_timestamp?: number | null;
 }
 
 export function isQuestionType(value: string): value is QuestionType {

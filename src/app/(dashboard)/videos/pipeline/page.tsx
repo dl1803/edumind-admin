@@ -91,7 +91,7 @@ function PipelineContent() {
   const status = data?.overallStatus;
   const isCompleted = status === "completed";
   const isFailed = status === "failed";
-  const canCancel = status === "uploading" || status === "processing";
+  const canCancel = status === "uploading" || status === "processing" || status === "uploaded";
 
   const resolvedStartedAt =
     data?.startedAt ||
@@ -108,7 +108,7 @@ function PipelineContent() {
   const canRetry = Boolean(failedStepName);
   const cancelHint = canCancel
     ? "Dừng xử lý video này"
-    : "Chỉ dừng được khi video đang tải lên hoặc đang xử lý";
+    : "Chỉ dừng được khi video đang tải lên, chờ xử lý hoặc đang xử lý";
   const retryHint = canRetry
     ? "Thử lại bước xử lý gặp sự cố"
     : isFailed ? "Chưa xác định được bước gặp lỗi" : "Chỉ thử lại được khi video gặp lỗi";

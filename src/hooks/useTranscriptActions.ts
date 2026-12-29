@@ -20,7 +20,7 @@ interface SaveErrorLike {
   };
 }
 
-const SAVE_FORBIDDEN_MESSAGE = "Không có quyền";
+const SAVE_FORBIDDEN_MESSAGE = "Bạn không có quyền chỉnh sửa phụ đề này.";
 const SAVE_VALIDATION_FALLBACK_MESSAGE =
   "Dữ liệu phụ đề không hợp lệ. Vui lòng kiểm tra lại các đoạn.";
 const SAVE_GENERIC_MESSAGE = "Không thể lưu phụ đề. Vui lòng thử lại sau.";
@@ -32,8 +32,7 @@ export function resolveSaveErrorMessage(error: unknown): string {
   if (status === 400) {
     const message =
       apiError?.response?.data?.error?.message ||
-      apiError?.response?.data?.message ||
-      apiError?.response?.data?.detail;
+      apiError?.response?.data?.message;
     return typeof message === "string" && message.trim()
       ? message
       : SAVE_VALIDATION_FALLBACK_MESSAGE;

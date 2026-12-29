@@ -25,6 +25,25 @@ export function CourseStatusBadge({ course }: Pick<CourseInfoCardProps, "course"
   );
 }
 
+function stripHtmlText(raw?: string): string {
+  if (!raw) return "";
+  return raw
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "• ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function CourseInfoCard({ course, heading = course.title }: CourseInfoCardProps) {
   const [failedImage, setFailedImage] = useState<string>();
   const formatPrice = (val?: number) => {
@@ -108,7 +127,7 @@ export function CourseInfoCard({ course, heading = course.title }: CourseInfoCar
         <div className="space-y-3 border-t border-neutral-200 pt-4">
           <h3 className="text-base font-semibold">Mô tả khóa học</h3>
           <p className="whitespace-pre-line text-neutral-700">
-            {course.description || "Chưa có mô tả cho khóa học này."}
+            {stripHtmlText(course.description) || "Chưa có mô tả cho khóa học này."}
           </p>
         </div>
 

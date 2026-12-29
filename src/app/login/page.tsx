@@ -9,11 +9,18 @@ import { Eye, EyeSlash, GraduationCap, WarningCircle } from '@phosphor-icons/rea
 import { useLogin } from '@/hooks/useAuth';
 import { loginSchema, type LoginFormData } from '@/lib/validators';
 
+function getSafeRedirectPath(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+    return '/dashboard';
+  }
+  return raw;
+}
+
 function LoginFormContent() {
   const loginMutation = useLogin();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/dashboard';
+  const redirectUrl = getSafeRedirectPath(searchParams.get('redirect'));
 
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -72,6 +79,8 @@ function LoginFormContent() {
         err?.message?.includes('Tài khoản hoặc mật khẩu không chính xác')
       ) {
         setServerError('Tài khoản hoặc mật khẩu không chính xác.');
+      } else if (err?.response?.data?.error?.code === 'EMAIL_NOT_VERIFIED') {
+        setServerError('Email chưa được xác thực. Vui lòng kiểm tra hộp thư để xác nhận tài khoản.');
       } else if (
         err?.response?.status === 403 ||
         err?.response?.data?.error?.code === 'FORBIDDEN' ||

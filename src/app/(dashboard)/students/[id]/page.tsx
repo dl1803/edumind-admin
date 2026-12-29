@@ -522,7 +522,12 @@ function OrdersTab({ studentId }: { studentId: string }) {
                         <ListBadge tone={statusMeta.tone}>{statusMeta.label}</ListBadge>
                       </td>
                       <td className="py-3.5 px-2 text-xs text-neutral-600">
-                        {formatDateTime(item.paidAt ?? item.createdAt)}
+                        <p>{formatDateTime(item.paidAt ?? item.createdAt)}</p>
+                        {item.expiresAt && (item.status === "pending" || item.status === "expired") && (
+                          <p className="text-[11px] text-neutral-500 mt-0.5">
+                            Hết hạn: {formatDateTime(item.expiresAt)}
+                          </p>
+                        )}
                       </td>
                     </tr>
                   );

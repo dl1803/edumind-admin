@@ -30,7 +30,7 @@ function toRangeParams(range: RevenueRange) {
 
 export function mapRevenueSummary(raw: BackendRevenueSummary | null | undefined): RevenueSummary {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('Phản hồi tổng hợp doanh thu không đúng định dạng hợp đồng.');
+    throw new Error('Dữ liệu tổng hợp doanh thu không hợp lệ.');
   }
   return {
     totalRevenue: toNumber(raw.total_revenue),
@@ -120,7 +120,12 @@ export const revenueService = {
     const page = params.page ?? DEFAULT_PAGE;
     const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE;
     const response = await apiClient.get<unknown>('/admin/revenue/transactions', {
-      params: { ...toRangeParams(params), page, page_size: pageSize },
+      params: {
+        ...toRangeParams(params),
+        page,
+        page_size: pageSize,
+        ...(params.status ? { status: params.status } : {}),
+      },
     });
     return parseTransactionList(response.data, page, pageSize);
   },
