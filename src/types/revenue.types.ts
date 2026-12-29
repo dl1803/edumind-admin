@@ -53,4 +53,5 @@ export interface Transaction {
 export interface TransactionListParams extends RevenueRange {
   page?: number;
   pageSize?: number;
+  status?: TransactionStatus | '';
 }

@@ -28,7 +28,7 @@ export function toDateParams(preset: DateRangePreset) {
 
 export function mapLearningAnalytics(raw: BackendLearningAnalytics | null | undefined): LearningAnalytics {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('Phản hồi phân tích học tập không đúng định dạng hợp đồng.');
+    throw new Error('Dữ liệu phân tích học tập không hợp lệ.');
   }
   return {
     completionRate: toList(raw.completion_rate).map((item) => ({
@@ -63,7 +63,7 @@ export function mapLearningAnalytics(raw: BackendLearningAnalytics | null | unde
 
 export function mapAiAnalytics(raw: BackendAiAnalytics | null | undefined): AiAnalytics {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('Phản hồi thống kê AI không đúng định dạng hợp đồng.');
+    throw new Error('Dữ liệu thống kê AI không hợp lệ.');
   }
   return {
     totalQuestions: toNumber(raw.total_questions),
@@ -106,9 +106,12 @@ export function mapTopAiQuestions(body: unknown): TopAiQuestion[] {
 }
 
 export const reportService = {
-  async getLearningAnalytics(preset: DateRangePreset): Promise<LearningAnalytics> {
+  async getLearningAnalytics(preset: DateRangePreset, courseId?: string): Promise<LearningAnalytics> {
     const response = await apiClient.get<unknown>('/admin/analytics/students', {
-      params: toDateParams(preset),
+      params: {
+        ...toDateParams(preset),
+        ...(courseId && courseId !== 'all' ? { course_id: courseId } : {}),
+      },
     });
     return mapLearningAnalytics(
       unwrapBody<BackendLearningAnalytics>(response.data, 'completion_rate')

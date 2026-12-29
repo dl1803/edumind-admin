@@ -1,9 +1,25 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+function isValidAdminJwt(token: string): boolean {
+    try {
+        const parts = token.split('.');
+        if (parts.length !== 3) return false;
+        let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4 !== 0) base64 += '=';
+        const payload = JSON.parse(atob(base64));
+        if (typeof payload.exp === 'number' && Date.now() >= payload.exp * 1000) return false;
+        if (typeof payload.role === 'string' && payload.role.toLowerCase() !== 'admin') return false;
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
-    const token = request.cookies.get('access_token')?.value;
+    const rawToken = request.cookies.get('access_token')?.value;
+    const token = rawToken && isValidAdminJwt(rawToken) ? rawToken : undefined;
 
     const isLoginPage = pathname === '/login';
     const isUiDemoPage = process.env.NODE_ENV !== 'production' && pathname === '/ui-demo';

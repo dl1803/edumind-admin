@@ -22,7 +22,7 @@ import {
 } from "./mock/question.mock";
 
 const QUESTION_NOT_FOUND_MESSAGE = "Câu hỏi không tồn tại.";
-const INVALID_LIST_MESSAGE = "Phản hồi danh sách câu hỏi không đúng định dạng hợp đồng.";
+const INVALID_LIST_MESSAGE = "Dữ liệu danh sách câu hỏi không hợp lệ.";
 const TRUE_FALSE_OPTIONS: QuestionOption[] = [
   { key: "A", content: "Đúng" },
   { key: "B", content: "Sai" },
@@ -81,6 +81,7 @@ export function mapBackendQuestion(raw: BackendQuestionItem): Question {
     lessonId: raw.lesson_id ?? null,
     lessonTitle: null,
     courseId: raw.course_id ?? null,
+    theoryTimestamp: raw.theory_timestamp ?? null,
     createdAt: raw.created_at,
   };
 }
@@ -92,6 +93,7 @@ export function mapQuestionToBackendBody(payload: QuestionPayload): BackendQuest
     explanation: payload.explanation,
     difficulty: payload.difficulty,
     lesson_id: payload.lessonId,
+    ...(payload.theoryTimestamp !== undefined ? { theory_timestamp: payload.theoryTimestamp } : {}),
   };
   if (payload.type === "essay") {
     return { ...base, correct_answer: null };
