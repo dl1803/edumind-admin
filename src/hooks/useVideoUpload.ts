@@ -207,8 +207,6 @@ export function useVideoUpload() {
       toast.info("Đã hủy upload");
     } catch {
       toast.error("Chưa hủy được phiên tải trên máy chủ. Đã giữ thông tin để kiểm tra lại.");
-      managerRef.current = null;
-      dispatch({ type: "RESET" });
       return;
     }
     managerRef.current = null;
