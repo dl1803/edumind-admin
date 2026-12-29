@@ -282,17 +282,18 @@ export class ChunkUploadManager {
             reject(
               new UploadError(
                 "MISSING_ETAG",
-                "Không đọc được ETag từ S3. Kiểm tra cấu hình CORS (ExposeHeaders: ETag) của bucket",
+                "Không thể xác nhận phần video vừa tải lên. Vui lòng thử lại hoặc báo quản trị hệ thống.",
                 { partNumber, httpStatus: xhr.status }
               )
             );
           }
         } else {
           reject(
-            new UploadError("PART_UPLOAD_FAILED", `S3 từ chối phần ${partNumber} (mã ${xhr.status})`, {
-              partNumber,
-              httpStatus: xhr.status,
-            })
+            new UploadError(
+              "PART_UPLOAD_FAILED",
+              `Tải lên phần ${partNumber} chưa thành công. Vui lòng thử lại sau ít phút.`,
+              { partNumber, httpStatus: xhr.status }
+            )
           );
         }
       };
@@ -301,7 +302,7 @@ export class ChunkUploadManager {
         reject(
           new UploadError(
             "NETWORK_ERROR",
-            `Không gửi được phần ${partNumber} lên S3 (mất mạng hoặc bucket chưa cấu hình CORS)`,
+            `Mất kết nối khi tải lên phần ${partNumber}. Vui lòng kiểm tra mạng và thử lại.`,
             { partNumber }
           )
         );

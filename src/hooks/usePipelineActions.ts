@@ -49,7 +49,7 @@ export function usePipelineActions(videoId: string | null) {
 
   const retry = useMutation({
     mutationFn: (step: PipelineStepName | undefined) =>
-      videoService.retryPipelineStep(videoId as string, step ?? "transcribe"),
+      videoService.retryPipelineStep(videoId as string, step),
     onSuccess: (result) => toast.success(result.message),
     onError: (error) => toast.error(resolveActionErrorMessage(error, "retry")),
     onSettled: refresh,
@@ -74,12 +74,12 @@ export function usePipelineActions(videoId: string | null) {
 
   const remove = useMutation({
     mutationFn: () => videoService.deleteVideo(videoId as string),
-    onSuccess: (result) => toast.success(result.message),
-    onError: (error) => toast.error(resolveActionErrorMessage(error, "delete")),
-    onSettled: () => {
+    onSuccess: (result) => {
       queryClient.removeQueries({ queryKey: ["pipeline", videoId] });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
+      toast.success(result.message);
     },
+    onError: (error) => toast.error(resolveActionErrorMessage(error, "delete")),
   });
 
   return { retry, cancel, remove };

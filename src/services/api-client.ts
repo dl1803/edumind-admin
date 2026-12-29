@@ -48,6 +48,14 @@ export function parseJwtExp(token: string): number | null {
     }
 }
 
+function clearSessionAndRedirect() {
+    TokenStorage.clearTokens();
+    if (typeof window !== 'undefined') {
+        localStorage.removeItem('admin_user');
+        window.location.href = '/login';
+    }
+}
+
 // Kiểm tra token đã hết hạn hoặc sắp hết hạn (buffer trước 120 giây / 2 phút chống lệch clock skew)
 export function isTokenExpired(token: string, bufferSeconds = 120): boolean {
     const exp = parseJwtExp(token);
@@ -74,10 +82,7 @@ export async function executeRefresh(): Promise<string> {
             if (isTransient) {
                 (error as AxiosError).message = toFriendlyMessage(error as AxiosError);
             } else {
-                TokenStorage.clearTokens();
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/login';
-                }
+                clearSessionAndRedirect();
             }
             throw error;
         } finally {
@@ -108,20 +113,14 @@ apiClient.interceptors.request.use(
                     return Promise.reject(err);
                 }
             } else {
-                TokenStorage.clearTokens();
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/login';
-                }
+                clearSessionAndRedirect();
                 return Promise.reject(new Error('Phiên đăng nhập đã hết hạn.'));
             }
         }
 
         // Web Admin không cho phép gửi request ẩn danh: nếu không có token, đá về login ngay
         if (!token) {
-            TokenStorage.clearTokens();
-            if (typeof window !== 'undefined') {
-                window.location.href = '/login';
-            }
+            clearSessionAndRedirect();
             return Promise.reject(new Error('Chưa đăng nhập quyền Quản trị viên.'));
         }
 
@@ -156,10 +155,7 @@ apiClient.interceptors.response.use(
 
             const refreshToken = TokenStorage.getRefreshToken();
             if (!refreshToken) {
-                TokenStorage.clearTokens();
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/login';
-                }
+                clearSessionAndRedirect();
                 return Promise.reject(error);
             }
 
