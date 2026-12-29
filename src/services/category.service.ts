@@ -103,11 +103,11 @@ export const categoryService = {
 
   async updateCategory(id: string, values: CategoryFormValues): Promise<Category> {
     if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
-      const response = await apiClient.put<CategoryResponse>(
+      const response = await apiClient.put<CategoryResponse | { data: CategoryResponse }>(
         `/admin/categories/${encodeURIComponent(id)}`,
         { name: values.name, slug: values.slug, description: values.description || undefined }
       );
-      return mapCategory(response.data);
+      return mapCategory("data" in response.data ? response.data.data : response.data);
     }
     await delay(100);
     const index = mockCategories.findIndex((c) => c.id === id);

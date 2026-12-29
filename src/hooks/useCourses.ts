@@ -50,13 +50,12 @@ export function useCreateCourse() {
     },
     onError: (error: any) => {
       const beError = error.response?.data?.error;
-      const details = beError?.details ? Object.values(beError.details).flat().join(", ") : "";
       const msg =
         beError?.message ||
         error.response?.data?.message ||
         error.message ||
         "Không thể tạo khóa học. Vui lòng thử lại.";
-      toast.error(details ? `${msg} (${details})` : msg);
+      toast.error(msg);
     },
   });
 }
@@ -113,7 +112,6 @@ export function useUpdateCourse() {
     },
     onError: (error: any) => {
       const beError = error.response?.data?.error;
-      const details = beError?.details ? Object.values(beError.details).flat().join(", ") : "";
       if (
         beError?.code === "COURSE_NOT_READY_TO_PUBLISH" ||
         error.response?.status === 409
@@ -128,7 +126,7 @@ export function useUpdateCourse() {
         error.response?.data?.message ||
         error.message ||
         "Không thể cập nhật khóa học. Vui lòng thử lại.";
-      toast.error(details ? `${msg} (${details})` : msg);
+      toast.error(msg);
     },
   });
 }

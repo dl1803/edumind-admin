@@ -230,13 +230,23 @@ export const CourseForm = forwardRef<CourseFormRef, CourseFormProps>(function Co
   const onFormError = (formErrors: any) => {
     const errorKeys = Object.keys(formErrors);
     if (errorKeys.length > 0) {
+      const fieldLabels: Record<string, string> = {
+        title: "Tên khóa học",
+        shortDescription: "Mô tả ngắn",
+        description: "Mô tả khóa học",
+        categoryId: "Danh mục",
+        instructorId: "Giảng viên",
+        priceVnd: "Giá bán",
+        chapters: "Nội dung chương học",
+      };
       const firstField = errorKeys[0];
       const err = formErrors[firstField];
+      const fieldLabel = fieldLabels[firstField] || "thông tin khóa học";
       const message =
         err?.message ||
         (Array.isArray(err) && err[0]?.message) ||
         err?.title?.message ||
-        `Vui lòng kiểm tra lại trường thông tin: ${firstField}`;
+        `Vui lòng kiểm tra lại trường ${fieldLabel}.`;
       toast.error(message);
 
       // Nếu lỗi nằm ở tab info nhưng user đang đứng ở tab syllabus -> tự động chuyển về tab info

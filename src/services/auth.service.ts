@@ -85,7 +85,9 @@ export const authService = {
       if (isUseMock()) {
         await authMock.logout();
       } else {
-        await apiClient.post('/auth/logout', {}, { skipAuth: false }).catch(() => {
+        const refreshToken = TokenStorage.getRefreshToken();
+        const body = refreshToken ? { refresh_token: refreshToken } : {};
+        await apiClient.post('/auth/logout', body, { skipAuth: false }).catch(() => {
           // Bỏ qua lỗi mạng khi logout để luôn giải phóng client
         });
       }

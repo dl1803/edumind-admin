@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowClockwise,
   ArrowLeft,
@@ -26,6 +26,7 @@ import { PipelineLogPanel } from "@/components/video/PipelineLogPanel";
 import { PipelineErrorDetails } from "@/components/video/PipelineErrorDetails";
 
 function PipelineContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const rawVideoId = searchParams.get("videoId");
   const videoId = rawVideoId?.trim() || null;
@@ -90,7 +91,7 @@ function PipelineContent() {
   const status = data?.overallStatus;
   const isCompleted = status === "completed";
   const isFailed = status === "failed";
-  const canCancel = status === "uploading" || status === "processing";
+  const canCancel = status === "uploading" || status === "processing" || status === "uploaded";
 
   const resolvedStartedAt =
     data?.startedAt ||
@@ -107,7 +108,7 @@ function PipelineContent() {
   const canRetry = Boolean(failedStepName);
   const cancelHint = canCancel
     ? "Dừng xử lý video này"
-    : "Chỉ dừng được khi video đang tải lên hoặc đang xử lý";
+    : "Chỉ dừng được khi video đang tải lên, chờ xử lý hoặc đang xử lý";
   const retryHint = canRetry
     ? "Thử lại bước xử lý gặp sự cố"
     : isFailed ? "Chưa xác định được bước gặp lỗi" : "Chỉ thử lại được khi video gặp lỗi";
@@ -258,7 +259,12 @@ function PipelineContent() {
         size="md"
         loading={cancel.isPending}
         onConfirm={() =>
-          cancel.mutate(undefined, { onSettled: () => setIsCancelDialogOpen(false) })
+          cancel.mutate(undefined, {
+            onSuccess: (result) => {
+              if (result.deleted) router.push("/videos");
+            },
+            onSettled: () => setIsCancelDialogOpen(false),
+          })
         }
         onClose={() => setIsCancelDialogOpen(false)}
       />

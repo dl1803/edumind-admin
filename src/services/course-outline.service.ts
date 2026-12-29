@@ -74,6 +74,11 @@ function lessonData(lesson: Lesson, previous?: Lesson) {
   const body = new FormData();
   if (previous?.title !== lesson.title) body.set("title", lesson.title);
   if (!previous) body.set("order", String(lesson.order));
+  const nextDesc = (lesson.description ?? "").trim();
+  const prevDesc = (previous?.description ?? "").trim();
+  if (nextDesc !== prevDesc) {
+    body.set("description", nextDesc);
+  }
   if (lesson.isPreview !== undefined && lesson.isPreview !== previous?.isPreview) {
     body.set("is_trial_allowed", String(lesson.isPreview));
   }
@@ -157,7 +162,7 @@ async function applyChanges(
         lesson.id = id;
         saved.lessons.push(lesson);
         record();
-      } else if (body.has("title") || body.has("is_trial_allowed")) {
+      } else if (body.has("title") || body.has("description") || body.has("is_trial_allowed")) {
         operation.step = "sửa bài giảng";
         await apiClient.put(`/admin/lessons/${lesson.id}`, body, multipart);
         saved.lessons[index] = { ...lesson, order: previous.order };

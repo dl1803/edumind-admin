@@ -216,7 +216,17 @@ export const videoService = {
     const response = await apiClient.put<unknown>(`/admin/pipeline/${encodeURIComponent(videoId)}/cancel`);
     const raw = unwrap<BackendCancelUploadResponse>(response.data, "overall_status");
     const message = raw.message || (response.data as { message?: string })?.message || "Đã hủy xử lý.";
-    return { message, overallStatus: raw.overall_status };
+    return { message, overallStatus: raw.overall_status, deleted: Boolean(raw.deleted) };
+  },
+
+  async deleteVideo(videoId: string): Promise<{ message: string; videoId?: string }> {
+    const response = await apiClient.delete<unknown>(`/admin/videos/${encodeURIComponent(videoId)}`);
+    const raw = (response.data as { message?: string; video_id?: string; data?: { message?: string; video_id?: string } }) ?? {};
+    const payload = raw.data ?? raw;
+    return {
+      message: payload.message || raw.message || "Đã xóa video thành công.",
+      videoId: payload.video_id ?? videoId,
+    };
   },
 
   async getVideos(params?: VideoListParams): Promise<PaginatedResponse<VideoListItem>> {

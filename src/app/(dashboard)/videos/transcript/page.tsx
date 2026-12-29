@@ -172,11 +172,32 @@ function TranscriptWorkspace({
   const totalDuration = duration > 0 ? duration : 560;
 
   const isMock = isTranscriptMockEnabled();
-  const previewSrc =
-    !isMock && transcript.previewUrl && !isHlsUrl(transcript.previewUrl)
-      ? transcript.previewUrl
-      : null;
+  const previewSrc = !isMock && transcript.previewUrl ? transcript.previewUrl : null;
   const hasPlayer = isMock || previewSrc !== null;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !previewSrc || !isHlsUrl(previewSrc)) return;
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = previewSrc;
+      return;
+    }
+    let destroyed = false;
+    let instance: { destroy: () => void } | null = null;
+    import("hls.js")
+      .then(({ default: Hls }) => {
+        if (destroyed || !Hls.isSupported()) return;
+        const hls = new Hls();
+        hls.loadSource(previewSrc);
+        hls.attachMedia(video);
+        instance = hls;
+      })
+      .catch(() => {});
+    return () => {
+      destroyed = true;
+      instance?.destroy();
+    };
+  }, [previewSrc]);
 
   const visibleSegments = useMemo(
     () => (isEditing ? segments : filterSegmentsByKeyword(segments, keyword)),
@@ -422,7 +443,7 @@ function TranscriptWorkspace({
               preload="metadata"
               playsInline
               muted={isMuted}
-              src={previewSrc ?? undefined}
+              src={previewSrc && !isHlsUrl(previewSrc) ? previewSrc : undefined}
               onLoadedMetadata={handleLoadedMetadata}
               onEnded={() => {
                 setIsPlaying(false);

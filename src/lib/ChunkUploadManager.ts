@@ -101,7 +101,7 @@ export class ChunkUploadManager {
     if (file.size <= 0 || partSize <= 0 || Math.ceil(file.size / partSize) !== totalParts) {
       throw new UploadError(
         "INVALID_PART_PLAN",
-        "Kế hoạch chia phần không khớp với dung lượng file"
+        "Không thể chuẩn bị tệp video để tải lên. Vui lòng chọn lại tệp và thử lại."
       );
     }
 
@@ -282,17 +282,21 @@ export class ChunkUploadManager {
             reject(
               new UploadError(
                 "MISSING_ETAG",
-                "Không đọc được ETag từ S3. Kiểm tra cấu hình CORS (ExposeHeaders: ETag) của bucket",
+                "Chưa thể hoàn tất tải lên video do lỗi phản hồi từ hệ thống lưu trữ. Vui lòng thử lại hoặc liên hệ bộ phận kỹ thuật.",
                 { partNumber, httpStatus: xhr.status }
               )
             );
           }
         } else {
           reject(
-            new UploadError("PART_UPLOAD_FAILED", `S3 từ chối phần ${partNumber} (mã ${xhr.status})`, {
-              partNumber,
-              httpStatus: xhr.status,
-            })
+            new UploadError(
+              "PART_UPLOAD_FAILED",
+              `Không thể tải lên phần ${partNumber} của video. Vui lòng thử lại sau ít phút.`,
+              {
+                partNumber,
+                httpStatus: xhr.status,
+              }
+            )
           );
         }
       };
@@ -301,7 +305,7 @@ export class ChunkUploadManager {
         reject(
           new UploadError(
             "NETWORK_ERROR",
-            `Không gửi được phần ${partNumber} lên S3 (mất mạng hoặc bucket chưa cấu hình CORS)`,
+            "Không thể tải video lên lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.",
             { partNumber }
           )
         );

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Cpu, DotsThreeVertical } from "@phosphor-icons/react";
+import { Cpu, DotsThreeVertical, Trash } from "@phosphor-icons/react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { usePipelineActions } from "@/hooks/usePipelineActions";
 import type { VideoListItem } from "@/types/video.types";
 
 interface VideoActionMenuProps {
@@ -19,9 +21,11 @@ export function VideoActionMenu({
   dropUp = false,
 }: VideoActionMenuProps) {
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = isControlled ? controlledIsOpen : uncontrolledIsOpen;
   const menuRef = useRef<HTMLDivElement>(null);
+  const { remove } = usePipelineActions(video.videoId);
 
   const handleClose = useCallback(() => {
     if (!isControlled) {
@@ -93,8 +97,35 @@ export function VideoActionMenu({
             <Cpu size={14} className="text-primary-600" />
             <span>Xem tiến trình</span>
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false);
+              setIsDeleteOpen(true);
+            }}
+            className="flex w-full items-center gap-2 px-3 py-2 rounded-lg text-rose-700 hover:bg-rose-50 font-medium transition cursor-pointer"
+          >
+            <Trash size={14} className="text-rose-600" />
+            <span>Xóa video</span>
+          </button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={isDeleteOpen}
+        title="Xóa video bài học?"
+        description="Bản ghi video và tệp lưu trữ liên quan sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác."
+        confirmLabel="Xóa video"
+        cancelLabel="Hủy"
+        destructive
+        loading={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(undefined, {
+            onSettled: () => setIsDeleteOpen(false),
+          })
+        }
+        onClose={() => setIsDeleteOpen(false)}
+      />
     </div>
   );
 }
