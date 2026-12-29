@@ -101,7 +101,7 @@ export class ChunkUploadManager {
     if (file.size <= 0 || partSize <= 0 || Math.ceil(file.size / partSize) !== totalParts) {
       throw new UploadError(
         "INVALID_PART_PLAN",
-        "Kế hoạch chia phần không khớp với dung lượng file"
+        "Không thể chuẩn bị tệp video để tải lên. Vui lòng chọn lại tệp và thử lại."
       );
     }
 
@@ -282,7 +282,7 @@ export class ChunkUploadManager {
             reject(
               new UploadError(
                 "MISSING_ETAG",
-                "Không thể xác nhận phần video vừa tải lên. Vui lòng thử lại hoặc báo quản trị hệ thống.",
+                "Chưa thể hoàn tất tải lên video do lỗi phản hồi từ hệ thống lưu trữ. Vui lòng thử lại hoặc liên hệ bộ phận kỹ thuật.",
                 { partNumber, httpStatus: xhr.status }
               )
             );
@@ -291,8 +291,11 @@ export class ChunkUploadManager {
           reject(
             new UploadError(
               "PART_UPLOAD_FAILED",
-              `Tải lên phần ${partNumber} chưa thành công. Vui lòng thử lại sau ít phút.`,
-              { partNumber, httpStatus: xhr.status }
+              `Không thể tải lên phần ${partNumber} của video. Vui lòng thử lại sau ít phút.`,
+              {
+                partNumber,
+                httpStatus: xhr.status,
+              }
             )
           );
         }
@@ -302,7 +305,7 @@ export class ChunkUploadManager {
         reject(
           new UploadError(
             "NETWORK_ERROR",
-            `Mất kết nối khi tải lên phần ${partNumber}. Vui lòng kiểm tra mạng và thử lại.`,
+            "Không thể tải video lên lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.",
             { partNumber }
           )
         );
