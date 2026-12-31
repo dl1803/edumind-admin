@@ -1,55 +1,111 @@
-# EduMind Admin Web (Next.js 14)
+# EduMind Admin Web
 
-Hệ thống Quản trị & Điều hành nền tảng học trực tuyến thông minh EduMind.
+Ứng dụng web quản trị cho hệ thống EduMind (Next.js App Router, TypeScript).
 
-## Tech Stack
-- **Framework:** Next.js 14 (App Router)
-- **UI Library:** React 18, TypeScript
-- **Styling:** Tailwind CSS 3.4
-- **State Management & Data Fetching:** Zustand 4, TanStack Query 5 (React Query)
+## Stack
+
+Phiên bản chi tiết xem tại [`package.json`](package.json).
+
+- **Framework:** Next.js (App Router), React, TypeScript
+- **Styling:** Tailwind CSS, `clsx`, `tailwind-merge`
+- **State & Fetching:** TanStack Query, Zustand, Axios
 - **Form & Validation:** React Hook Form, Zod
-- **Icons:** Phosphor Icons React
-- **HTTP Client:** Axios
-- **Testing:** Jest, React Testing Library, User Event
+- **UI & Media:** Recharts, TipTap, `hls.js`, `@dnd-kit`, Phosphor Icons, `react-toastify`, `date-fns`
+- **Test & Lint:** Jest, React Testing Library, ESLint
 
-## Yêu cầu môi trường
-- Node.js >= 18.17 (`node -v`)
-- npm >= 9.x
+## Routes chính
 
-## Cài đặt & Khởi chạy
+- `/login`: đăng nhập quản trị
+- `/dashboard`: tổng quan
+- `/courses`: khóa học (`new`, `[id]`, `[id]/edit`, `categories`)
+- `/categories`: danh mục khóa học
+- `/videos`: danh sách video, `upload`, `pipeline`, `transcript`
+- `/questions`: ngân hàng câu hỏi (`new`, `[id]/edit`)
+- `/exercises`: bài tập / kiểm tra (`new`, `[id]/edit`)
+- `/instructors`: giảng viên (`new`, `[id]/edit`)
+- `/students`: học viên (`[id]`)
+- `/revenue`: doanh thu, giao dịch
+- `/reports`: báo cáo (`learning`, `ai`)
+- `/settings`: cấu hình hệ thống
 
-1. Cài đặt các gói phụ thuộc:
-   ```bash
-   npm install
-   ```
+Route phát triển (không dùng cho vận hành): `/ui-demo` (chỉ mở ngoài `production`), `/dev/data-table`.
 
-2. Cấu hình biến môi trường:
-   Sao chép `.env.example` thành `.env.local` và cập nhật thông số cần thiết:
-   ```bash
-   cp .env.example .env.local
-   ```
+## Cấu trúc thư mục
 
-3. Khởi chạy máy chủ phát triển:
-   ```bash
-   npm run dev
-   ```
-   Mở [http://localhost:3000](http://localhost:3000) trên trình duyệt.
+```text
+src/
+├── app/            # App Router pages, layouts, providers
+│   ├── (dashboard)/
+│   ├── login/
+│   └── ui-demo/
+├── components/     # UI components dùng chung và theo module
+├── config/         # Cấu hình menu sidebar
+├── context/        # React Context
+├── hooks/          # Custom hooks, React Query hooks
+├── lib/            # Helpers, validators, token storage, chunk upload
+├── services/       # Axios client, API services, mock data (services/mock/)
+├── types/          # TypeScript types/interfaces
+└── middleware.ts   # Kiểm tra cookie access_token và role admin
+```
 
-4. Kiểm thử (Unit Tests):
-   ```bash
-   npm test
-   ```
+## Yêu cầu
 
-5. Đóng gói kiểm tra (Production Build):
-   ```bash
-   npm run build
-   ```
+- Node.js (phiên bản tương thích Next.js trong `package.json`)
+- npm
 
-## Triển khai Production
+## Chạy local
 
-1. Tạo file `.env.production` ở thư mục gốc (file này đã được gitignore, không commit):
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Cập nhật giá trị trong `.env.local` trước khi chạy. Mặc định Next.js lắng nghe tại `http://localhost:3000`.
+
+## Biến môi trường
+
+| Biến | Ghi chú | Mặc định |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_API_BASE_URL` | Base URL của Backend API (kết thúc bằng `/api`) | `http://localhost:8000/api` (dev), rỗng (production) |
+| `NEXT_PUBLIC_APP_NAME` | Tên hiển thị | `EduMind Admin` |
+| `NEXT_PUBLIC_USE_MOCK` | Bật mock toàn cục khi đặt bằng `true` | `false` |
+| `NEXT_PUBLIC_USE_MOCK_TRANSCRIPT` | Ghi đè mock cho module transcript | Theo `NEXT_PUBLIC_USE_MOCK` |
+| `NEXT_PUBLIC_USE_MOCK_QUESTION` | Ghi đè mock cho ngân hàng câu hỏi | Theo `NEXT_PUBLIC_USE_MOCK` |
+| `NEXT_PUBLIC_USE_MOCK_EXERCISE` | Ghi đè mock cho bài tập / kiểm tra | Theo `NEXT_PUBLIC_USE_MOCK` |
+| `NEXT_PUBLIC_USE_MOCK_REPORTS` | Ghi đè mock cho báo cáo (chưa liệt kê trong `.env.example`) | Theo `NEXT_PUBLIC_USE_MOCK` |
+
+Biến `NEXT_PUBLIC_*` được nhúng vào client bundle lúc build; không đặt secret tại đây và phải build lại sau khi thay đổi giá trị.
+
+## Auth & Middleware
+
+- `src/middleware.ts` đọc cookie `access_token`, kiểm tra định dạng JWT, `exp` và `role === 'admin'`.
+- Truy cập route bảo vệ khi thiếu token hoặc token không hợp lệ sẽ redirect về `/login?redirect=<path>`.
+- Truy cập `/login` khi đã có token hợp lệ sẽ redirect về `/dashboard`.
+- Cấu hình HTTP client và xử lý refresh token xem tại `src/services/api-client.ts` và `src/lib/token-storage.ts`.
+
+## Scripts
+
+```bash
+npm run dev     # Chạy dev server
+npm run lint    # ESLint
+npm test        # Jest unit/component tests
+npm run build   # Build production
+npm run start   # Chạy bản build production
+```
+
+## Deploy production
+
+1. Tạo `.env.production` (đã gitignore):
+
    ```env
-   NEXT_PUBLIC_API_BASE_URL=<URL API production, kết thúc bằng /api>
+   NEXT_PUBLIC_API_BASE_URL=<API_BASE_URL>
    NEXT_PUBLIC_APP_NAME=EduMind Admin
    NEXT_PUBLIC_USE_MOCK=false
    NEXT_PUBLIC_USE_MOCK_TRANSCRIPT=false
@@ -57,15 +113,20 @@ Hệ thống Quản trị & Điều hành nền tảng học trực tuyến thô
    NEXT_PUBLIC_USE_MOCK_EXERCISE=false
    NEXT_PUBLIC_USE_MOCK_REPORTS=false
    ```
-   Bắt buộc đặt `NEXT_PUBLIC_USE_MOCK=false`, nếu thiếu hệ thống sẽ đăng nhập bằng dữ liệu giả. Các cờ chuyên biệt cũng đặt `false` để tránh biến môi trường sẵn có ghi đè.
-2. Các biến `NEXT_PUBLIC_*` được nhúng vào bản build. Khi đổi giá trị phải build lại.
-3. Build và chạy:
+
+   Mặc định code tắt mock khi không khai báo biến; vẫn đặt tường minh `false` ở production để tránh ghi đè từ môi trường CI/server.
+
+2. Chạy build và start:
+
    ```bash
    npm ci
    npm run lint
    npm run build
    npm run start
    ```
-   Ứng dụng chạy tại cổng 3000.
-4. Backend phải cho phép CORS với origin mà Web Admin được truy cập.
-5. Nếu Web Admin chạy qua HTTPS thì URL API cũng phải là HTTPS (trình duyệt chặn nội dung hỗn hợp).
+
+3. Backend phải bật CORS cho origin của Web Admin. Khi chạy qua HTTPS, `NEXT_PUBLIC_API_BASE_URL` phải dùng HTTPS (tránh mixed content).
+
+## License
+
+[MIT](LICENSE)
