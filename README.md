@@ -79,7 +79,7 @@ Cập nhật giá trị trong `.env.local` trước khi chạy. Mặc định Ne
 | `NEXT_PUBLIC_USE_MOCK_TRANSCRIPT` | Ghi đè mock cho module transcript | Theo `NEXT_PUBLIC_USE_MOCK` |
 | `NEXT_PUBLIC_USE_MOCK_QUESTION` | Ghi đè mock cho ngân hàng câu hỏi | Theo `NEXT_PUBLIC_USE_MOCK` |
 | `NEXT_PUBLIC_USE_MOCK_EXERCISE` | Ghi đè mock cho bài tập / kiểm tra | Theo `NEXT_PUBLIC_USE_MOCK` |
-| `NEXT_PUBLIC_USE_MOCK_REPORTS` | Ghi đè mock cho báo cáo (chưa liệt kê trong `.env.example`) | Theo `NEXT_PUBLIC_USE_MOCK` |
+| `NEXT_PUBLIC_USE_MOCK_REPORTS` | Ghi đè mock cho báo cáo | Theo `NEXT_PUBLIC_USE_MOCK` |
 
 Biến `NEXT_PUBLIC_*` được nhúng vào client bundle lúc build; không đặt secret tại đây và phải build lại sau khi thay đổi giá trị.
 
