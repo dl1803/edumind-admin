@@ -27,7 +27,7 @@ export function PipelineErrorDetails({ pipeline }: PipelineErrorDetailsProps) {
 
   const failed = findFailedPipelineStep(pipeline.steps);
   const stepLabel = failed ? `Bước ${failed.order}: ${failed.label}` : "Không xác định";
-  const message = pipeline.errorMessage || failed?.step.errorMessage || FALLBACK_ERROR_MESSAGE;
+  const message = failed?.step.errorMessage || pipeline.errorMessage || FALLBACK_ERROR_MESSAGE;
   const occurredAt =
     failed?.step.completedAt || failed?.step.startedAt || pipeline.startedAt || undefined;
   const occurredAtText = formatDateTime(occurredAt);

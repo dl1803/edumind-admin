@@ -15,12 +15,30 @@ export interface PaginationProps {
 
 export function getPageItems(page: number, pageCount: number): (number | "...")[] {
   const safePageCount = Math.max(1, pageCount);
+  const safePage = Math.max(1, Math.min(page, safePageCount));
 
-  if (safePageCount <= 4) {
+  if (safePageCount <= 5) {
     return Array.from({ length: safePageCount }, (_, i) => i + 1);
   }
 
-  return [1, 2, 3, "...", safePageCount];
+  if (safePage <= 2) {
+    return [1, 2, 3, "...", safePageCount];
+  }
+
+  if (safePage >= safePageCount - 1) {
+    return [1, "...", safePageCount - 2, safePageCount - 1, safePageCount];
+  }
+
+  const start = Math.max(2, safePage - 1);
+  const end = Math.min(safePageCount - 1, safePage + 1);
+  const items: (number | "...")[] = [1];
+
+  if (start > 2) items.push("...");
+  for (let i = start; i <= end; i += 1) items.push(i);
+  if (end < safePageCount - 1) items.push("...");
+
+  items.push(safePageCount);
+  return items;
 }
 
 export function Pagination({
